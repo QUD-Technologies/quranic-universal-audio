@@ -66,8 +66,11 @@ const FRAME_COEFF = { mpeg1: 144, mpeg2: 72 } as const;
 const MIN_WALK_FRAMES = 8;
 /** Largest byte-rate error an untagged file may carry: 0.2 s of seek error over two hours. */
 const MAX_RATE_ERROR = 0.2 / 7200;
-/** Largest gap between the bytes an `Info` tag's frame count promises and the file's size. */
-const MAX_INFO_SIZE_ERROR = 0.01;
+/** Slack between the bytes an `Info` tag's frame count promises and the file's
+ *  size: the tag frame itself plus one more, and a trailing ID3v1 / small tag.
+ *  Correct CDN files sit within 1.3 frames; a wider gap is a wrong duration. */
+const INFO_SLACK_FRAMES = 2;
+const INFO_SLACK_BYTES = 512;
 /** Xing/Info flags bit: the frame count field is present. */
 const VBR_FLAG_FRAMES = 1;
 /** Offsets, from the tag, of its flags word and (when flagged) its frame count. */
@@ -188,14 +191,19 @@ export function runsAtNominalRate(bytes: Uint8Array, start: number): boolean {
 }
 
 /** True when the `Info` tag on the frame at `start` carries a frame count
- *  that, at the frame's nominal length, accounts for a file of `totalBytes`. */
+ *  that accounts for a file of `totalBytes`. Frames are sized from the first
+ *  audio frame — the tag frame is often written at a lower bitrate. */
 export function infoTagCoversFile(bytes: Uint8Array, start: number, totalBytes: number): boolean {
     const tag = vbrTagOffset(bytes, start);
     if (tag + VBR_FRAMES_AT + 4 > bytes.length) return false;
     if (!(uint32(bytes, tag + VBR_FLAGS_AT) & VBR_FLAG_FRAMES)) return false;
-    const promised = uint32(bytes, tag + VBR_FRAMES_AT) * frameLength(bytes, start).nominal;
+    const tagFrame = frameLength(bytes, start);
+    const audioAt = start + tagFrame.length;
+    const nominal = isFrameHeader(bytes, audioAt) ? frameLength(bytes, audioAt).nominal : tagFrame.nominal;
+    const promised = uint32(bytes, tag + VBR_FRAMES_AT) * nominal;
     const actual = totalBytes - start;
-    return Math.abs(promised - actual) <= actual * MAX_INFO_SIZE_ERROR;
+    const slack = INFO_SLACK_FRAMES * nominal + INFO_SLACK_BYTES + actual * MAX_RATE_ERROR;
+    return Math.abs(promised - actual) <= slack;
 }
 
 /** True when the browser can seek this file accurately without the proxy:
