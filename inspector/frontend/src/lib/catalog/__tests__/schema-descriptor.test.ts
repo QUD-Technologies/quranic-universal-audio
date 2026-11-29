@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { PublicDelivery } from '../../types/generated/schemas';
-import { buildSchemaDescriptor } from '../schema-descriptor';
+import { buildSchemaDescriptor, UNREQUESTED_RECITER_TAG } from '../schema-descriptor';
 
 function delivery(overrides: Partial<PublicDelivery> = {}): PublicDelivery {
     return {
@@ -47,6 +47,17 @@ describe('buildSchemaDescriptor', () => {
             'under_review',
             'available_for_review',
             'requested',
+            'available_for_request',
+        ]);
+    });
+
+    it('tags open combinations of unrequested reciters when asked to', () => {
+        const open = delivery({ slug: 'a_x', bucket: 'available_for_request' });
+        const d = buildSchemaDescriptor([open], { isUnrequestedReciter: (x) => x.slug === 'a_x' });
+        const status = d.axes.find((a) => a.key === 'status')!;
+        expect(status.options.at(-1)!.key).toBe(UNREQUESTED_RECITER_TAG);
+        expect(status.tagsOf(open)).toEqual(['available_for_request', UNREQUESTED_RECITER_TAG]);
+        expect(status.tagsOf(delivery({ slug: 'b_x', bucket: 'available_for_request' }))).toEqual([
             'available_for_request',
         ]);
     });
