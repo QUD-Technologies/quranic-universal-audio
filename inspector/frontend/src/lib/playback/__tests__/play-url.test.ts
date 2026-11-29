@@ -30,6 +30,9 @@ const PROXIED = `/api/seg/audio-proxy/husary?url=${encodeURIComponent(CDN)}`;
 const PROXIED_SIBLING = `/api/seg/audio-proxy/husary?url=${encodeURIComponent(CDN_SIBLING)}`;
 /** Manifest size registered for both test chapters. */
 const SIZE = 7_437_367;
+/** An `Info` head whose frame count (128 kbps frames) accounts for `SIZE`. */
+const INFO_FRAMES = Math.round(SIZE / ((144 * 128000) / 44100));
+const infoHead = (): Uint8Array => mp3Head({ tag: 'Info', frames: INFO_FRAMES });
 
 let fetchMock: ReturnType<typeof vi.fn>;
 
@@ -41,7 +44,7 @@ function head(body: Uint8Array | null, status = 206, total: number | null = SIZE
     return new Response(body as BodyInit | null, { status, headers });
 }
 
-function respond(status: number, body: Uint8Array | null = mp3Head({ tag: 'Info' }), total: number | null = SIZE): void {
+function respond(status: number, body: Uint8Array | null = infoHead(), total: number | null = SIZE): void {
     fetchMock.mockImplementation(() => Promise.resolve(head(body, status, total)));
 }
 
@@ -54,7 +57,7 @@ function respondPerUrl(bodies: Record<string, Uint8Array>): void {
 function respondWithoutContentRange(tailStatus: number, tailBytes: number): void {
     fetchMock.mockImplementation((_url: string, init: { headers: Record<string, string> }) =>
         Promise.resolve(init.headers.Range?.startsWith('bytes=0-')
-            ? head(mp3Head({ tag: 'Info' }), 206, null)
+            ? head(infoHead(), 206, null)
             : new Response(new Uint8Array(tailBytes), { status: tailStatus })));
 }
 
@@ -120,7 +123,7 @@ describe('probeDirectPlayable', () => {
     });
 
     it('caches per URL — a sibling chapter re-sniffs its own head once', async () => {
-        respondPerUrl({ [CDN]: mp3Head({ tag: 'Info' }), [CDN_SIBLING]: mp3Head({ tag: 'Xing' }) });
+        respondPerUrl({ [CDN]: infoHead(), [CDN_SIBLING]: mp3Head({ tag: 'Xing' }) });
         await probeDirectPlayable(CDN);
         await probeDirectPlayable(CDN_SIBLING);
         await probeDirectPlayable(CDN_SIBLING);
@@ -171,7 +174,7 @@ describe('manifest size guard', () => {
     });
 
     it('keeps the proxy when the CDN file size differs from the manifest (replaced file)', async () => {
-        respond(206, mp3Head({ tag: 'Info' }), 6_424_236);
+        respond(206, infoHead(), 6_424_236);
         await expect(probeDirectPlayable(CDN)).resolves.toBe(false);
         expect(playUrl('husary', CDN)).toBe(PROXIED);
     });

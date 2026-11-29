@@ -26,11 +26,17 @@ export function frame(header: number[], sideInfo: number, tag: string | null): n
         ...(tag ? ascii(tag) : [0, 0, 0, 0]), ...new Array<number>(64).fill(0xaa)];
 }
 
+/** `frames` writes the tag's flags word (frame count present) and that count. */
 export function mp3Head(opts: {
-    tag: string | null; id3?: number; header?: number[]; sideInfo?: number;
+    tag: string | null; id3?: number; header?: number[]; sideInfo?: number; frames?: number;
 }): Uint8Array {
-    const { tag, id3 = 0, header = MPEG1_STEREO, sideInfo = 32 } = opts;
-    return new Uint8Array([...(id3 ? id3v2(id3) : []), ...frame(header, sideInfo, tag)]);
+    const { tag, id3 = 0, header = MPEG1_STEREO, sideInfo = 32, frames } = opts;
+    const out = new Uint8Array([...(id3 ? id3v2(id3) : []), ...frame(header, sideInfo, tag)]);
+    if (frames !== undefined) {
+        const at = out.length - 64;
+        out.set([0, 0, 0, 1, (frames >>> 24) & 0xff, (frames >>> 16) & 0xff, (frames >>> 8) & 0xff, frames & 0xff], at);
+    }
+    return out;
 }
 
 /** 128 kbps frame length at 44.1 kHz: 144 * 128000 / 44100 = 417.96 bytes. */
