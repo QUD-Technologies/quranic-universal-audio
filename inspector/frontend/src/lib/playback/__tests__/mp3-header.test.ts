@@ -71,6 +71,23 @@ describe('isNativelySeekable', () => {
         expect(isNativelySeekable(frameRun(150, { padded: false, tag: 'Info' }))).toBe(true);
     });
 
+    it('trusts an Info tag only when its frame count accounts for the file size', () => {
+        // 1000 frames at 128 kbps ≈ 417,960 bytes.
+        const head = mp3Head({ tag: 'Info', frames: 1000 });
+        expect(isNativelySeekable(head, 418_000)).toBe(true);
+        expect(isNativelySeekable(head, 7_000_000)).toBe(false);
+    });
+
+    it('sizes Info frames from the first audio frame when the tag frame is a lower bitrate', () => {
+        // 64 kbps tag frame (208 bytes) carrying "1000 frames", then 128 kbps audio.
+        const tagFrame = new Uint8Array(208);
+        tagFrame.set([0xff, 0xfb, 0x50, 0x64]);
+        tagFrame.set([...ascii('Info'), 0, 0, 0, 1, 0, 0, 0x03, 0xe8], 36);
+        const head = new Uint8Array([...tagFrame, ...MPEG1_STEREO, ...new Array<number>(413).fill(0)]);
+        expect(isNativelySeekable(head, 208 + 417_960)).toBe(true);
+        expect(isNativelySeekable(head, 208 + 209_000)).toBe(false);
+    });
+
     it('is false for a Xing-tagged file (TOC seek) and for an unreadable head', () => {
         expect(isNativelySeekable(mp3Head({ tag: 'Xing' }))).toBe(false);
         expect(isNativelySeekable(new Uint8Array(id3v2(50)))).toBe(false);

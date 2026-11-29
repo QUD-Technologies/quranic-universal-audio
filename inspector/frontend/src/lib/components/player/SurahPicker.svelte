@@ -41,8 +41,8 @@
         hasValue?: boolean;
         ariaLabel?: string;
         ontoggle: () => void;
-        onchange: (n: number) => void;
-        onhover?: (n: number) => void;
+        onchange: (_n: number) => void;
+        onhover?: (_n: number) => void;
     } = $props();
 
     const popDir = $derived(['ar', 'ckb'].includes(i18n.locale) ? 'rtl' : 'ltr');

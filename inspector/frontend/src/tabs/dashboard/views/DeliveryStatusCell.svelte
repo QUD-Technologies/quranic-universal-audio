@@ -13,10 +13,10 @@
     export let claimReviewButtonLabel: string;
     export let discardLabel: string;
     export let discardTitle: string;
-    export let onRequest: (delivery: PublicDelivery) => void;
-    export let onReview: (delivery: PublicDelivery) => void;
-    export let onClaimReview: (delivery: PublicDelivery) => void;
-    export let onDiscard: (delivery: PublicDelivery) => void;
+    export let onRequest: (_delivery: PublicDelivery) => void;
+    export let onReview: (_delivery: PublicDelivery) => void;
+    export let onClaimReview: (_delivery: PublicDelivery) => void;
+    export let onDiscard: (_delivery: PublicDelivery) => void;
 
     $: canDiscard = isOwner && [
         'available_for_review',

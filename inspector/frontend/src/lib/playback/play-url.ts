@@ -136,7 +136,7 @@ async function _sniff(url: string, host: string, expected: number): Promise<bool
     }
     _hostDirect.set(host, true);
     const head = new Uint8Array(await res.arrayBuffer());
-    return isNativelySeekable(head) && _sizeMatches(url, res, expected);
+    return isNativelySeekable(head, expected) && _sizeMatches(url, res, expected);
 }
 
 /** Probe `url` once (cached, coalesced). Resolves true when the chapter can

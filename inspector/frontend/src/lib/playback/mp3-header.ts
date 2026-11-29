@@ -27,6 +27,11 @@
  * by it. mp3quran stamped one template value (65,535,867 samples = 1486 s)
  * on every reciter's Surah 24, so a 1924 s chapter reported 1486 s and a
  * seek to 1000 s played 1295 s. The bucket copy carries no such tag.
+ *
+ * An `Info` tag is only as good as its frame count: the demuxer takes the
+ * duration from it. A stale count (a 50-minute chapter whose tag promises
+ * 6565 frames = 171 s) clamps every seek into the first minutes, so the tag
+ * must account for the file's real size before the file is played direct.
  */
 
 /** Bytes to request when sniffing — covers a ~9 KB ID3v2 tag plus the first
@@ -61,6 +66,16 @@ const FRAME_COEFF = { mpeg1: 144, mpeg2: 72 } as const;
 const MIN_WALK_FRAMES = 8;
 /** Largest byte-rate error an untagged file may carry: 0.2 s of seek error over two hours. */
 const MAX_RATE_ERROR = 0.2 / 7200;
+/** Slack between the bytes an `Info` tag's frame count promises and the file's
+ *  size: the tag frame itself plus one more, and a trailing ID3v1 / small tag.
+ *  Correct CDN files sit within 1.3 frames; a wider gap is a wrong duration. */
+const INFO_SLACK_FRAMES = 2;
+const INFO_SLACK_BYTES = 512;
+/** Xing/Info flags bit: the frame count field is present. */
+const VBR_FLAG_FRAMES = 1;
+/** Offsets, from the tag, of its flags word and (when flagged) its frame count. */
+const VBR_FLAGS_AT = 4;
+const VBR_FRAMES_AT = 8;
 const XING = 'Xing';
 const INFO = 'Info';
 /** iTunes gapless comment key — Latin-1 in TXXX/COMM descriptions, UTF-16LE in some taggers. */
@@ -125,16 +140,24 @@ function tagAt(b: Uint8Array, at: number): Mp3VbrTag {
     return s === XING || s === INFO ? s : null;
 }
 
+/** Offset of the VBR tag slot inside the frame starting at `i`. */
+function vbrTagOffset(bytes: Uint8Array, i: number): number {
+    const mpeg1 = ((bytes[i + 1]! >> 3) & 3) === VERSION_MPEG1;
+    const mono = (bytes[i + 3]! >> 6) === CHANNEL_MODE_MONO;
+    return i + 4 + SIDE_INFO_BYTES[mpeg1 ? 'mpeg1' : 'mpeg2'][mono ? 'mono' : 'stereo'];
+}
+
 /** The VBR tag on the first MPEG audio frame: `'Xing'`, `'Info'`, or null
  *  when the frame carries none. Returns `undefined` when no frame header is
  *  found inside `bytes` (tag too large for the sniff window, not an MP3). */
 export function firstFrameVbrTag(bytes: Uint8Array): Mp3VbrTag | undefined {
     const i = firstFrameAt(bytes);
     if (i === undefined) return undefined;
-    const mpeg1 = ((bytes[i + 1]! >> 3) & 3) === VERSION_MPEG1;
-    const mono = (bytes[i + 3]! >> 6) === CHANNEL_MODE_MONO;
-    const side = SIDE_INFO_BYTES[mpeg1 ? 'mpeg1' : 'mpeg2'][mono ? 'mono' : 'stereo'];
-    return tagAt(bytes, i + 4 + side);
+    return tagAt(bytes, vbrTagOffset(bytes, i));
+}
+
+function uint32(b: Uint8Array, at: number): number {
+    return b[at]! * 2 ** 24 + b[at + 1]! * 2 ** 16 + b[at + 2]! * 2 ** 8 + b[at + 3]!;
 }
 
 /** `(length, nominal length)` of the frame at `i`, both in bytes. */
@@ -167,15 +190,33 @@ export function runsAtNominalRate(bytes: Uint8Array, start: number): boolean {
     return frames >= MIN_WALK_FRAMES && Math.abs(actual - promised) <= 1 + promised * MAX_RATE_ERROR;
 }
 
+/** True when the `Info` tag on the frame at `start` carries a frame count
+ *  that accounts for a file of `totalBytes`. Frames are sized from the first
+ *  audio frame — the tag frame is often written at a lower bitrate. */
+export function infoTagCoversFile(bytes: Uint8Array, start: number, totalBytes: number): boolean {
+    const tag = vbrTagOffset(bytes, start);
+    if (tag + VBR_FRAMES_AT + 4 > bytes.length) return false;
+    if (!(uint32(bytes, tag + VBR_FLAGS_AT) & VBR_FLAG_FRAMES)) return false;
+    const tagFrame = frameLength(bytes, start);
+    const audioAt = start + tagFrame.length;
+    const nominal = isFrameHeader(bytes, audioAt) ? frameLength(bytes, audioAt).nominal : tagFrame.nominal;
+    const promised = uint32(bytes, tag + VBR_FRAMES_AT) * nominal;
+    const actual = totalBytes - start;
+    const slack = INFO_SLACK_FRAMES * nominal + INFO_SLACK_BYTES + actual * MAX_RATE_ERROR;
+    return Math.abs(promised - actual) <= slack;
+}
+
 /** True when the browser can seek this file accurately without the proxy:
- *  the first frame is found and carries an `Info` tag, or carries no tag and
- *  its frames run at the header's nominal rate. A `Xing` (TOC-seek) tag or an
- *  ID3 `iTunSMPB` sample count never qualifies. */
-export function isNativelySeekable(bytes: Uint8Array): boolean {
+ *  the first frame is found and carries an `Info` tag whose frame count fits
+ *  `totalBytes` (the file's size; unchecked when omitted), or carries no tag
+ *  and its frames run at the header's nominal rate. A `Xing` (TOC-seek) tag
+ *  or an ID3 `iTunSMPB` sample count never qualifies. */
+export function isNativelySeekable(bytes: Uint8Array, totalBytes?: number): boolean {
     if (hasGaplessSampleCount(bytes)) return false;
-    const tag = firstFrameVbrTag(bytes);
-    if (tag === INFO) return true;
-    if (tag !== null) return false;
     const start = firstFrameAt(bytes);
-    return start !== undefined && runsAtNominalRate(bytes, start);
+    if (start === undefined) return false;
+    const tag = tagAt(bytes, vbrTagOffset(bytes, start));
+    if (tag === INFO) return totalBytes === undefined || infoTagCoversFile(bytes, start, totalBytes);
+    if (tag !== null) return false;
+    return runsAtNominalRate(bytes, start);
 }
