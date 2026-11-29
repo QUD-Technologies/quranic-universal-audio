@@ -114,21 +114,30 @@ def probe(url: str) -> dict:
 
 
 def classify(
-    entry: dict, up: dict, *, expected_size: int | None = None, held: dict | None = None
+    entry: dict,
+    up: dict,
+    *,
+    expected_size: int | None = None,
+    held: dict | None = None,
+    sizeless_by_duration: bool = False,
 ) -> str:
     """Verdict for one chapter. ``expected_size`` stands in for a missing manifest
-    ``size_bytes``; ``held`` is the bucket copy's ``kbps`` / ``sr`` when known."""
+    ``size_bytes``; ``held`` is the bucket copy's ``kbps`` / ``sr`` when known.
+    ``sizeless_by_duration`` judges a chapter with no known size on its duration
+    alone, instead of passing it as ``ok``."""
     held = held or {}
     if "gone" in up:
         return "gone"
     if "error" in up or up.get("size") is None:
         return "error"
     expected = entry.get("size_bytes") or expected_size
-    if expected is None or up["size"] == expected:
+    if up["size"] == expected or (expected is None and not sizeless_by_duration):
         return "ok"
     duration, aligned = up.get("duration_s"), entry.get("duration_sec")
     if duration is not None and aligned is not None and abs(duration - aligned) > DURATION_TOL_S:
         return "recording"
+    if expected is None:
+        return "ok"
     if abs(up["size"] - expected) < TAG_EDIT_BYTES:
         return "tag_edit"
     kbps = held.get("kbps") or entry.get("bitrate_kbps")
@@ -139,7 +148,9 @@ def classify(
     return "resized"
 
 
-def check_chapters(chapters: dict, *, workers: int = WORKERS) -> list[ChapterCheck]:
+def check_chapters(
+    chapters: dict, *, workers: int = WORKERS, sizeless_by_duration: bool = False
+) -> list[ChapterCheck]:
     """One :class:`ChapterCheck` per checkable by_surah manifest chapter."""
     todo = [
         (key, entry)
@@ -152,7 +163,7 @@ def check_chapters(chapters: dict, *, workers: int = WORKERS) -> list[ChapterChe
         ChapterCheck(
             chapter=str(key),
             url=entry["url"],
-            verdict=classify(entry, up),
+            verdict=classify(entry, up, sizeless_by_duration=sizeless_by_duration),
             upstream=up,
             aligned_duration_s=entry.get("duration_sec"),
             aligned_size=entry.get("size_bytes"),

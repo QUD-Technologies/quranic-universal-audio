@@ -179,6 +179,8 @@
                 return m.dashboard_notifs_badge_timestamps_resolved();
             case 'shard.missing':
                 return m.dashboard_notifs_badge_shard_missing();
+            case 'upstream.changed':
+                return m.dashboard_notifs_badge_upstream_changed();
             default:
                 return null;
         }
