@@ -18,6 +18,12 @@ def _now() -> datetime:
     return datetime(2026, 6, 9, 12, 0, tzinfo=UTC)
 
 
+def _join_sweep() -> None:
+    thread = watchdog._sweep_thread
+    assert thread is not None, "the evaluator started no sweep"
+    thread.join(timeout=10)
+
+
 def _check(chapter: int, verdict: str) -> upstream.ChapterCheck:
     return upstream.ChapterCheck(chapter=str(chapter), url=f"https://cdn.example/{chapter}.mp3", verdict=verdict)
 
@@ -86,7 +92,7 @@ def test_sweep_runs_daily_off_the_tick_and_records_itself(monkeypatch):
     assert watchdog.eval_upstream_watch in evaluators.EVALUATORS
 
     watchdog.eval_upstream_watch(AutomationConfig(), _now())
-    watchdog._sweep_thread.join(timeout=10)
+    _join_sweep()
 
     state = repo_automation.get_state(watchdog.UPSTREAM_WATCH)
     assert state is not None and state["last_status"] == "acted"
@@ -97,5 +103,5 @@ def test_sweep_runs_daily_off_the_tick_and_records_itself(monkeypatch):
     watchdog.eval_upstream_watch(AutomationConfig(), recorded + timedelta(hours=1))
     assert len(sweeps) == 1
     watchdog.eval_upstream_watch(AutomationConfig(), recorded + watchdog.SWEEP_INTERVAL)
-    watchdog._sweep_thread.join(timeout=10)
+    _join_sweep()
     assert len(sweeps) == 2
