@@ -9,22 +9,9 @@
 
 import { get } from 'svelte/store';
 
-import { quranRefs } from '../../../../lib/refs/quran-refs';
 import type { Segment } from '../../../../lib/types/view-models';
 import { getWaveformPeaks } from '../../../../lib/utils/waveform-cache';
-import { applyCommand } from '../../domain/apply-command';
-import {
-    getChapterSegments,
-    invalidateChapterIndexFor,
-    segAllData,
-    segData,
-    selectedChapter,
-    syncChapterSegsToAll,
-} from '../../stores/chapter';
-import {
-    getPendingOp,
-    markDirty,
-} from '../../stores/dirty';
+import { segAllData, selectedChapter } from '../../stores/chapter';
 import {
     editCanvas,
     editMode,
@@ -39,18 +26,16 @@ import {
     splitPreviewSelection,
     updateSplitState,
 } from '../../stores/edit';
-import { clearFlashForChapter, targetSegmentIndex } from '../../stores/navigation';
+import { targetSegmentIndex } from '../../stores/navigation';
 import { segPort } from '../../stores/playback';
 import type { SegCanvas } from '../../types/segments-waveform';
 import { EDIT_MIN_DURATION_MS,EDIT_SNAP_MS } from '../constants';
 import {
     _suggestSplitRefs as _suggestSplitRefsLib,
-    dkTextForRef,
     getVerseWordCounts,
     parseSegRef,
 } from '../data/references';
 import { editPreviewPlaying, setPreviewJustSeeked, setPreviewLooping } from '../playback/play-range';
-import { reconcilePlayingAfterMutation } from '../playback/playback';
 import { getRowEntryForMount } from '../playback/row-registry';
 import { _ensureSplitBaseCache, drawSplitWaveform } from '../waveform/split-draw';
 import { _fetchPeaksForClick } from '../waveform/utils';

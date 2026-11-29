@@ -14,8 +14,8 @@
     export let surahNums: number[] = [];
     export let value: number | null = null;
     /** Callback props — the picker forwards selection/hover to its parent. */
-    export let onchange: (n: number) => void = () => {};
-    export let onhover: (n: number) => void = () => {};
+    export let onchange: (_n: number) => void = () => {};
+    export let onhover: (_n: number) => void = () => {};
 
     let ready = false;
     let query = '';

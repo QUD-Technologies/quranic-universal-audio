@@ -240,8 +240,9 @@ describe('warmSegChapter', () => {
     });
 
     it('direct CDN: probes, shadow-warms the chapter, Range-warms the CDN itself', async () => {
-        const head = mp3Head({ tag: 'Info' });
         const size = 1_000_000;
+        // An Info head whose frame count (128 kbps frames) accounts for `size`.
+        const head = mp3Head({ tag: 'Info', frames: Math.round(size / ((144 * 128000) / 44100)) });
         registerExpectedSizes({ [CDN]: size });
         fetchMock.mockImplementation(() => Promise.resolve(new Response(head as BodyInit, {
             status: 206,

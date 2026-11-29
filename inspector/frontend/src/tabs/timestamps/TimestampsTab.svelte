@@ -21,8 +21,6 @@
     import { onDestroy, onMount } from 'svelte';
     import { get } from 'svelte/store';
 
-    import * as m from '$lib/paraglide/messages';
-
     import { fetchSurahsForDelivery } from '../../lib/api/audio-surahs';
     import { setAdoptedSource } from '../../lib/playback/adopt-signal';
     import { adjacentAyahStartMs } from '../../lib/playback/ayah-seek';
