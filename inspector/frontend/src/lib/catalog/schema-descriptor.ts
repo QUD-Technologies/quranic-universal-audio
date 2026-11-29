@@ -52,6 +52,16 @@ const PICKER_ORDER: readonly PublicBucket[] = [
 
 const STATUS_LABELS = PUBLIC_BUCKET_LABELS;
 
+/** Status tag of an open combination whose reciter has nothing requested,
+ *  in review or published yet. Dashboard-only; never a wire bucket. */
+export const UNREQUESTED_RECITER_TAG = 'available_for_request_unique';
+
+export interface SchemaDescriptorOptions {
+    /** Adds the `UNREQUESTED_RECITER_TAG` status option. Called on every
+     *  facet pass, so it may read live catalog state. */
+    isUnrequestedReciter?: (delivery: PublicDelivery) => boolean;
+}
+
 function countBy(values: Iterable<string | null | undefined>): Map<string, number> {
     const out = new Map<string, number>();
     for (const v of values) {
@@ -70,7 +80,18 @@ function optionsByCount(counts: Map<string, number>, labels?: Map<string, string
 /** Six public buckets in picker display order — stable across schema rebuilds. */
 export const PICKER_BUCKETS: readonly PublicBucket[] = PICKER_ORDER;
 
-export function buildSchemaDescriptor(deliveries: readonly PublicDelivery[]): SchemaDescriptor {
+export function buildSchemaDescriptor(
+    deliveries: readonly PublicDelivery[],
+    opts: SchemaDescriptorOptions = {},
+): SchemaDescriptor {
+    const { isUnrequestedReciter } = opts;
+    const statusOptions: AxisOption[] = STATUS_ORDER.map((b) => ({ key: b, label: STATUS_LABELS[b]() }));
+    if (isUnrequestedReciter) {
+        statusOptions.push({
+            key: UNREQUESTED_RECITER_TAG,
+            label: m.dashboard_facet_status_unrequested_reciter(),
+        });
+    }
     const riwayahCounts = countBy(deliveries.map((d) => d.riwayah));
     const styleCounts = countBy(deliveries.map((d) => d.style));
     const channelCounts = countBy(deliveries.map((d) => d.channel));
@@ -83,8 +104,9 @@ export function buildSchemaDescriptor(deliveries: readonly PublicDelivery[]): Sc
         {
             key: 'status',
             label: m.dashboard_facet_axis_status(),
-            tagsOf: (d) => [d.bucket],
-            options: STATUS_ORDER.map((b) => ({ key: b, label: STATUS_LABELS[b]() })),
+            tagsOf: (d) =>
+                isUnrequestedReciter?.(d) ? [d.bucket, UNREQUESTED_RECITER_TAG] : [d.bucket],
+            options: statusOptions,
         },
         {
             key: 'riwayah',

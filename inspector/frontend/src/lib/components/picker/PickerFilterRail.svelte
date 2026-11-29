@@ -11,7 +11,7 @@
     import { vocabLabel, type VocabKind } from '$lib/i18n/vocab';
     import * as m from '$lib/paraglide/messages';
 
-    import type { Axis, AxisOption } from '../../catalog/schema-descriptor';
+    import { type Axis, type AxisOption, UNREQUESTED_RECITER_TAG } from '../../catalog/schema-descriptor';
     import { PUBLIC_BUCKET_LABELS, type PublicBucket } from '../../types/public-bucket';
     import { qualityTagLabel } from '../../utils/quality-status';
     import { reviewTagLabel } from '../../utils/review-signals';
@@ -52,6 +52,7 @@
         if (kind) return vocabLabel(kind, option.key);
         if (axis.key === 'quality') return qualityTagLabel(option.key);
         if (axis.key === 'review') return reviewTagLabel(option.key);
+        if (option.key === UNREQUESTED_RECITER_TAG) return m.dashboard_facet_status_unrequested_reciter();
         if (axis.key === 'status') return PUBLIC_BUCKET_LABELS[option.key as PublicBucket]?.() ?? option.label;
         return option.label;
     }
