@@ -28,7 +28,8 @@ A `cardBadge(n)` helper renders a small type pill next to the title:
 `request.received` → the kind (Edit existing combo / New riwāyah · style / New
 reciter), `reciter.marked_ready` → "Has notes", `flag.created` → "Flag · comment",
 `flag.replied` → "Flag · reply", `ts_report.created` → "Timestamps · report",
-`ts_report.resolved` → "Timestamps · resolved", `shard.missing` → "Data · missing".
+`ts_report.resolved` → "Timestamps · resolved", `shard.missing` → "Data · missing",
+`upstream.changed` → "Source · changed".
 
 For `ts_report.created`, the card body shows the reporter's login (from
 `payload.author_login`, or "an anonymous listener") only to callers holding
@@ -133,6 +134,16 @@ whether an interrupted-write temp still holds the payload (recoverable) or the
 chapter needs a re-align; `payload` carries `chapter` / `kind` / `orphan_path`.
 `emit.resolve_shard_integrity(scanned, findings)` archives a card (for every
 recipient) once a later sweep lists its slug and no longer finds the gap.
+
+A second event, `upstream.changed`, rides the same capability. Emitted by
+`emit.notify_owners_upstream_drift(findings, quiet=...)` from the daily upstream
+watchdog ([automation.md](automation.md) § Upstream watchdog): one card per
+released delivery whose source audio no longer matches what was aligned, body
+listing the chapters, `payload.chapters` = `[[chapter, verdict], …]`. Badge
+"Source · changed"; the click target is the default "View reciter".
+`source_key` is `upstream.changed:<slug>:<digest of the chapter set>`;
+`emit.resolve_upstream_drift` archives cards that a full read of the delivery no
+longer supports. Both resolvers share `emit._resolve_sweep_cards`.
 
 ## Owner review alerts
 

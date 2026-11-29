@@ -45,6 +45,7 @@ from .actor import SYSTEM_AUTOMATION_ID, system_actor
 from .config import load_config
 from .integrity import eval_shard_integrity
 from .schedule import is_due
+from .upstream_watch import eval_upstream_watch
 
 logger = logging.getLogger(__name__)
 
@@ -512,6 +513,7 @@ def eval_auto_release_inactive(cfg: AutomationConfig, now: datetime) -> None:
 #: The evaluators in execution order (cheap event-driven first, scheduled next).
 EVALUATORS = (
     eval_shard_integrity,
+    eval_upstream_watch,
     eval_auto_gen_ts,
     eval_stale_ts_regen,
     eval_stale_metadata,

@@ -7,7 +7,7 @@ admin Releases tab. The engine is a single opt-in reconciler daemon; it reacts t
 
 ## The six automations
 
-Plus a non-acting watchdog, below.
+Plus two non-acting watchdogs, below.
 
 | id | What it does | Trigger | Owner settings |
 |---|---|---|---|
@@ -73,6 +73,36 @@ notifies the data-integrity recipients ([notifications.md](notifications.md)
   `shard.missing` card for a slug it just listed whose finding is gone
   (`emit.resolve_shard_integrity`); skipped or unreadable slugs are left alone.
 
+## Upstream watchdog
+
+An eighth evaluator, `upstream_watch`
+(`services/admin/automation/upstream_watch.py`), on the same terms as the
+shard-integrity one: no action, no job, no config toggle, recipients hold
+`notifications.receive_integrity_alerts`.
+
+- **What it answers.** Do the upstream links of **released** deliveries still serve
+  the recording we aligned? Before it, a replaced source file was only noticed
+  when a GitHub cut left the chapter out.
+- **How.** Once every 24 h it runs the cut's own classifier
+  (`qua_shared.audio.upstream.check_chapters`, via
+  `services/audio/upstream_watch.py`) over each released delivery's audio
+  manifest. Findings are `recording` (the cut would drop the chapter) and `gone`
+  (404 / 410). Re-encodes, tag edits and resizes are not findings. A chapter
+  whose manifest has no `size_bytes` is judged on duration alone
+  (`sizeless_by_duration`); the cut keeps passing those.
+- **Off the tick.** Two range reads per chapter take minutes for the fleet, so the
+  evaluator only starts a single-flight daemon thread and returns. The run is
+  recorded when the sweep ends (`last_detail` carries deliveries, chapters,
+  seconds, changed and unreadable counts); a sweep cut short by a restart starts
+  again on the next tick.
+- **Unreadable is not drift.** A chapter that errors (timeout, 5xx, unparseable
+  head) marks its delivery unreadable for that sweep: its existing card is neither
+  replaced nor resolved, and the count shows in the run detail.
+- **Cards.** One per delivery (`upstream.changed`), listing the chapters. The
+  `source_key` follows the chapter set, so an unchanged finding notifies once, more
+  drift on the same delivery raises a new card, and the superseded or repaired one
+  is archived by `emit.resolve_upstream_drift`.
+
 ## Engine
 
 | Piece | File | Role |
@@ -97,10 +127,10 @@ Migration `0020_automation.sql`, repo `services/db/repo_automation.py`:
 - `automation_state` — per-automation `last_run_at` / `last_status` /
   `last_detail`. Written **only when an automation acts** — an idle tick writes
   nothing (no bucket upload). `next_run_at` is **not** stored; the route computes
-  it live so idle ticks stay write-free. The one exception is the
-  `shard_integrity` watchdog, which records every sweep (clean ones included, as
-  `skipped`) because that row is also its cadence anchor — once a day, not once a
-  tick.
+  it live so idle ticks stay write-free. The exceptions are the
+  `shard_integrity` and `upstream_watch` watchdogs, which record every sweep
+  (clean ones included, as `skipped`) because that row is also their cadence
+  anchor — once a day, not once a tick.
 
 ## Timestamps launches
 

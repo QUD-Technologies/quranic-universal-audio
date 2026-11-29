@@ -68,6 +68,10 @@ def shard_missing(name: str) -> str:
     return f"Timestamps data missing · {name}"
 
 
+def upstream_changed(name: str) -> str:
+    return f"Source audio changed · {name}"
+
+
 def release_cut(version: str, count: int) -> str:
     return f"GitHub release {version} published · {count} recitations"
 

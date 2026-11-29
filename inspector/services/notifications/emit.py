@@ -192,12 +192,12 @@ def notify_owners_release_cut(
         return 0
 
 
-def resolve_shard_integrity(scanned: list[str], findings: list) -> int:
-    """Archive shard-missing cards the latest sweep no longer finds.
+def _resolve_sweep_cards(event: str, scanned: list[str], findings: list) -> int:
+    """Archive ``event`` cards a sweep no longer finds.
 
     Only cards for ``scanned`` slugs are judged — a slug that was skipped or could
-    not be listed proves nothing. Returns the number of cards archived;
-    best-effort, like the emitter.
+    not be read proves nothing. Returns the number of cards archived;
+    best-effort, like the emitters.
     """
     try:
         from services.db import sync as _sync
@@ -206,7 +206,7 @@ def resolve_shard_integrity(scanned: list[str], findings: list) -> int:
         still = {f.source_key for f in findings}
         stale = [
             key
-            for key, slug in repo_notifications.active_source_keys("shard.missing")
+            for key, slug in repo_notifications.active_source_keys(event)
             if slug in looked and key not in still
         ]
         if not stale:
@@ -214,8 +214,73 @@ def resolve_shard_integrity(scanned: list[str], findings: list) -> int:
         with _sync.durable_transaction():
             return sum(repo_notifications.dismiss_by_source_key(key) for key in stale)
     except Exception:  # noqa: BLE001 — best-effort; never break the sweep
-        logger.exception("notifications.resolve_shard_integrity failed")
+        logger.exception("notifications: resolving %s cards failed", event)
         return 0
+
+
+def resolve_shard_integrity(scanned: list[str], findings: list) -> int:
+    """Archive shard-missing cards the latest sweep no longer finds."""
+    return _resolve_sweep_cards("shard.missing", scanned, findings)
+
+
+#: Chapters named in an upstream-drift card before it says "and N more".
+UPSTREAM_CARD_CHAPTERS = 12
+
+
+def notify_owners_upstream_drift(findings: list, *, quiet: set[str] | frozenset = frozenset()) -> int:
+    """One card per delivery whose upstream audio changed, to the integrity-alert
+    recipients. ``source_key`` follows the chapter set, so an unchanged finding
+    notifies once and further drift raises a new card.
+
+    A delivery in ``quiet`` (some chapters unreadable this sweep) gets no new card
+    while it already has an active one: an unreadable chapter would otherwise
+    shrink the set and read as a different finding. Best-effort.
+    """
+    if not findings:
+        return 0
+    try:
+        from services.db import sync as _sync
+        from services.state import catalog
+
+        recipients = _integrity_alert_recipients()
+        if not recipients:
+            return 0
+        carded = {slug for _key, slug in repo_notifications.active_source_keys("upstream.changed")}
+        sent = 0
+        with _sync.durable_transaction():
+            for f in findings:
+                if f.slug in quiet and f.slug in carded:
+                    continue
+                name = catalog.display_name(f.slug) or f.slug
+                shown = ", ".join(str(ch) for ch, _v in f.chapters[:UPSTREAM_CARD_CHAPTERS])
+                more = len(f.chapters) - UPSTREAM_CARD_CHAPTERS
+                gone = sum(v == "gone" for _ch, v in f.chapters)
+                body = (
+                    f"{len(f.chapters)} chapter(s) no longer match the audio we aligned: "
+                    f"{shown}{f' and {more} more' if more > 0 else ''}."
+                    f"{f' {gone} of them no longer exist at the source.' if gone else ''}"
+                    " The next release leaves changed chapters out until they are re-aligned."
+                )
+                for uid in recipients:
+                    repo_notifications.create(
+                        hf_user_id=uid,
+                        event="upstream.changed",
+                        slug=f.slug,
+                        title=copy.upstream_changed(name),
+                        body=body,
+                        payload={"chapters": [[ch, v] for ch, v in f.chapters]},
+                        source_key=f.source_key,
+                    )
+                sent += 1
+        return sent
+    except Exception:  # noqa: BLE001 — best-effort; never break the sweep
+        logger.exception("notifications.notify_owners_upstream_drift failed")
+        return 0
+
+
+def resolve_upstream_drift(scanned: list[str], findings: list) -> int:
+    """Archive upstream-drift cards for deliveries that read clean or changed set."""
+    return _resolve_sweep_cards("upstream.changed", scanned, findings)
 
 
 def _owner_targets(title: str, body: str | None, payload: dict[str, Any] | None) -> list[_Target]:
