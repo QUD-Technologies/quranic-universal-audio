@@ -25,7 +25,7 @@
 
 import { ApiError, fetchArrayBuffer, fetchJson } from '../api';
 import type { TsConfigResponse, TsManifestResponse, TsValidationDoc } from '../types/generated/schemas';
-import { refInJuz, surahInJuz } from '../utils/juz';
+import { loadJuzStarts, refInJuz, surahInJuz } from '../utils/juz';
 import type {
     TsShardResponse,
     TsVbrResponse,
@@ -415,9 +415,10 @@ export async function getRandomTarget(opts: RandomTargetOpts = {}): Promise<TsRa
     const m = await loadManifest();
     const reciters = m.reciters ?? {};
     const juz = opts.juz?.length ? new Set(opts.juz) : null;
+    const starts = juz ? await loadJuzStarts() : [];
     const eligibleChapters = (slug: string): number[] => {
         const chapters = reciters[slug]?.ts_chapters ?? [];
-        return juz ? chapters.filter((c) => surahInJuz(c, juz)) : chapters;
+        return juz ? chapters.filter((c) => surahInJuz(starts, c, juz)) : chapters;
     };
 
     // Random-reciter mode draws only from reciters with a chapter in range, so a
@@ -441,7 +442,7 @@ export async function getRandomTarget(opts: RandomTargetOpts = {}): Promise<TsRa
         try {
             const shard = await loadChapterShard(reciter, chapter);
             const all = chapterVerseRefs(shard);
-            const refs = juz ? all.filter((r) => refInJuz(r, juz)) : all;
+            const refs = juz ? all.filter((r) => refInJuz(starts, r, juz)) : all;
             if (refs.length === 0) continue;
             return { reciter, chapter, verseRef: pickOne(refs) };
         } catch (e) {

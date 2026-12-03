@@ -12,7 +12,7 @@
     import { localizeDigits } from '../../../lib/i18n/format';
     import { i18n } from '../../../lib/i18n/locale.svelte';
     import * as m from '../../../lib/paraglide/messages';
-    import { ALL_JUZ, JUZ_STARTS } from '../../../lib/utils/juz';
+    import { ALL_JUZ, type JuzStarts, loadJuzStarts } from '../../../lib/utils/juz';
     import { getSurahInfo, surahInfoReady } from '../../../lib/utils/surah-info';
     import { type JuzPreset, setJuzPreset, shuffleJuz, toggleJuz } from '../stores/shuffle-juz';
 
@@ -23,8 +23,12 @@
     } = $props();
 
     let namesReady = $state(false);
+    let starts = $state<JuzStarts>([]);
     onMount(() => {
         void surahInfoReady.then(() => { namesReady = true; }).catch(() => {});
+        void loadJuzStarts()
+            .then((s) => { starts = s; })
+            .catch((e: unknown) => console.error('Juz picker: juz starts load failed', e));
     });
 
     const rtl = $derived(['ar', 'ckb'].includes(i18n.locale));
@@ -35,7 +39,9 @@
         (void i18n.locale);
         const info = namesReady ? getSurahInfo() : {};
         return ALL_JUZ.map((n) => {
-            const [surah, ayah] = JUZ_STARTS[n - 1]!;
+            const start = starts[n - 1];
+            if (!start) return { n, name: '', ref: '' };
+            const [surah, ayah] = start;
             const s = info[String(surah)];
             const nameAr = s?.name_ar.replace(/^سُورَةُ\s*/, '') ?? '';
             const name = rtl && nameAr ? nameAr : (s?.name_en ?? '');

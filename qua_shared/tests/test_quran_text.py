@@ -26,6 +26,16 @@ def test_surah_info_counts_and_names():
     assert info["2"]["verses"][254] == {"verse": 255, "num_words": 50}
 
 
+def test_juz_starts_are_the_thirty_ascending_qul_starts():
+    starts = quran_text.juz_starts()
+
+    assert len(starts) == 30
+    assert starts == sorted(starts)
+    assert starts[0] == [1, 1]
+    assert starts[1] == [2, 142]
+    assert starts[29] == [78, 1]
+
+
 def test_surah_info_bytes_are_the_retired_file_format():
     body = quran_text.surah_info_bytes()
 

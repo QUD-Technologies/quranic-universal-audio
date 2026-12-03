@@ -1,37 +1,29 @@
 import { describe, expect, it } from 'vitest';
 
-import { JUZ_STARTS, juzOfVerse, refInJuz, surahInJuz } from '../juz';
+import { type JuzStarts, juzOfVerse, refInJuz, surahInJuz } from '../juz';
 
-describe('juz table', () => {
-    it('has 30 strictly ascending starts anchored at known boundaries', () => {
-        expect(JUZ_STARTS).toHaveLength(30);
-        for (let i = 1; i < JUZ_STARTS.length; i++) {
-            const [ps, pa] = JUZ_STARTS[i - 1]!;
-            const [s, a] = JUZ_STARTS[i]!;
-            expect(s > ps || (s === ps && a > pa)).toBe(true);
-        }
-        expect(JUZ_STARTS[0]).toEqual([1, 1]);
-        expect(JUZ_STARTS[28]).toEqual([67, 1]);
-        expect(JUZ_STARTS[29]).toEqual([78, 1]);
-    });
+// A slice of the pack's starts — enough for mid-surah and surah-aligned boundaries.
+const STARTS: JuzStarts = [[1, 1], [2, 142], [2, 253], [3, 93]];
 
+describe('juz helpers', () => {
     it('maps verses across a mid-surah boundary', () => {
-        expect(juzOfVerse(2, 141)).toBe(1);
-        expect(juzOfVerse(2, 142)).toBe(2);
-        expect(juzOfVerse(77, 50)).toBe(29);
-        expect(juzOfVerse(114, 6)).toBe(30);
+        expect(juzOfVerse(STARTS, 2, 141)).toBe(1);
+        expect(juzOfVerse(STARTS, 2, 142)).toBe(2);
+        expect(juzOfVerse(STARTS, 3, 92)).toBe(3);
+        expect(juzOfVerse(STARTS, 3, 93)).toBe(4);
     });
 
-    it('filters surahs and refs by selection', () => {
-        const amma = new Set([30]);
-        expect(surahInJuz(78, amma)).toBe(true);
-        expect(surahInJuz(77, amma)).toBe(false);
-        // Juz 2 spans 2:142 – 2:252: shares surah 2 with juz 1 and 3.
+    it('treats a surah shared across a boundary as inside both juz', () => {
         const two = new Set([2]);
-        expect(surahInJuz(2, two)).toBe(true);
-        expect(surahInJuz(3, two)).toBe(false);
-        expect(refInJuz('2:200', two)).toBe(true);
-        expect(refInJuz('2:5', two)).toBe(false);
-        expect(refInJuz('basmala', two)).toBe(false);
+        expect(surahInJuz(STARTS, 2, two)).toBe(true);
+        expect(surahInJuz(STARTS, 1, two)).toBe(false);
+        expect(surahInJuz(STARTS, 3, new Set([3]))).toBe(true);
+    });
+
+    it('keeps only refs opening inside the selection', () => {
+        const two = new Set([2]);
+        expect(refInJuz(STARTS, '2:200', two)).toBe(true);
+        expect(refInJuz(STARTS, '2:5', two)).toBe(false);
+        expect(refInJuz(STARTS, 'basmala', two)).toBe(false);
     });
 });

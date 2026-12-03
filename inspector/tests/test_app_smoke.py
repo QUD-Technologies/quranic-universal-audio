@@ -34,6 +34,14 @@ def test_surah_info_returns_json(client):
     assert len(payload) > 0
 
 
+def test_juz_starts_returns_thirty_pairs(client):
+    res = client.get("/api/juz-starts")
+    assert res.status_code == 200
+    payload = res.get_json()
+    assert len(payload) == 30
+    assert payload[29] == [78, 1]
+
+
 def test_404_on_unknown_route(client):
     res = client.get("/api/definitely-not-a-real-route")
     # The app's JSON error handler turns HTTPExceptions into JSON 404s, but
