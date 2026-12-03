@@ -154,6 +154,12 @@ async function _send(reciter: string, chapter: string, state: ChapterState): Pro
     }
 }
 
+/** Re-check every chapter seen so far: after an undo or a discard puts segments back,
+ *  a chapter whose segments changed is timed again. */
+export function refreshDraftTiming(reciter: string): void {
+    for (const chapter of [..._chapters.keys()]) requestDraftTiming(reciter, chapter);
+}
+
 /** Forget every chapter (reciter switch). */
 export function clearDraftTiming(reciter = ''): void {
     _reset(reciter);

@@ -24,6 +24,7 @@ import {
 import { setSavePreviewData } from '../../stores/save';
 import { clearUndoing, markUndoing } from '../../stores/undo-pending';
 import { reloadSegAll } from '../data/reciter-actions';
+import { refreshDraftTiming, requestDraftTiming } from '../../stores/draft-times';
 import { refreshValidation } from '../validation/refresh';
 import { buildSavePreviewData, hideSavePreview } from './actions';
 
@@ -46,8 +47,7 @@ export async function _afterUndoSuccess(reciter: string, _opsReversed: number): 
     // The validate response also carries the refreshed split_group_index.
     // Stats are NOT refreshed here: StatsPanel lazy-fetches on accordion open.
     void refreshValidation();
-    void reloadSegAll();
-    void reciter; // signature kept for caller compatibility
+    void reloadSegAll().then(() => refreshDraftTiming(reciter));
 }
 
 // ---------------------------------------------------------------------------
@@ -261,6 +261,7 @@ export function onPendingOpsDiscard(
 
     setChapterOps(chapter, toKeep);
     recomputeDirtyEntryFromOps(chapter, toKeep);
+    requestDraftTiming(storeGet(selectedReciter), chapter);
 
     if (!isDirty()) {
         hideSavePreview();
