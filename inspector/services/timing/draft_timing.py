@@ -21,7 +21,9 @@ class DraftTimingUnavailable(RuntimeError):
     """This deployment does not time segments (no aligner configured)."""
 
 
-def draft_word_times(slug: str, chapter: int, segments: list[dict]):
+def draft_word_times(
+    slug: str, chapter: int, segments: list[dict]
+) -> dict[str, dict] | tuple[dict, int]:
     """``{segment uid: {start_ms, end_ms, words}}`` for ``segments`` (one chapter's, in the
     full_replace save shape), or an ``(error_dict, http_status)`` tuple for a payload a save
     would reject. Raises :class:`DraftTimingUnavailable` or
