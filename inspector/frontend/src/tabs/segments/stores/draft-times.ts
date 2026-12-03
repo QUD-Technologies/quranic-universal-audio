@@ -35,7 +35,8 @@ let _reciter = '';
 let _disabled = false;
 const _chapters = new Map<string, ChapterState>();
 
-/** What the aligner's timing of `s` reads: its own span, ref and joins, and its onset
+/** What the aligner's timing of `s` reads: its own span, ref and joins (confidence only
+ *  as timed or not, so a confirm or an ignore that raises it sends nothing), and its onset
  *  (`prev`, the segment before it, and whether that one runs into it by waṣl). */
 function inputs(s: Segment, prev: Segment | undefined): string {
     return JSON.stringify([
@@ -44,7 +45,7 @@ function inputs(s: Segment, prev: Segment | undefined): string {
         s.time_start,
         s.time_end,
         s.matched_ref,
-        s.confidence,
+        s.confidence > 0, // the aligner times any positive confidence alike
         s.is_wasl === true,
         s.join_verdicts ?? [],
     ]);
