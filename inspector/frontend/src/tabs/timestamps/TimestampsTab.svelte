@@ -74,6 +74,7 @@
         loadManifest,
         loadTsValidation,
         loadVbrChapters,
+        type RandomTargetOpts,
         reciterAudioFromManifest,
         shardOccasions,
         type TsReciterAudio,
@@ -96,6 +97,7 @@
     import { initTajweedSettings } from './stores/tajweed-settings';
     import { exitLoop, loopTarget } from './stores/playback';
     import { manualShuffleRequest, shuffleAyah, shuffleMode } from './stores/shuffle';
+    import { shuffleJuzFilter } from './stores/shuffle-juz';
     import { tsValidation } from './stores/validation';
     import {
         focusWaslGroup,
@@ -707,6 +709,13 @@
     // ---------------------------------------------------------------------
     // Shuffle / navigation jumps
     // ---------------------------------------------------------------------
+    /** Random-target options for a shuffle jump: reciter pin (same-reciter
+     *  mode) + the footer juz' range. Entry / fallback rolls stay unconstrained. */
+    function shuffleOpts(randomReciter: boolean, curSlug: string): RandomTargetOpts {
+        const juz = get(shuffleJuzFilter);
+        return randomReciter ? { juz } : { reciter: curSlug, juz };
+    }
+
     async function shuffleJump(autoplay = true): Promise<void> {
         exitLoop();
         const cur = get(playerContext);
@@ -726,7 +735,7 @@
         const wasPlaying = !consumed && !dashPort.paused;
         if (!consumed) dashPort.pause();
         const target = consumed?.target
-            ?? await getRandomTarget(randomReciter ? {} : { reciter: curSlug }).catch(() => null);
+            ?? await getRandomTarget(shuffleOpts(randomReciter, curSlug)).catch(() => null);
         if (!target) {
             if (consumed) discardWarm(consumed.el);
             else if (wasPlaying) dashPort.play(); // no target to jump to — restore playback
@@ -800,7 +809,7 @@
         if (get(mushafActive)) return; // the Mushaf view reads on in order
         const randomReciter = mode === 2;
         const curSlug = get(playerContext).delivery?.slug ?? '';
-        const target = await getRandomTarget(randomReciter ? {} : { reciter: curSlug }).catch(() => null);
+        const target = await getRandomTarget(shuffleOpts(randomReciter, curSlug)).catch(() => null);
         if (!target) return;
         const entry = findTsEntryBySlug(get(catalogData).reciters, manifestSlugs, target.reciter);
         if (!entry) return;
@@ -1111,6 +1120,7 @@
         // primes the first slot once data is loaded.
         const reprime = (): void => { if (_primedOnce) void primeShuffleSlot(); };
         const unsubShuf = shuffleMode.subscribe(reprime);
+        const unsubJuz = shuffleJuzFilter.subscribe(reprime);
         let lastManualShuffle = get(manualShuffleRequest);
         const unsubManualShuffle = manualShuffleRequest.subscribe((n) => {
             if (n === lastManualShuffle) return;
@@ -1143,7 +1153,7 @@
         window.addEventListener(THEME_CHANGE_EVENT, onTheme);
         _primedOnce = true;
         return () => {
-            unsubTab(); unsubShuf(); unsubManualShuffle(); unsubLoop();
+            unsubTab(); unsubShuf(); unsubJuz(); unsubManualShuffle(); unsubLoop();
             offTimeUpdate(); offEnded();
             window.removeEventListener(THEME_CHANGE_EVENT, onTheme);
         };
