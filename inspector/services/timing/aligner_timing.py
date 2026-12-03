@@ -177,6 +177,11 @@ def draft_times(
         queued=False,
     )
     _store_frames(slug, reply.get("frames") or {})
+    log.info(
+        "[timing %s] ch%s draft: timed %s, kept %s, failed %s (model %s)",
+        slug, chapter, reply.get("timed"), reply.get("kept"), reply.get("failed"),
+        reply.get("model"),
+    )  # fmt: skip
     return base64.b64decode(reply["times"])
 
 
