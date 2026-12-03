@@ -582,5 +582,6 @@
   "segments_specials_load_error": "تعذّر تحميل الاستعاذة والبسملة لهذا القارئ.",
   "segments_flag_delete_button": "احذف الإشارة",
   "segments_flag_delete_confirm_button": "احذف",
-  "segments_flag_delete_prompt": "أتحذف هذه الإشارة وكل ردودها؟"
+  "segments_flag_delete_prompt": "أتحذف هذه الإشارة وكل ردودها؟",
+  "segments_word_timing_pending": "جارٍ توقيت الكلمات…"
 }

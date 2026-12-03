@@ -35,8 +35,15 @@ async function _load(reciter: string, chapter: string): Promise<void> {
         `/api/seg/word-times/${encodeURIComponent(reciter)}/${encodeURIComponent(chapter)}`,
     );
     if (resp && _reciter === reciter) {
-        wordTimes.update((all) => ({ ...all, [chapter]: resp.segments }));
+        mergeWordTimes(chapter, resp.segments);
     }
+}
+
+/** Merge `segments` into `chapter`'s word times. A held entry stays until replaced:
+ *  `timesForCard` drops one whose span no longer matches its card, and a draft's
+ *  times are kept over a fetch that predates the save storing them. */
+export function mergeWordTimes(chapter: string, segments: Record<string, SegStoredTimes>): void {
+    wordTimes.update((all) => ({ ...all, [chapter]: { ...all[chapter], ...segments } }));
 }
 
 /** Load `chapter`'s word times unless loaded (or, with `refresh`, loaded recently). */

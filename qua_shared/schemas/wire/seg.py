@@ -397,6 +397,26 @@ class SegSaveFullSegment(BaseModel):
     join_verdicts: list[JoinVerdict] | None = None
 
 
+class SegDraftTimesSegment(SegSaveFullSegment):
+    """One segment of a draft-times request: a full_replace save segment with its uid."""
+
+    segment_uid: str
+
+
+class SegDraftTimesRequest(BaseModel):
+    """``POST /api/seg/word-times/<reciter>/<chapter>/draft`` request body.
+
+    Runs of consecutive segments as the editor holds them, saved or not: each edited
+    segment with the segments before it that run into it by waṣl (its onset reads its
+    predecessor's ``is_wasl``). The response is a ``SegWordTimesResponse`` for them; a
+    segment the aligner could not time is absent.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    runs: list[list[SegDraftTimesSegment]] = Field(..., min_length=1)
+
+
 class SegSaveRequest(BaseModel):
     """``POST /api/seg/save/<reciter>/<chapter>`` request body.
 

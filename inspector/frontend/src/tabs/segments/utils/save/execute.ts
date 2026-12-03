@@ -24,27 +24,12 @@ import {
 import { saveButtonLabel } from '../../stores/save';
 import { resetHistoryLoader } from '../history/loader';
 import { refreshValidation } from '../validation/refresh';
+import { fullSaveSegment, type SaveSegmentPayloadFull } from './payload';
 export { buildPayloadFromCommandResult } from './payload';
 
 // ---------------------------------------------------------------------------
 // Payload types
 // ---------------------------------------------------------------------------
-
-// Migration #5: matched_text + phonemes_asr are not sent. The server derives
-// matched_text from matched_ref via dk_text_for_ref; phonemes_asr was retired
-// from the disk shape entirely (the schema pre-validator strips it on read).
-interface SaveSegmentPayloadFull {
-    segment_uid: string;
-    time_start: number;
-    time_end: number;
-    matched_ref: string;
-    confidence: number;
-    audio_url: string;
-    wrap_word_ranges?: unknown;
-    ignored_categories?: string[];
-    is_wasl?: boolean;
-    join_verdicts?: Segment['join_verdicts'];
-}
 
 interface SaveSegmentPayloadPatch {
     index: number;
@@ -171,21 +156,7 @@ export async function executeSave(isAutoSave = false): Promise<void> {
             if (entry.structural) {
                 payload = {
                     full_replace: true,
-                    segments: chSegs.map(s => {
-                        const o: SaveSegmentPayloadFull = {
-                            segment_uid: s.segment_uid || '',
-                            time_start: s.time_start,
-                            time_end: s.time_end,
-                            matched_ref: s.matched_ref,
-                            confidence: s.confidence,
-                            audio_url: s.audio_url || '',
-                            ignored_categories: s.ignored_categories ?? [],
-                        };
-                        if (s.wrap_word_ranges) o.wrap_word_ranges = s.wrap_word_ranges;
-                        o.is_wasl = s.is_wasl === true;
-                        o.join_verdicts = s.join_verdicts ?? [];
-                        return o;
-                    }),
+                    segments: chSegs.map(fullSaveSegment),
                     operations: chOps,
                 };
             } else {
