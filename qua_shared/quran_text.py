@@ -140,6 +140,16 @@ def surah_info() -> dict[str, dict]:
     return _once("surah_info", _build_surah_info)
 
 
+def _build_juz_starts() -> list[list[int]]:
+    starts = sorted(pack().divisions("juz"), key=lambda d: d["number"])
+    return [[int(part) for part in d["first"].split(":")[:2]] for d in starts]
+
+
+def juz_starts() -> list[list[int]]:
+    """``[surah, ayah]`` each juz' opens on, index 0 = juz' 1 (the pack's QUL starts)."""
+    return _once("juz_starts", _build_juz_starts)
+
+
 def surah_info_bytes() -> bytes:
     """The ``surah_info.json`` file bytes (two-space indent, no trailing newline)."""
     return _once(

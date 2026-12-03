@@ -87,6 +87,7 @@ from config import (
     SAMPLES_MAX_UPLOAD_BYTES,
     SERVER_HOST,
 )
+from qua_shared import quran_text
 from qua_shared.riwayat import UnsupportedRiwayah
 from services import auth as auth_service
 from services import auto_detect as auto_detect_service
@@ -654,6 +655,15 @@ def get_surah_info():
     # Pure Quran-structure constants — never change without a redeploy.
     return orjson_response(
         load_surah_info_lite(),
+        headers={"Cache-Control": "public, max-age=3600"},
+    )
+
+
+@app.route("/api/juz-starts")
+def get_juz_starts():
+    """Return the 30 juz' starts as ``[[surah, ayah], ...]`` from the Quran data pack."""
+    return orjson_response(
+        quran_text.juz_starts(),
         headers={"Cache-Control": "public, max-age=3600"},
     )
 

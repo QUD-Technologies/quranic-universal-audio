@@ -3,7 +3,8 @@
      * Timestamps footer — left cluster (BottomPlayer `meta` slot when the
      * Timestamps tab is active). A tri-state shuffle cycle button sits beside
      * the published-only reciter picker chip (no state pill); the picker
-     * drop-up lists the other TS-capable reciters.
+     * drop-up lists the other TS-capable reciters. The juz' picker after the
+     * shuffle button limits where random jumps land.
      *
      * The analysis cluster (loop / letters / phonemes / translations / help)
      * lives in the player CENTER — see TimestampsFooterAnalysis. For a Hafs
@@ -34,6 +35,7 @@
     } from '../services/ts-published';
     import { mushafActive } from '../stores/mushaf';
     import { cycleShuffle, requestManualShuffle, shuffleMode } from '../stores/shuffle';
+    import JuzPicker from './JuzPicker.svelte';
     import ReadingProfile from './ReadingProfile.svelte';
 
     // Tri-state shuffle: 0 off · 1 ayah (same reciter) · 2 both (random
@@ -50,6 +52,7 @@
 
     let manifestSlugs = $state(new Set<string>());
     let pickerOpen = $state(false);
+    let juzOpen = $state(false);
     let pickerSearch = $state('');
     /** Selected riwayah slug, or '' for "All". */
     let pickerRiwayah = $state('');
@@ -107,6 +110,7 @@
             closePicker();
             return;
         }
+        juzOpen = false;
         pickerOpen = true;
         pickerSearch = '';
         pickerRiwayah = '';
@@ -126,6 +130,11 @@
             positionMs: 0,
             isPlaying: true,
         }));
+    }
+
+    function toggleJuz(): void {
+        if (!juzOpen) closePicker();
+        juzOpen = !juzOpen;
     }
 
     function onShuffleClick(): void {
@@ -242,6 +251,7 @@
                 src="/icons/reciter_random.svg" alt="" aria-hidden="true"
             />
         </span></button>
+    <JuzPicker open={juzOpen} ontoggle={toggleJuz} onclose={() => { juzOpen = false; }} />
     {/if}
 </div>
 

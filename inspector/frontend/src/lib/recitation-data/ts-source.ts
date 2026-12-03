@@ -25,6 +25,7 @@
 
 import { ApiError, fetchArrayBuffer, fetchJson } from '../api';
 import type { TsConfigResponse, TsManifestResponse, TsValidationDoc } from '../types/generated/schemas';
+import { loadJuzStarts, refInJuz, surahInJuz } from '../utils/juz';
 import type {
     TsShardResponse,
     TsVbrResponse,
@@ -401,16 +402,32 @@ export interface TsRandomTarget {
  */
 const RANDOM_TARGET_MAX_TRIES = 5;
 
-export async function getRandomTarget(opts: { reciter?: string } = {}): Promise<TsRandomTarget | null> {
+export interface RandomTargetOpts {
+    /** Pin to this reciter; else pick one at random. */
+    reciter?: string;
+    /** Only land in these juz' (1..30); absent / empty = anywhere. */
+    juz?: readonly number[] | null;
+}
+
+const pickOne = <T>(arr: readonly T[]): T => arr[Math.floor(Math.random() * arr.length)]!;
+
+export async function getRandomTarget(opts: RandomTargetOpts = {}): Promise<TsRandomTarget | null> {
     const m = await loadManifest();
     const reciters = m.reciters ?? {};
-    const slugs = Object.keys(reciters);
-    if (slugs.length === 0) return null;
+    const juz = opts.juz?.length ? new Set(opts.juz) : null;
+    const starts = juz ? await loadJuzStarts() : [];
+    const eligibleChapters = (slug: string): number[] => {
+        const chapters = reciters[slug]?.ts_chapters ?? [];
+        return juz ? chapters.filter((c) => surahInJuz(starts, c, juz)) : chapters;
+    };
 
-    const reciter = opts.reciter ?? slugs[Math.floor(Math.random() * slugs.length)]!;
-    const block = reciters[reciter];
-    const blockChapters = block?.ts_chapters ?? [];
-    if (!block || blockChapters.length === 0) return null;
+    // Random-reciter mode draws only from reciters with a chapter in range, so a
+    // partial (e.g. Juz ʿAmma) reciter never wastes the roll on an empty pick.
+    const candidates = Object.keys(reciters).filter((s) => eligibleChapters(s).length > 0);
+    const reciter = opts.reciter ?? (candidates.length ? pickOne(candidates) : undefined);
+    if (!reciter) return null;
+    const blockChapters = eligibleChapters(reciter);
+    if (blockChapters.length === 0) return null;
 
     // Retry on shard 404 / empty-shard so a single stale manifest entry (e.g.
     // a chapter listed in `ts_chapters` whose shard file vanished from the
@@ -420,14 +437,14 @@ export async function getRandomTarget(opts: { reciter?: string } = {}): Promise<
     for (let i = 0; i < RANDOM_TARGET_MAX_TRIES; i++) {
         const remaining = blockChapters.filter((c) => !tried.has(c));
         if (remaining.length === 0) return null;
-        const chapter = remaining[Math.floor(Math.random() * remaining.length)]!;
+        const chapter = pickOne(remaining);
         tried.add(chapter);
         try {
             const shard = await loadChapterShard(reciter, chapter);
-            const refs = chapterVerseRefs(shard);
+            const all = chapterVerseRefs(shard);
+            const refs = juz ? all.filter((r) => refInJuz(starts, r, juz)) : all;
             if (refs.length === 0) continue;
-            const verseRef = refs[Math.floor(Math.random() * refs.length)]!;
-            return { reciter, chapter, verseRef };
+            return { reciter, chapter, verseRef: pickOne(refs) };
         } catch (e) {
             if (e instanceof ApiError && e.status === 404) continue;
             throw e;
