@@ -18,6 +18,7 @@ each chapter by those samples or by its shard in the bucket, into its
 from __future__ import annotations
 
 import base64
+import contextlib
 import json
 import logging
 import os
@@ -36,6 +37,9 @@ _PROFILE_ROUTE = "/api/v1/extraction/recitation-profile"
 #: A long chapter decodes and times in about a minute on the GPU; the CPU fallback takes
 #: several times that.
 _READ_TIMEOUT_S = 3600
+#: An editor waits on a draft's times; past this the call gives up and the re-time after
+#: the save brings them.
+DRAFT_READ_TIMEOUT_S = 45
 
 #: How many aligner calls this process keeps open at once. The aligner's CPU pool has two
 #: workers; every call past that waits in the aligner's own queue, and that wait counts
@@ -133,27 +137,14 @@ def time_chapter(
         entries = entries_by_chapter(detailed).get(int(chapter))
         if not entries:
             return None
-        times = read_times(slug, chapter)
         category = audio_category(detailed)
         # By-ayah audio has no lead-in before ayah 1 to time an opener in.
         openers = (
             specials_timing.opener_segments(slug, chapter) if category == "by_surah_audio" else []
         )
         body = {
-            # Background edits and TS generation must not spend the owner's ZeroGPU quota.
-            "device": "CPU",
-            "slug": slug,
-            "chapter": chapter,
-            "riwayah": riwayah,
-            "audio_category": category,
+            **_timing_body(slug, chapter, entries, riwayah=riwayah, audio_cat=category),
             "entries": specials_timing.with_openers(entries, openers),
-            "audio_refs": {str(e["ref"]): _audio_ref(slug, e["ref"]) for e in entries},
-            "frame_refs": {
-                str(e["ref"]): _frames_ref(slug, e["ref"])
-                for e in entries
-                if str(e["ref"]).isdigit()
-            },
-            "times": base64.b64encode(times).decode() if times else None,
             "full": full,
             "shards": shards,
             "delivery_lazim_ms": delivery_lazim_ms,
@@ -168,6 +159,46 @@ def time_chapter(
             specials_timing.store_words(slug, chapter, openers, new_times)
             reply["failed_segments"] = specials_timing.verse_failures(slug, chapter, reply)
     return reply
+
+
+def draft_times(
+    slug: str, chapter: int, entries: list[dict], *, riwayah: str, audio_cat: str
+) -> bytes:
+    """The times file (Brotli JSON) for ``entries``, one chapter's segments as the editor holds them
+    before a save. The stored times go along, so only the segments they no longer describe
+    are timed (a few by byte range); the reply is returned and never written. A frame index
+    built on the way is stored, as a re-time would. The call skips the shared call slots:
+    an editor is waiting on it and it times a few segments, not a chapter."""
+    body = _timing_body(slug, chapter, entries, riwayah=riwayah, audio_cat=audio_cat)
+    reply = _post(
+        {**body, "shards": False},
+        f"ch{chapter} draft",
+        read_timeout=DRAFT_READ_TIMEOUT_S,
+        queued=False,
+    )
+    _store_frames(slug, reply.get("frames") or {})
+    return base64.b64decode(reply["times"])
+
+
+def _timing_body(
+    slug: str, chapter: int, entries: list[dict], *, riwayah: str, audio_cat: str
+) -> dict:
+    """The request fields every timing call shares, with the chapter's stored times."""
+    times = read_times(slug, chapter)
+    return {
+        # Background edits and TS generation must not spend the owner's ZeroGPU quota.
+        "device": "CPU",
+        "slug": slug,
+        "chapter": chapter,
+        "riwayah": riwayah,
+        "audio_category": audio_cat,
+        "entries": entries,
+        "audio_refs": {str(e["ref"]): _audio_ref(slug, e["ref"]) for e in entries},
+        "frame_refs": {
+            str(e["ref"]): _frames_ref(slug, e["ref"]) for e in entries if str(e["ref"]).isdigit()
+        },
+        "times": base64.b64encode(times).decode() if times else None,
+    }
 
 
 def retime(slug: str, chapters: list[int] | None = None, *, full: bool = False) -> dict:
@@ -236,20 +267,27 @@ def _store_frames(slug: str, frames: dict[str, str]) -> None:
             log.exception("[timing %s] storing the frame index of %s failed", slug, ref)
 
 
-def _post(body: dict, label: str, *, route: str = _ROUTE) -> dict:
+def _post(
+    body: dict,
+    label: str,
+    *,
+    route: str = _ROUTE,
+    read_timeout: float = _READ_TIMEOUT_S,
+    queued: bool = True,
+) -> dict:
     import requests
 
     headers = {
         "Authorization": f"Bearer {aligner_params.hf_token()}",
         "X-Extraction-Secret": aligner_params.extraction_secret(),
     }
-    with _call_slots_sem:
+    with _call_slots_sem if queued else contextlib.nullcontext():
         try:
             resp = requests.post(
                 aligner_params.aligner_url() + route,
                 json=body,
                 headers=headers,
-                timeout=(60, _READ_TIMEOUT_S),
+                timeout=(60, read_timeout),
             )
         except (requests.Timeout, requests.ConnectionError) as exc:
             raise TimingCallError(f"{label}: {UNREACHABLE}: {type(exc).__name__}: {exc}") from exc

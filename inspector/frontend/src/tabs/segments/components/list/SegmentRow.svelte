@@ -63,6 +63,8 @@ import type { Segment } from '../../../../lib/types/view-models';
     import { activeFilters } from '../../stores/filters';
     import { savedFilterView } from '../../stores/navigation';
     import { isSampleMode } from '../../stores/samples';
+    import LoadingSpinner from '../../../../lib/components/player/LoadingSpinner.svelte';
+    import { draftTimingChapters, isTimedSegment } from '../../stores/draft-times';
     import { ensureWordTimes, timesForCard, wordTimes } from '../../stores/word-times';
     import { lowConfidenceWords, missingWordsSegKeys } from '../../stores/validation';
     import { deriveRowChips, type RowChip } from '../../utils/samples/chips';
@@ -367,6 +369,11 @@ import type { Segment } from '../../../../lib/types/view-models';
         ? $lowConfidenceWords.get(seg.segment_uid) ?? null
         : null;
     $: timedWords = highlightDisplayWords.length > 0;
+    // An edit's draft timing is on its way for this card.
+    $: wordTimingPending = !$isSampleMode
+        && !timedWords
+        && isTimedSegment(seg)
+        && $draftTimingChapters.has(String(rowChapter));
     $: spanTimings = timedWords || !lcMarks
         ? highlightTimings
         : wordLocationsForRef(bodyRef, $quranRefs?.verse_word_counts)
@@ -1405,11 +1412,24 @@ import type { Segment } from '../../../../lib/types/view-models';
             {:else}
                 {bodyText}
             {/if}
+            {#if wordTimingPending}
+                <span
+                    class="seg-word-timing-pending"
+                    role="status"
+                    title={tr($localeStore, m.segments_word_timing_pending())}
+                    aria-label={tr($localeStore, m.segments_word_timing_pending())}
+                ><LoadingSpinner size={12} color="var(--text-muted)" /></span>
+            {/if}
         </div>
     </div>{/if}
 </div>
 
 <style>
+    .seg-word-timing-pending {
+        display: inline-flex;
+        vertical-align: middle;
+        margin-inline-start: 6px;
+    }
     :global(.seg-row.word-editing) { display: flex; flex-direction: column; }
     :global(.seg-row.word-editing .seg-left) { flex: none; width: 100%; min-width: 0; }
     .seg-waveform-viewport.word-editing { width: 100%; overflow-x: auto; overflow-y: hidden; }

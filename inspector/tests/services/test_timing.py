@@ -315,3 +315,37 @@ def test_a_failed_opener_does_not_count_as_a_failed_segment(delivery, monkeypatc
     reply = aligner_timing.time_chapter("r", 112, riwayah="hafs")
     assert reply is not None
     assert reply["failed_segments"] == [{"segment_uid": "a"}]
+
+
+def test_draft_times_an_edit_without_storing_it(delivery, monkeypatch):
+    """A trimmed segment comes back timed on its new span; only a frame index is stored."""
+    import requests
+
+    from services.storage import data_loader
+    from services.timing import draft_timing
+
+    for mod in ("services.segments.save", "services.timing.draft_timing"):
+        monkeypatch.setattr(f"{mod}.sdk_riwayah_for", lambda slug: "hafs")
+    delivery.write_bytes_atomic("reciters/r/timing/112.json.br", _doc({}))
+    sent: list = []
+
+    def post(url, json, headers, timeout):
+        sent.append(json)
+        held = {"status": "ok", "span": [1200, 3000], "ref": "112:1:1-112:1:2",
+                "words": [["112:1:1", 0, 800], ["112:1:2", 800, 1800]]}  # fmt: skip
+        return _Reply({
+            "times": base64.b64encode(_doc({"a": held})).decode(),
+            "frames": {"112": base64.b64encode(b"index").decode()},
+        })  # fmt: skip
+
+    monkeypatch.setattr(requests, "post", post)
+    out = draft_timing.draft_word_times("r", 112, [{**SEG, "time_start": 1200, "audio_url": ""}])
+
+    assert out["a"]["start_ms"] == 1200
+    assert [w["start_ms"] for w in out["a"]["words"]] == [1200, 2000]
+    assert sent[0]["entries"][0]["segments"][0]["time_start"] == 1200
+    assert sent[0]["times"] == base64.b64encode(_doc({})).decode()
+    assert sent[0]["shards"] is False and sent[0]["device"] == "CPU"
+    assert delivery.read_bytes("reciters/r/timing/112.json.br") == _doc({})
+    assert delivery.read_bytes("reciters/r/audio_frames/112.bin") == b"index"
+    assert data_loader.load_detailed("r")[0]["segments"][0]["time_start"] == 1000

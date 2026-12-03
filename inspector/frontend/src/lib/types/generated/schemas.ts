@@ -1857,6 +1857,34 @@ export interface SegmentsChapterSummary {
   missing_verses: string[];
 }
 /**
+ * ``POST /api/seg/word-times/<reciter>/<chapter>/draft`` request body.
+ *
+ * The chapter's segments as the editor holds them, saved or not, in order. The
+ * response is a ``SegWordTimesResponse`` for them; a segment the aligner could not
+ * time is absent.
+ */
+export interface SegDraftTimesRequest {
+  /**
+   * @minItems 1
+   */
+  segments: [SegDraftTimesSegment, ...SegDraftTimesSegment[]];
+}
+/**
+ * One segment of a draft-times request: a full_replace save segment with its uid.
+ */
+export interface SegDraftTimesSegment {
+  time_start: number;
+  time_end: number;
+  matched_ref: string;
+  confidence: number;
+  audio_url: string;
+  wrap_word_ranges?: unknown[] | null;
+  ignored_categories?: string[] | null;
+  is_wasl?: boolean | null;
+  join_verdicts?: JoinVerdict[] | null;
+  segment_uid: string;
+}
+/**
  * ``GET /api/seg/peaks/<reciter>?chapters=<csv>`` — slim int8 peaks per URL.
  *
  * ``complete`` is always ``true`` (no background-compute path). Missing

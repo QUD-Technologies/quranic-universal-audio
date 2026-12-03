@@ -36,10 +36,31 @@ def read_doc(slug: str, chapter: int) -> dict | None:
         raw = get_backend().read_bytes(storage_paths.timing_path_br(slug, chapter))
     except StorageNotFound:
         return None
+    return parse_doc(raw)
+
+
+def parse_doc(raw: bytes) -> dict | None:
+    """A times file's document, or ``None`` when it is of a schema this reader predates."""
     doc = json.loads(brotli.decompress(raw))
     if (doc.get("_meta") or {}).get("schema_version") != SCHEMA_VERSION:
         return None
     return doc
+
+
+def relabel_counts(slug: str, entries: list[dict]) -> dict[tuple[int, int], int] | None:
+    """The delivery edition's word counts when ``entries`` hold a projected segment (one
+    timed on its Hafs ``source_ref``), else ``None``: nothing to relabel."""
+    if not any(s.get("source_ref") for e in entries for s in e.get("segments", [])):
+        return None
+    from qua_shared.riwayat import UnsupportedRiwayah
+    from services.reference import editions
+    from services.reference.delivery_edition import RiwayahMismatch, sdk_riwayah_for
+    from services.reference.editions import EditionsUnavailable
+
+    try:
+        return editions.word_counts(sdk_riwayah_for(slug))
+    except (RiwayahMismatch, UnsupportedRiwayah, EditionsUnavailable):
+        return None
 
 
 def chapter_word_times(

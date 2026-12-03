@@ -52,7 +52,8 @@
         selectedReciter,
         selectedVerse,
     } from './stores/chapter';
-    import { dirtyTick,isDirtyStore } from './stores/dirty';
+    import { dirtyTick, getDirtyMap, isDirtyStore } from './stores/dirty';
+    import { requestDraftTiming } from './stores/draft-times';
     import { activeFilters } from './stores/filters';
     import { closeGuideModal, guideModal } from './stores/guides';
     import { historyVisible } from './stores/history';
@@ -443,6 +444,11 @@
 
     // Keep chapter-segment cache hot after chapter changes.
     $: if ($segAllData) { void getChapterSegments($selectedChapter || 0); }
+
+    // Every edit times its chapter's segments as edited, before any save.
+    $: if (!$isSampleMode && $dirtyTick > 0) {
+        for (const ch of getDirtyMap().keys()) requestDraftTiming($selectedReciter, ch);
+    }
 
     let autoSaveTimer: ReturnType<typeof setTimeout> | null = null;
     // Samples always autosave — there is no manual save flow for them.

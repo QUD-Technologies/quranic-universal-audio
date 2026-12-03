@@ -11,22 +11,31 @@ Decorator chain on every mutating route:
   handler can build an ``Actor`` from the live user identity.
 """
 
+import logging
+
 from flask import Blueprint, g, jsonify, request
+from pydantic import ValidationError
 
 from qua_shared.schemas import Actor, ErrorEnvelope
 from qua_shared.schemas.wire.seg import (
+    SegDraftTimesRequest,
     SegSaveRequest,
     SegSaveResponse,
     SegUndoBatchRequest,
     SegUndoOpsRequest,
     SegUndoResponse,
+    SegWordTimesResponse,
 )
 from services.auto_split import compute_auto_split as _compute_auto_split
 from services.save import save_seg_data as _save_seg_data
 from services.storage import storage_paths
+from services.timing import draft_timing
+from services.timing.aligner_timing import TimingCallError
 from services.undo import undo_batch as _undo_batch
 from services.undo import undo_ops as _undo_ops
 from utils.decorators import require_edit_lock, require_same_origin
+
+log = logging.getLogger("inspector")
 
 seg_edit_bp = Blueprint("seg_edit", __name__, url_prefix="/api/seg")
 
@@ -91,6 +100,34 @@ def seg_save(reciter, chapter):
     result = _save_seg_data(reciter, chapter, updates, actor=_actor_from_g())
     _touch_sample(reciter, result)
     return _serialize_result(result, SegSaveResponse)
+
+
+@seg_edit_bp.route("/word-times/<reciter>/<int:chapter>/draft", methods=["POST"])
+@require_same_origin
+@require_edit_lock(reciter_param="reciter", admin_bypass=True)
+def seg_draft_word_times(reciter, chapter):
+    """Time the chapter's segments as the editor holds them, before they are saved.
+
+    Nothing is stored: the word highlight shows the reply at once, and the re-time
+    after the save stores the same times.
+    """
+    try:
+        body = SegDraftTimesRequest.model_validate(request.get_json(silent=True) or {})
+    except ValidationError:
+        return _error(ErrorEnvelope(error="Invalid segments in request body"), 400)
+    segments = [s.model_dump(mode="json", exclude_none=True) for s in body.segments]
+    try:
+        result = draft_timing.draft_word_times(reciter, chapter, segments)
+    except draft_timing.DraftTimingUnavailable:
+        return _error(ErrorEnvelope(error="Segment timing is not available"), 503)
+    except TimingCallError:
+        log.exception("[timing %s] ch%s: draft timing failed", reciter, chapter)
+        return _error(ErrorEnvelope(error="Segment timing failed"), 502)
+    if isinstance(result, tuple):
+        err, status = result
+        return _error(ErrorEnvelope.model_validate(err), status)
+    model = SegWordTimesResponse.model_validate({"segments": result})
+    return jsonify(model.model_dump(mode="json", exclude_none=True))
 
 
 @seg_edit_bp.route("/undo-batch/<reciter>", methods=["POST"])

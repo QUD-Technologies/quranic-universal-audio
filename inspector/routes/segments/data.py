@@ -193,14 +193,7 @@ def seg_word_times(reciter, chapter):
         return jsonify(ErrorEnvelope(error="Chapter not found").model_dump(exclude_none=True)), 404
     entries = [e for e in load_detailed(reciter) or [] if chapter_from_ref(e["ref"]) == chapter]
     doc = word_times.read_doc(reciter, chapter)
-    counts = None
-    if doc and any(s.get("source_ref") for e in entries for s in e.get("segments", [])):
-        try:
-            from services.reference import editions
-
-            counts = editions.word_counts(sdk_riwayah_for(reciter))
-        except (RiwayahMismatch, UnsupportedRiwayah, EditionsUnavailable):
-            counts = None
+    counts = word_times.relabel_counts(reciter, entries) if doc else None
     segments = word_times.chapter_word_times(entries, doc, counts)
     model = SegWordTimesResponse.model_validate({"segments": segments})
     return orjson_cached_response(model.model_dump(**_DUMP))

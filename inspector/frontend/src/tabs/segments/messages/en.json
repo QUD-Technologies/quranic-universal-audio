@@ -558,5 +558,6 @@
   "segments_specials_load_error": "Couldn't load this reciter's openers.",
   "segments_flag_delete_button": "Delete flag",
   "segments_flag_delete_confirm_button": "Delete",
-  "segments_flag_delete_prompt": "Delete this flag and all its replies?"
+  "segments_flag_delete_prompt": "Delete this flag and all its replies?",
+  "segments_word_timing_pending": "Timing words…"
 }

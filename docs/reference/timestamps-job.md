@@ -16,8 +16,17 @@ GPU/CPU selection controls the alignment stage independently.
 - **Align** stores them: the run's assemble stage times every chapter's final segments.
 - **Saves and undos** re-time their chapter in the background
   (`services/timing/retime_queue.py`); only the changed segments are timed.
+- **Edits, before any save**: every edit sends the chapter's segments as the editor holds
+  them to `POST /api/seg/word-times/<reciter>/<chapter>/draft` (edit-gated;
+  `services/timing/draft_timing.py`). The server applies them to a copy of the chapter as a
+  save would (stamping included), sends them with the stored times so only the changed
+  segments are timed, and returns their word times without writing the times file (a frame
+  index the aligner built is stored). The FE (`stores/draft-times.ts`) keeps one call per
+  chapter in flight and re-sends when it returns if an edit landed meanwhile; affected rows
+  show a spinner until the last edit's times arrive. Draft calls skip the in-process call
+  slots and give up after `DRAFT_READ_TIMEOUT_S`; the post-save re-time stores the times.
 - **Segment cards** read them back (`GET /api/seg/word-times/<reciter>/<chapter>`) and
-  light the sounding word while a card plays.
+  light the sounding word while a card plays; draft replies merge into the same store.
 - **A timestamps run** (`services/admin/ts_aligner_runner.py`) calls twice per chapter:
   first for its times (current already, normally, so nothing is timed), then for its native
   shards, sending the madd lāzim lengths of the whole delivery as the basis of the shards'

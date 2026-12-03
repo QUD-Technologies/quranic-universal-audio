@@ -418,6 +418,27 @@ def _apply_full_replace(
     return None
 
 
+def draft_chapter_entries(reciter: str, chapter: int, segments: list[dict]):
+    """``chapter``'s entries with ``segments`` (a full_replace payload's) applied as a save
+    would persist them, stamping included, on a copy: nothing cached or stored changes.
+    Returns the entries, or an ``(error_dict, http_status)`` tuple."""
+    with detailed_lock(reciter):
+        matching = deepcopy(
+            [e for e in load_detailed(reciter) or [] if chapter_from_ref(e["ref"]) == chapter]
+        )
+    if not matching:
+        return {"error": "Chapter not found"}, 404
+    existing_by_time, existing_by_uid = _build_seg_lookups(matching)
+    err = _apply_full_replace(
+        matching,
+        {"segments": segments},
+        existing_by_time,
+        existing_by_uid,
+        sdk_riwayah_for(reciter),
+    )
+    return err or matching
+
+
 def _apply_patch(matching: list[dict], updates: dict, riwayah: str = DEFAULT_SDK_RIWAYAH) -> None:
     """Mutate ``matching`` in place for a patch save (field-level updates by index)."""
     flat_segments = []
