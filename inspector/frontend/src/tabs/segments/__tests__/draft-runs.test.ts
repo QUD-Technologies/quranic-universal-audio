@@ -47,6 +47,12 @@ describe('draftRuns', () => {
         expect(uids(draftRuns([a, c], timingInputs([a, b, c])))).toEqual([['c']]);
     });
 
+    it('sends nothing for an ignore that raises confidence and adds a category', () => {
+        const segs = [seg('a', 1), { ...seg('b', 2), confidence: 0.6 }];
+        const ignored = edit(segs, 'b', { confidence: 1, ignored_categories: ['low_confidence'] });
+        expect(draftRuns(ignored, timingInputs(segs))).toEqual([]);
+    });
+
     it('sends nothing when no timing input changed', () => {
         const segs = [seg('a', 1, true), seg('b', 2)];
         expect(draftRuns(segs, timingInputs(segs))).toEqual([]);
