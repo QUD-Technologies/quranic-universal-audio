@@ -339,7 +339,7 @@ def test_draft_times_an_edit_without_storing_it(delivery, monkeypatch):
         })  # fmt: skip
 
     monkeypatch.setattr(requests, "post", post)
-    out = draft_timing.draft_word_times("r", 112, [{**SEG, "time_start": 1200, "audio_url": ""}])
+    out = draft_timing.draft_word_times("r", 112, [[{**SEG, "time_start": 1200, "audio_url": ""}]])
 
     assert isinstance(out, dict)
     assert out["a"]["start_ms"] == 1200

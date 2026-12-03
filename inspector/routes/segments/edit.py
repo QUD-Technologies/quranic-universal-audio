@@ -106,7 +106,7 @@ def seg_save(reciter, chapter):
 @require_same_origin
 @require_edit_lock(reciter_param="reciter", admin_bypass=True)
 def seg_draft_word_times(reciter, chapter):
-    """Time the chapter's segments as the editor holds them, before they are saved.
+    """Time runs of the chapter's segments as the editor holds them, before a save.
 
     Nothing is stored: the word highlight shows the reply at once, and the re-time
     after the save stores the same times.
@@ -115,9 +115,11 @@ def seg_draft_word_times(reciter, chapter):
         body = SegDraftTimesRequest.model_validate(request.get_json(silent=True) or {})
     except ValidationError:
         return _error(ErrorEnvelope(error="Invalid segments in request body"), 400)
-    segments = [s.model_dump(mode="json", exclude_none=True) for s in body.segments]
+    runs = [[s.model_dump(mode="json", exclude_none=True) for s in run] for run in body.runs]
+    if not all(runs):
+        return _error(ErrorEnvelope(error="Empty run in request body"), 400)
     try:
-        result = draft_timing.draft_word_times(reciter, chapter, segments)
+        result = draft_timing.draft_word_times(reciter, chapter, runs)
     except draft_timing.DraftTimingUnavailable:
         return _error(ErrorEnvelope(error="Segment timing is not available"), 503)
     except TimingCallError:

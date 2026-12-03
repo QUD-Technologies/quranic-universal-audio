@@ -1859,15 +1859,16 @@ export interface SegmentsChapterSummary {
 /**
  * ``POST /api/seg/word-times/<reciter>/<chapter>/draft`` request body.
  *
- * The chapter's segments as the editor holds them, saved or not, in order. The
- * response is a ``SegWordTimesResponse`` for them; a segment the aligner could not
- * time is absent.
+ * Runs of consecutive segments as the editor holds them, saved or not: each edited
+ * segment with the segments before it that run into it by waṣl (its onset reads its
+ * predecessor's ``is_wasl``). The response is a ``SegWordTimesResponse`` for them; a
+ * segment the aligner could not time is absent.
  */
 export interface SegDraftTimesRequest {
   /**
    * @minItems 1
    */
-  segments: [SegDraftTimesSegment, ...SegDraftTimesSegment[]];
+  runs: [SegDraftTimesSegment[], ...SegDraftTimesSegment[][]];
 }
 /**
  * One segment of a draft-times request: a full_replace save segment with its uid.

@@ -1,14 +1,16 @@
 /**
  * Segments tab — word times for edits before they are saved.
  *
- * After every edit the chapter's segments, as the editor holds them, go to
- * `POST /api/seg/word-times/<reciter>/<chapter>/draft`; the reply's word times are
- * merged into `wordTimes`, so the highlight follows an edit as soon as the aligner
- * answers. One call per chapter is in flight at a time: an edit landing meanwhile
- * sends the chapter again when it returns, so the last edit is always timed.
- * `draftTimingChapters` holds the chapters with a call in flight or due, which the
- * rows show as a spinner. Nothing is stored server-side; the re-time after the save
- * stores the same times.
+ * After an edit, the segments whose timing inputs changed go to
+ * `POST /api/seg/word-times/<reciter>/<chapter>/draft`, each with the run of segments
+ * joined to it by waṣl before it (a segment's onset is its predecessor's `is_wasl`; the
+ * rest of its timing is its own). A segment with no waṣl before it goes alone. The
+ * reply's word times merge into `wordTimes`, so the highlight follows an edit as soon as
+ * the aligner answers. One call per chapter is in flight at a time: an edit landing
+ * meanwhile is sent when it returns, so the last edit is always timed.
+ * `draftTimingChapters` holds the chapters with a call in flight or due, which the rows
+ * show as a spinner. Nothing is stored server-side; the re-time after the save stores
+ * the same times.
  */
 
 import { get, writable } from 'svelte/store';
@@ -23,8 +25,8 @@ import { mergeWordTimes, timesForCard, wordTimes } from './word-times';
 export const draftTimingChapters = writable<ReadonlySet<string>>(new Set());
 
 interface ChapterState {
-    /** Timing-relevant signature last sent (or seen when its times loaded). */
-    sig: string;
+    /** Segment uid -> timing inputs when last sent (or when its stored times loaded). */
+    known: Map<string, string>;
     inflight: boolean;
     again: boolean;
 }
@@ -33,19 +35,56 @@ let _reciter = '';
 let _disabled = false;
 const _chapters = new Map<string, ChapterState>();
 
-/** What the aligner's timing reads of a chapter's segments. */
-function signature(segs: Segment[]): string {
-    return JSON.stringify(
-        segs.map((s) => [
-            s.segment_uid ?? '',
-            s.time_start,
-            s.time_end,
-            s.matched_ref,
-            s.confidence,
-            s.is_wasl === true,
-            s.join_verdicts ?? [],
-        ]),
-    );
+/** What the aligner's timing of `s` reads: its own span, ref and joins, and its onset
+ *  (`prev`, the segment before it, and whether that one runs into it by waṣl). */
+function inputs(s: Segment, prev: Segment | undefined): string {
+    return JSON.stringify([
+        prev?.segment_uid ?? '',
+        prev?.is_wasl === true,
+        s.time_start,
+        s.time_end,
+        s.matched_ref,
+        s.confidence,
+        s.is_wasl === true,
+        s.join_verdicts ?? [],
+    ]);
+}
+
+/** Every segment's timing inputs, by uid. */
+export function timingInputs(segs: Segment[]): Map<string, string> {
+    return new Map(segs.map((s, i) => [s.segment_uid ?? '', inputs(s, segs[i - 1])]));
+}
+
+/**
+ * The runs of `segs` to time: each timed segment whose inputs differ from `known`,
+ * with the segments before it chained back while each runs into the next by waṣl.
+ * Overlapping or touching runs merge, so every segment in a run sits after its real
+ * predecessor.
+ */
+export function draftRuns(segs: Segment[], known: ReadonlyMap<string, string>): Segment[][] {
+    const picked = new Set<number>();
+    segs.forEach((s, i) => {
+        if (!isTimedSegment(s) || known.get(s.segment_uid ?? '') === inputs(s, segs[i - 1])) {
+            return;
+        }
+        picked.add(i);
+        for (let j = i - 1; j >= 0 && segs[j]?.is_wasl === true; j--) picked.add(j);
+    });
+    const runs: Segment[][] = [];
+    let run: Segment[] = [];
+    let last = -2;
+    for (const i of [...picked].sort((x, y) => x - y)) {
+        const s = segs[i];
+        if (!s) continue;
+        if (i !== last + 1 && run.length > 0) {
+            runs.push(run);
+            run = [];
+        }
+        run.push(s);
+        last = i;
+    }
+    if (run.length > 0) runs.push(run);
+    return runs;
 }
 
 /** Whether the segment is one the aligner times (a verse ref, positive confidence). */
@@ -72,7 +111,7 @@ function _reset(reciter: string): void {
 
 // A chapter's stored times arriving is its baseline: the segments they were loaded
 // for, so a later edit that changes only what the stored times cannot show (a waṣl
-// verdict) is still sent.
+// flag) is still sent.
 wordTimes.subscribe((all) => {
     const reciter = get(selectedReciter);
     if (!reciter) return;
@@ -80,52 +119,60 @@ wordTimes.subscribe((all) => {
     for (const chapter of Object.keys(all)) {
         if (_chapters.has(chapter)) continue;
         _chapters.set(chapter, {
-            sig: signature(getChapterSegments(chapter)),
+            known: timingInputs(getChapterSegments(chapter)),
             inflight: false,
             again: false,
         });
     }
 });
 
-/**
- * Time `chapter`'s segments as edited, unless nothing the timing reads changed
- * since the last call. Without a baseline (its stored times not loaded yet) the
- * chapter is sent only when one of its timed segments has no valid times.
- */
+/** Without a baseline (its stored times not loaded yet), a chapter's segments that
+ *  have valid stored times count as known. */
+function _knownFromStored(chapter: string, segs: Segment[]): Map<string, string> {
+    const stored = get(wordTimes);
+    const known = new Map<string, string>();
+    segs.forEach((s, i) => {
+        if (timesForCard(stored, chapter, s).length > 0) {
+            known.set(s.segment_uid ?? '', inputs(s, segs[i - 1]));
+        }
+    });
+    return known;
+}
+
+/** Time the segments of `chapter` whose timing inputs changed since they were last
+ *  sent or loaded; a no-op when none did. */
 export function requestDraftTiming(reciter: string, chapter: number | string): void {
     if (!reciter || _disabled) return;
     if (reciter !== _reciter) _reset(reciter);
     const key = String(chapter);
     const segs = getChapterSegments(key);
     if (segs.length === 0) return;
-    const sig = signature(segs);
     let state = _chapters.get(key);
     if (!state) {
-        const stored = get(wordTimes);
-        const stale = segs.some(
-            (s) => isTimedSegment(s) && timesForCard(stored, key, s).length === 0,
-        );
-        if (!stale) {
-            _chapters.set(key, { sig, inflight: false, again: false });
-            return;
-        }
-        state = { sig: '', inflight: false, again: false };
+        state = { known: _knownFromStored(key, segs), inflight: false, again: false };
         _chapters.set(key, state);
     }
-    if (state.sig === sig) return;
-    _setPending(key, true);
     if (state.inflight) {
-        state.again = true;
+        if (draftRuns(segs, state.known).length > 0) {
+            state.again = true;
+            _setPending(key, true);
+        }
         return;
     }
     void _send(reciter, key, state);
 }
 
 async function _send(reciter: string, chapter: string, state: ChapterState): Promise<void> {
-    state.inflight = true;
-    state.again = false;
     const segs = getChapterSegments(chapter);
-    state.sig = signature(segs);
+    const runs = draftRuns(segs, state.known);
+    state.again = false;
+    if (runs.length === 0) {
+        _setPending(chapter, false);
+        return;
+    }
+    state.inflight = true;
+    _setPending(chapter, true);
+    for (const [uid, sig] of timingInputs(segs)) state.known.set(uid, sig);
     try {
         const res = await fetch(
             `/api/seg/word-times/${encodeURIComponent(reciter)}/${encodeURIComponent(chapter)}/draft`,
@@ -133,7 +180,7 @@ async function _send(reciter: string, chapter: string, state: ChapterState): Pro
                 method: 'POST',
                 credentials: 'same-origin',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ segments: segs.map(fullSaveSegment) }),
+                body: JSON.stringify({ runs: runs.map((run) => run.map(fullSaveSegment)) }),
             },
         );
         if (res.status === 503) _disabled = true;
