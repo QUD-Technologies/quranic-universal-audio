@@ -1,8 +1,9 @@
 """Public surface of the native align pipeline: start / retry / cancel / status.
 
 A run is one ``align_runs`` row plus a worker thread (``runner``). Single-flight
-per slug is the partial unique index on the table: a pending / running / failed
-run blocks a second start until it is retried to completion or canceled.
+per slug is the partial unique index on the table: a queued / pending / running /
+failed run blocks a second start until it is retried to completion or canceled.
+``queue_batch`` inserts ``queued`` CPU runs that ``queue`` starts one at a time.
 """
 
 from __future__ import annotations
@@ -11,7 +12,13 @@ import logging
 
 from qua_shared.audio import upstream
 from qua_shared.riwayat import DEFAULT_RIWAYAH, UnsupportedRiwayah, resolve_sdk_slug
-from qua_shared.schemas import Actor, AlignRunStatus, ReciterState
+from qua_shared.schemas import (
+    Actor,
+    AlignBatchRefusal,
+    AlignBatchResponse,
+    AlignRunStatus,
+    ReciterState,
+)
 from services.audio import audio_meta
 from services.db import repo_align_runs, repo_catalog
 from services.db.sync import durable_transaction
@@ -51,6 +58,89 @@ def start(
 ) -> AlignRunStatus:
     """``exempt``: the caller holds ``limits.EXEMPT_CAPABILITY`` — skips the shared
     budget, and the run is stamped so it never counts toward it."""
+    units, riwayah, changed = _prepare(slug)
+    params = AlignParams(model_name=model_name, riwayah=riwayah, device=device, quota_exempt=exempt)
+    run_id = uuid7()
+    # Check under the write lock so two concurrent clicks cannot both take the last slot.
+    with durable_transaction():
+        _check_limit(limits.check_start, device, exempt=exempt)
+        repo_align_runs.insert(
+            run_id=run_id,
+            slug=slug,
+            requested_by=actor.hf_user_id,
+            params_json=params.to_json(),
+            chapters_total=units,
+        )
+    if changed:
+        progress.set_detail(run_id, upstream_refreshed=[c.describe() for c in changed])
+    cache.invalidate_admin_requests_cache()
+    log.info(
+        "align: %s started run %s for %s (%d units, %s lane)",
+        actor.hf_user_id,
+        run_id,
+        slug,
+        units,
+        device,
+    )
+    from . import runner
+
+    runner.ensure_worker(repo_align_runs.get(run_id))
+    return _status_required(slug)
+
+
+def queue_batch(
+    slugs: list[str],
+    actor: Actor,
+    *,
+    model_name: str = _params.MODEL_LARGE,
+    exempt: bool = False,
+) -> AlignBatchResponse:
+    """Queue ``slugs`` on the CPU lane; ``queue.promote_next`` runs them one at a
+    time in order. A slug ``start`` would refuse is reported, not queued."""
+    rows: list[tuple[str, str, int, AlignParams, list]] = []
+    refused: list[AlignBatchRefusal] = []
+    for slug in dict.fromkeys(slugs):  # de-dup, keep order
+        try:
+            units, riwayah, changed = _prepare(slug)
+        except AlignRunError as exc:
+            refused.append(AlignBatchRefusal(slug=slug, error=str(exc)))
+            continue
+        params = AlignParams(
+            model_name=model_name,
+            riwayah=riwayah,
+            device=_params.DEVICE_CPU,
+            quota_exempt=exempt,
+        )
+        rows.append((uuid7(), slug, units, params, changed))
+    # One transaction (one bucket push); insertion order (rowid) is queue order.
+    if rows:
+        with durable_transaction():
+            for run_id, slug, units, params, _changed in rows:
+                repo_align_runs.insert(
+                    run_id=run_id,
+                    slug=slug,
+                    requested_by=actor.hf_user_id,
+                    params_json=params.to_json(),
+                    chapters_total=units,
+                    status="queued",
+                )
+    for run_id, _slug, _units, _params_, changed in rows:
+        if changed:
+            progress.set_detail(run_id, upstream_refreshed=[c.describe() for c in changed])
+    cache.invalidate_admin_requests_cache()
+    log.info("align: %s queued %d CPU run(s) (%d refused)", actor.hf_user_id, len(rows), len(refused))
+    from . import queue
+
+    queue.promote_next()
+    return AlignBatchResponse(
+        queued=[_status_required(slug) for _id, slug, *_ in rows],
+        refused=refused,
+    )
+
+
+def _prepare(slug: str) -> tuple[int, str, list]:
+    """Every precondition of a start: ``(units, sdk riwayah, adopted upstream
+    changes)`` or ``AlignRunError``."""
     missing = _params.missing_config()
     if missing:
         raise AlignRunError(f"align pipeline not configured: {', '.join(missing)} unset", 503)
@@ -81,34 +171,7 @@ def start(
         riwayah = resolve_sdk_slug(delivery.riwayah or DEFAULT_RIWAYAH)
     except UnsupportedRiwayah as exc:
         raise AlignRunError(f"{slug}: {exc}", 400) from exc
-
-    params = AlignParams(model_name=model_name, riwayah=riwayah, device=device, quota_exempt=exempt)
-    run_id = uuid7()
-    # Check under the write lock so two concurrent clicks cannot both take the last slot.
-    with durable_transaction():
-        _check_limit(limits.check_start, device, exempt=exempt)
-        repo_align_runs.insert(
-            run_id=run_id,
-            slug=slug,
-            requested_by=actor.hf_user_id,
-            params_json=params.to_json(),
-            chapters_total=units,
-        )
-    if changed:
-        progress.set_detail(run_id, upstream_refreshed=[c.describe() for c in changed])
-    cache.invalidate_admin_requests_cache()
-    log.info(
-        "align: %s started run %s for %s (%d units, %s lane)",
-        actor.hf_user_id,
-        run_id,
-        slug,
-        units,
-        device,
-    )
-    from . import runner
-
-    runner.ensure_worker(repo_align_runs.get(run_id))
-    return _status_required(slug)
+    return units, riwayah, changed
 
 
 def _status_required(slug: str) -> AlignRunStatus:
@@ -170,6 +233,9 @@ def cancel(slug: str, actor: Actor) -> AlignRunStatus:
         progress.clear_cancel(run["run_id"])
         progress.clear_detail(run["run_id"])
         cache.invalidate_admin_requests_cache()
+        from . import queue
+
+        queue.promote_next()
     log.info("align: %s canceled run %s", actor.hf_user_id, run["run_id"])
     return _status_required(slug)
 

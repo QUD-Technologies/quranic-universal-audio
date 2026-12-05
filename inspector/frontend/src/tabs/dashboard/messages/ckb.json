@@ -419,5 +419,18 @@
   "dashboard_timeline_tooltip_ts_refreshed_count": "نیشانەکاتەکان نوێ کرانەوە — {count} جار:\n{dates}",
   "dashboard_timeline_tooltip_ts_refreshed_single": "نیشانەکاتەکان لە {datetime} نوێ کرانەوە",
   "dashboard_release_include_letter_timestamps": "فایلەکانی نیشانەکاتی پیت تێدا بێت",
-  "dashboard_release_letter_timestamps_hint": "بۆ وەشانە خشتەکراو و دەستییەکانی GitHub جێبەجێ دەبێت. کاتێک ناچالاکە، وەشانەکان تەنها فایلەکانی نیشانەکاتی ئایەت و وشە لەخۆ دەگرن."
+  "dashboard_release_letter_timestamps_hint": "بۆ وەشانە خشتەکراو و دەستییەکانی GitHub جێبەجێ دەبێت. کاتێک ناچالاکە، وەشانەکان تەنها فایلەکانی نیشانەکاتی ئایەت و وشە لەخۆ دەگرن.",
+  "dashboard_align_batch_select": "دیاریکردن بۆ ڕێکخستنی کۆمەڵ لەسەر CPU",
+  "dashboard_align_batch_selected": "{count}/{max} دیاریکراوە",
+  "dashboard_align_batch_hint": "یەک بە یەک لەسەر CPU کاردەکات — دانەی دواتر کاتێک دەستپێدەکات کە پێشوو تەواو دەبێت.",
+  "dashboard_align_batch_go": "ڕێکخستنی کۆمەڵ (CPU)",
+  "dashboard_align_batch_busy": "زیادکردن بۆ ڕیز…",
+  "dashboard_align_batch_clear": "سڕینەوە",
+  "dashboard_align_batch_refused": "زیاد نەکرا — {slug}: {error}",
+  "dashboard_align_batch_failed": "ڕێکخستنی کۆمەڵ سەرکەوتوو نەبوو.",
+  "dashboard_align_queued_badge": "لە ڕیزدایە · CPU",
+  "dashboard_align_queued_title": "لە ڕیزی CPU دایە",
+  "dashboard_align_queued_detail": "چاوەڕێی ڕێڕەوی CPU — کاتێک کاری ئێستا تەواو بوو دەستپێدەکات.",
+  "dashboard_align_queue_count": "{count} لە ڕیزدا",
+  "dashboard_align_cancel_queued": "لابردن لە ڕیز"
 }

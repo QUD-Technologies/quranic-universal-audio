@@ -7,6 +7,8 @@
      * Notifications rail, so this tab carries no unviewed badge.
      */
     import {
+        ALIGN_BATCH_MAX,
+        batchAlign,
         cancelAlign,
         discardRequest,
         fetchRequests,
@@ -21,6 +23,9 @@
     import { can } from '../../../../lib/stores/capabilities';
     import { isOwner } from '../../../../lib/stores/current-user';
     import AlignProgress from './AlignProgress.svelte';
+    import AlignBatchBar from './requests/AlignBatchBar.svelte';
+    import { i18n } from '../../../../lib/i18n/locale.svelte';
+    import * as m from '../../../../lib/paraglide/messages';
     import IntakePlanPanel from './intake/IntakePlanPanel.svelte';
     import RequestsFilters from './requests/RequestsFilters.svelte';
     import {
@@ -89,12 +94,48 @@
     function laneTitle(dev: AlignDevice): string {
         if (dev === 'GPU') {
             return laneBlocked.GPU
-                ? `Shared GPU budget spent — next run frees in ${untilLabel(quota?.gpu_resets_at)}`
+                ? `Shared GPU budget spent — all slots free in ${untilLabel(quota?.gpu_resets_at)}`
                 : 'ZeroGPU lease per chapter; falls back to CPU when the quota runs out';
         }
         return laneBlocked.CPU
             ? 'A CPU run is already going — one at a time for all maintainers'
             : 'The aligner Space CPU worker pool — slower, no GPU quota';
+    }
+
+    // Batch CPU align: tick up to ALIGN_BATCH_MAX slug rows, queue them in one
+    // call; the server runs them one at a time on the CPU lane.
+    let selected = $state<string[]>([]);
+    const pickLabel = $derived((i18n.locale, m.dashboard_align_batch_select()));
+    let batchBusy = $state(false);
+    let batchNotes = $state<string[]>([]);
+    /** A slug row with no active run — what a batch can queue. */
+    function batchable(row: AdminRequestRow): boolean {
+        return status === 'open' && !isIntake(row) && !!row.slug && !row.align;
+    }
+    // Rows that started / left since they were ticked drop out of the selection.
+    const selectedLive = $derived(
+        selected.filter((slug) => (resp?.rows ?? []).some((r) => r.slug === slug && batchable(r))),
+    );
+    function toggleSelect(slug: string): void {
+        if (selected.includes(slug)) selected = selected.filter((s) => s !== slug);
+        else if (selectedLive.length < ALIGN_BATCH_MAX) selected = [...selectedLive, slug];
+    }
+    async function queueBatch(): Promise<void> {
+        if (batchBusy || selectedLive.length === 0) return;
+        batchBusy = true;
+        batchNotes = [];
+        try {
+            const res = await batchAlign(selectedLive);
+            batchNotes = (res.refused ?? []).map((r) =>
+                m.dashboard_align_batch_refused({ slug: r.slug, error: r.error }),
+            );
+            selected = [];
+            applyResult(await fetchRequests(status));
+        } catch (e) {
+            batchNotes = [(e as Error).message || m.dashboard_align_batch_failed()];
+        } finally {
+            batchBusy = false;
+        }
     }
 
     // Intake-only: reachability probe.
@@ -117,6 +158,8 @@
         // Facet values differ per status tab, so a tab switch starts unfiltered.
         filters = {};
         search = '';
+        selected = [];
+        batchNotes = [];
         const teardown = visiblePoll<AdminRequestsResponse>({
             intervalMs: 30_000,
             fetcher: (signal) => fetchRequests(s, signal),
@@ -288,6 +331,9 @@
     /** Collapsed-row summary of the slug's align run: lane, stage progress, failures. */
     function alignBadge(row: AdminRequestRow): { text: string; title: string; failed: boolean } | null {
         const run = row.align;
+        if (run?.status === 'queued') {
+            return { text: m.dashboard_align_queued_badge(), title: '', failed: false };
+        }
         if (!run || (run.status !== 'running' && run.status !== 'pending' && run.status !== 'failed')) return null;
         const lane = String(run.detail?.device ?? run.device ?? 'GPU');
         const failures = run.chapter_failures ?? [];
@@ -347,6 +393,19 @@
         />
     {/if}
 
+    {#if $canAlign && status === 'open'}
+        <AlignBatchBar
+            count={selectedLive.length}
+            busy={batchBusy}
+            notes={batchNotes}
+            onQueue={queueBatch}
+            onClear={() => {
+                selected = [];
+                batchNotes = [];
+            }}
+        />
+    {/if}
+
     {#if loading}
         <div class="state">Loading…</div>
     {:else if error}
@@ -367,6 +426,21 @@
         <ol class="queue">
             {#each filtered.rows as row (row.id)}
                 <li class="req" class:open={expandedId === row.id}>
+                    <div class="req-line">
+                    {#if $canAlign && status === 'open' && !batchable(row)}
+                        <span class="req-pick" aria-hidden="true"></span>
+                    {:else if $canAlign && batchable(row)}
+                        {@const ticked = selectedLive.includes(row.slug!)}
+                        <label class="req-pick" title={pickLabel}>
+                            <input
+                                type="checkbox"
+                                checked={ticked}
+                                disabled={!ticked && selectedLive.length >= ALIGN_BATCH_MAX}
+                                aria-label={pickLabel}
+                                onchange={() => toggleSelect(row.slug!)}
+                            />
+                        </label>
+                    {/if}
                     <button
                         class="req-head"
                         aria-expanded={expandedId === row.id}
@@ -430,6 +504,7 @@
                             {/if}
                         </span>
                     </button>
+                    </div>
 
                     {#if expandedId === row.id}
                         <div class="review">
@@ -590,11 +665,12 @@
                                                     {/if}
                                                     <span class:spent={laneBlocked.GPU}>
                                                         GPU {quota.gpu_used}/{quota.gpu_limit} in 24 h{#if quota.gpu_resets_at}
-                                                            &nbsp;(next frees in {untilLabel(quota.gpu_resets_at)}){/if}
+                                                            &nbsp;(all free in {untilLabel(quota.gpu_resets_at)}){/if}
                                                     </span>
                                                     ·
                                                     <span class:spent={laneBlocked.CPU}>
-                                                        CPU {quota.cpu_running}/{quota.cpu_limit} running
+                                                        CPU {quota.cpu_running}/{quota.cpu_limit} running{#if quota.cpu_queued}
+                                                            &nbsp;· {(i18n.locale, m.dashboard_align_queue_count({ count: quota.cpu_queued }))}{/if}
                                                     </span>
                                                     · shared by all maintainers
                                                 </p>
@@ -725,7 +801,12 @@
         transition: background var(--t-fast);
     }
     .req-head:hover { background: var(--panel); }
-    .req.open > .req-head { background: var(--panel); }
+    .req.open .req-head { background: var(--panel); }
+    .req-line { display: flex; align-items: stretch; }
+    .req-line > .req-head { flex: 1; min-width: 0; }
+    .req-pick { display: inline-flex; align-items: center; flex: 0 0 auto; width: calc(var(--s-5) + 14px); padding-inline-start: var(--s-5); cursor: pointer; }
+    .req-pick input { accent-color: var(--accent); cursor: pointer; }
+    .req-pick:has(input:disabled) { cursor: not-allowed; }
 
     /* identity grows; meta cluster keeps its intrinsic width on the right.
        Two zones, so left edges and right edges align row-to-row without a

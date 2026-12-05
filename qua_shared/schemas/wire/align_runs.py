@@ -13,7 +13,8 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 AlignStage = Literal["acquire", "align", "sidecars", "assemble", "done"]
-AlignRunState = Literal["pending", "running", "failed", "succeeded", "canceled"]
+#: ``queued`` = a batch CPU run waiting for the CPU lane (``align_pipeline/queue.py``).
+AlignRunState = Literal["queued", "pending", "running", "failed", "succeeded", "canceled"]
 AlignModelName = Literal["Base", "Large"]
 #: Lane the aligner Space runs the batch on. ``GPU`` leases ZeroGPU per request
 #: and falls back to ``CPU`` when the quota is exhausted; ``CPU`` starts on the
@@ -28,6 +29,29 @@ class AlignStartRequest(BaseModel):
 
     model_name: AlignModelName = "Large"
     device: AlignDevice = "GPU"
+
+
+#: Most slugs one batch request may queue.
+ALIGN_BATCH_MAX = 10
+
+
+class AlignBatchRequest(BaseModel):
+    """Body of ``POST /api/admin/align/batch`` — queue up to ``ALIGN_BATCH_MAX``
+    slugs on the CPU lane; they run one at a time, oldest first."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    slugs: list[str] = Field(min_length=1, max_length=ALIGN_BATCH_MAX)
+    model_name: AlignModelName = "Large"
+
+
+class AlignBatchRefusal(BaseModel):
+    """A slug the batch could not queue, with the reason ``start`` would give."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    slug: str
+    error: str
 
 
 class AlignRunStatus(BaseModel):
@@ -62,11 +86,21 @@ class AlignRunStatus(BaseModel):
     ended_at: str | None = None
 
 
+class AlignBatchResponse(BaseModel):
+    """Result of a batch queue: the runs now queued (or already promoted) + refusals."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    queued: list[AlignRunStatus] = Field(default_factory=list)
+    refused: list[AlignBatchRefusal] = Field(default_factory=list)
+
+
 class AlignQuota(BaseModel):
     """The shared align budget as the Requests tab renders it.
 
-    Maintainers share one budget: ``gpu_limit`` GPU starts per rolling 24 h and
-    ``cpu_limit`` concurrent CPU runs. Runs started by a holder of
+    Maintainers share one budget: ``gpu_limit`` GPU starts per 24 h window (the
+    window opens at its first start and every slot frees together when it ends)
+    and ``cpu_limit`` concurrent CPU runs; ``cpu_queued`` batch runs wait behind it. Runs started by a holder of
     ``intake.align_unlimited`` (the owner) never count; ``exempt`` tells the
     caller they bypass both limits.
     """
@@ -75,8 +109,9 @@ class AlignQuota(BaseModel):
 
     gpu_used: int = 0
     gpu_limit: int = 0
-    #: When the oldest counted GPU start ages out of the window (a slot frees).
+    #: When the open GPU window ends and every slot frees.
     gpu_resets_at: str | None = None
     cpu_running: int = 0
     cpu_limit: int = 0
+    cpu_queued: int = 0
     exempt: bool = False

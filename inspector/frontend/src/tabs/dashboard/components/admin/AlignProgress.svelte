@@ -6,6 +6,8 @@
      * the calls; this component only reports intent via callback props.
      */
     import type { AlignRunStatus } from '../../../../lib/types/generated/schemas';
+    import { i18n } from '../../../../lib/i18n/locale.svelte';
+    import * as m from '../../../../lib/paraglide/messages';
     import { relativeTime } from '../../../../lib/utils/relative-time';
 
     interface Props {
@@ -27,6 +29,8 @@
         run.stage === 'done' ? STAGES.length : STAGES.findIndex((s) => s.key === run.stage),
     );
     const active = $derived(run.status === 'pending' || run.status === 'running');
+    //: A batch CPU run waiting for the CPU lane — no stage has started yet.
+    const queued = $derived(run.status === 'queued');
 
     function chipState(i: number): 'done' | 'current' | 'todo' {
         if (i < stageIndex) return 'done';
@@ -62,6 +66,7 @@
             {#if run.status === 'succeeded'}Aligned
             {:else if run.status === 'failed'}Alignment failed
             {:else if run.status === 'canceled'}Alignment canceled
+            {:else if queued}{(i18n.locale, m.dashboard_align_queued_title())}
             {:else}Aligning
             {/if}
             <span class="align-meta">
@@ -74,6 +79,12 @@
                 <button class="btn tiny" disabled={busy} onclick={onRetry}>Retry</button>
                 <button class="btn tiny danger" disabled={busy} onclick={onCancel}>Cancel run</button>
             </div>
+        {:else if queued}
+            <div class="align-actions">
+                <button class="btn tiny danger" disabled={busy} onclick={onCancel}>
+                    {(i18n.locale, m.dashboard_align_cancel_queued())}
+                </button>
+            </div>
         {:else if active}
             <div class="align-actions">
                 <button class="btn tiny danger" disabled={busy} onclick={onCancel}>Cancel</button>
@@ -81,6 +92,9 @@
         {/if}
     </div>
 
+    {#if queued}
+        <p class="align-detail">{(i18n.locale, m.dashboard_align_queued_detail())}</p>
+    {:else}
     <ol class="stages">
         {#each STAGES as s, i (s.key)}
             <li class="stage {chipState(i)}">
@@ -92,6 +106,7 @@
             </li>
         {/each}
     </ol>
+    {/if}
 
     {#if active}
         <p class="align-detail">{detailLine()}</p>
