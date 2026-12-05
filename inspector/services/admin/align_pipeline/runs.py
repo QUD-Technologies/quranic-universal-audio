@@ -96,12 +96,14 @@ def queue_batch(
     exempt: bool = False,
 ) -> AlignBatchResponse:
     """Queue ``slugs`` on the CPU lane; ``queue.promote_next`` runs them one at a
-    time in order. A slug ``start`` would refuse is reported, not queued."""
-    rows: list[tuple[str, str, int, AlignParams, list]] = []
+    time in order. A slug ``start`` would refuse is reported, not queued. The
+    upstream-audio probe (one request per chapter) runs at promotion instead, so
+    ten slugs do not hold the request for minutes."""
+    rows: list[tuple[str, str, int, AlignParams]] = []
     refused: list[AlignBatchRefusal] = []
     for slug in dict.fromkeys(slugs):  # de-dup, keep order
         try:
-            units, riwayah, changed = _prepare(slug)
+            units, riwayah, _ = _prepare(slug, check_upstream=False)
         except AlignRunError as exc:
             refused.append(AlignBatchRefusal(slug=slug, error=str(exc)))
             continue
@@ -111,11 +113,11 @@ def queue_batch(
             device=_params.DEVICE_CPU,
             quota_exempt=exempt,
         )
-        rows.append((uuid7(), slug, units, params, changed))
+        rows.append((uuid7(), slug, units, params))
     # One transaction (one bucket push); insertion order (rowid) is queue order.
     if rows:
         with durable_transaction():
-            for run_id, slug, units, params, _changed in rows:
+            for run_id, slug, units, params in rows:
                 repo_align_runs.insert(
                     run_id=run_id,
                     slug=slug,
@@ -124,9 +126,6 @@ def queue_batch(
                     chapters_total=units,
                     status="queued",
                 )
-    for run_id, _slug, _units, _params_, changed in rows:
-        if changed:
-            progress.set_detail(run_id, upstream_refreshed=[c.describe() for c in changed])
     cache.invalidate_admin_requests_cache()
     log.info("align: %s queued %d CPU run(s) (%d refused)", actor.hf_user_id, len(rows), len(refused))
     from . import queue
@@ -138,9 +137,10 @@ def queue_batch(
     )
 
 
-def _prepare(slug: str) -> tuple[int, str, list]:
+def _prepare(slug: str, *, check_upstream: bool = True) -> tuple[int, str, list]:
     """Every precondition of a start: ``(units, sdk riwayah, adopted upstream
-    changes)`` or ``AlignRunError``."""
+    changes)`` or ``AlignRunError``. ``check_upstream=False`` skips the per-chapter
+    upstream probe (a batch defers it to promotion — ``queue``)."""
     missing = _params.missing_config()
     if missing:
         raise AlignRunError(f"align pipeline not configured: {', '.join(missing)} unset", 503)
@@ -161,17 +161,23 @@ def _prepare(slug: str) -> tuple[int, str, list]:
         raise AlignRunError(f"{slug}: {exc}", 400) from exc
     if not groups:
         raise AlignRunError(f"{slug}: audio manifest lists no chapters or sources", 400)
-    # Nothing is aligned yet, so a source replaced since intake is adopted, not refused.
-    changed = upstream.blocking_changes(audio_meta.manifest_chapters(slug))
-    if changed:
-        manifest.adopt_upstream(slug, changed)
-        log.info("align: %s adopted upstream changes: %s", slug, [c.describe() for c in changed])
+    changed = adopt_upstream(slug) if check_upstream else []
     units = sum(g.weight for g in groups)
     try:
         riwayah = resolve_sdk_slug(delivery.riwayah or DEFAULT_RIWAYAH)
     except UnsupportedRiwayah as exc:
         raise AlignRunError(f"{slug}: {exc}", 400) from exc
     return units, riwayah, changed
+
+
+def adopt_upstream(slug: str) -> list:
+    """Nothing is aligned yet, so a source replaced since intake is adopted, not
+    refused. Returns the adopted changes (``upstream.ChapterCheck``)."""
+    changed = upstream.blocking_changes(audio_meta.manifest_chapters(slug))
+    if changed:
+        manifest.adopt_upstream(slug, changed)
+        log.info("align: %s adopted upstream changes: %s", slug, [c.describe() for c in changed])
+    return changed
 
 
 def _status_required(slug: str) -> AlignRunStatus:

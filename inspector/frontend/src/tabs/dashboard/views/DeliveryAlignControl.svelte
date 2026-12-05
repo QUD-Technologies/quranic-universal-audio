@@ -20,7 +20,8 @@
     let { slug }: { slug: string } = $props();
 
     const POLL_MS = 15_000;
-    const ACTIVE = new Set(['pending', 'running']);
+    //: Live statuses keep the poll going; ``queued`` waits for the CPU lane.
+    const ACTIVE = new Set(['queued', 'pending', 'running']);
     const DEVICES: AlignDevice[] = ['GPU', 'CPU'];
     const STAGE_LABEL: Record<AlignRunStatus['stage'], () => string> = {
         acquire: m.dashboard_align_stage_acquire,
@@ -92,7 +93,9 @@
 
 {#if $canAlign && loaded}
     <span class="align-ctl">
-        {#if active && run}
+        {#if run?.status === 'queued'}
+            <span class="running" title={m.dashboard_align_queued_detail()}>{m.dashboard_align_queued_badge()}</span>
+        {:else if active && run}
             <span class="running" title={m.dashboard_align_running_title()}>{summary(run)}</span>
         {:else if failed}
             <span class="failed" title={run?.last_error ?? ''}>{m.dashboard_align_failed()}</span>
