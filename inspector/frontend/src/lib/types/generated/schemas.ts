@@ -398,7 +398,7 @@ export interface AlignRunStatus {
   run_id: string;
   slug: string;
   stage: "acquire" | "align" | "sidecars" | "assemble" | "done";
-  status: "pending" | "running" | "failed" | "succeeded" | "canceled";
+  status: "queued" | "pending" | "running" | "failed" | "succeeded" | "canceled";
   attempt?: number;
   requested_by?: string | null;
   model_name?: string | null;
@@ -425,8 +425,9 @@ export interface AdminRequestsResponse {
 /**
  * The shared align budget as the Requests tab renders it.
  *
- * Maintainers share one budget: ``gpu_limit`` GPU starts per rolling 24 h and
- * ``cpu_limit`` concurrent CPU runs. Runs started by a holder of
+ * Maintainers share one budget: ``gpu_limit`` GPU starts per 24 h window (the
+ * window opens at its first start and every slot frees together when it ends)
+ * and ``cpu_limit`` concurrent CPU runs; ``cpu_queued`` batch runs wait behind it. Runs started by a holder of
  * ``intake.align_unlimited`` (the owner) never count; ``exempt`` tells the
  * caller they bypass both limits.
  */
@@ -436,6 +437,7 @@ export interface AlignQuota {
   gpu_resets_at?: string | null;
   cpu_running?: number;
   cpu_limit?: number;
+  cpu_queued?: number;
   exempt?: boolean;
 }
 /**
@@ -687,6 +689,42 @@ export interface VisitorDayStat {
   unique_signed_in?: number;
   unique_anon?: number;
   [k: string]: unknown;
+}
+/**
+ * A slug the batch could not queue, with the reason ``start`` would give.
+ */
+export interface AlignBatchRefusal {
+  slug: string;
+  error: string;
+}
+/**
+ * Body of ``POST /api/admin/align/batch`` — queue up to ``ALIGN_BATCH_MAX``
+ * slugs on the CPU lane; they run one at a time, oldest first.
+ */
+export interface AlignBatchRequest {
+  /**
+   * @minItems 1
+   * @maxItems 10
+   */
+  slugs:
+    | [string]
+    | [string, string]
+    | [string, string, string]
+    | [string, string, string, string]
+    | [string, string, string, string, string]
+    | [string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string, string, string, string];
+  model_name?: "Base" | "Large";
+}
+/**
+ * Result of a batch queue: the runs now queued (or already promoted) + refusals.
+ */
+export interface AlignBatchResponse {
+  queued?: AlignRunStatus[];
+  refused?: AlignBatchRefusal[];
 }
 /**
  * Body of ``POST /api/admin/reciter/<slug>/align``.

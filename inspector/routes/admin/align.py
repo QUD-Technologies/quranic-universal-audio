@@ -3,7 +3,8 @@
 - ``POST /api/admin/reciter/<slug>/align``          start a run (202 + status)
 - ``GET  /api/admin/reciter/<slug>/align/status``   the slug's active/latest run
 - ``POST /api/admin/reciter/<slug>/align/retry``    resume a failed run
-- ``POST /api/admin/reciter/<slug>/align/cancel``   stop a run
+- ``POST /api/admin/reciter/<slug>/align/cancel``   stop a run (or drop a queued one)
+- ``POST /api/admin/align/batch``                   queue up to 10 slugs on the CPU lane
 
 Gated by the ``intake.align`` capability (owner + maintainer by default) through
 the resolver. Two credentials are accepted (the intake-plan routes share them): the ``inspector_session`` cookie (dashboard; POSTs must be same-origin)
@@ -22,7 +23,7 @@ from urllib.parse import urlparse
 from flask import Blueprint, jsonify, request
 from pydantic import ValidationError
 
-from qua_shared.schemas import Actor, AlignStartRequest
+from qua_shared.schemas import Actor, AlignBatchRequest, AlignStartRequest
 from routes._admin_helpers import actor_for
 from services import auth as auth_service
 from services.admin.align_pipeline import limits as align_limits
@@ -92,6 +93,23 @@ def start_align(slug: str):
     except align_runs.AlignRunError as exc:
         return jsonify({"error": str(exc)}), exc.status
     return _status_payload(status), 202
+
+
+@admin_align_bp.route("/align/batch", methods=["POST"])
+def batch_align():
+    """Queue the slugs as CPU runs that start one at a time (202 + per-slug outcome)."""
+    actor, exempt, err = authorize_with_exemption(mutating=True)
+    if err is not None:
+        return err
+    assert actor is not None
+    try:
+        body = AlignBatchRequest.model_validate(request.get_json(silent=True) or {})
+    except ValidationError as exc:
+        return jsonify({"error": "invalid body", "detail": exc.errors()}), 400
+    result = align_runs.queue_batch(
+        body.slugs, actor, model_name=body.model_name, exempt=exempt
+    )
+    return jsonify(result.model_dump(mode="json")), 202
 
 
 @admin_align_bp.route("/reciter/<slug>/align/status", methods=["GET"])

@@ -134,3 +134,31 @@ def test_cookie_post_without_origin_is_rejected(signed_in_client, stub_runs):
     client, _ = signed_in_client(role="owner")
     res = client.post("/api/admin/reciter/rec_x/align", data="{}", content_type="application/json")
     assert res.status_code == 403
+
+
+def test_batch_queues_up_to_ten_slugs(signed_in_client, monkeypatch):
+    from qua_shared.schemas import AlignBatchRefusal, AlignBatchResponse
+    from services.admin.align_pipeline import runs
+
+    calls: list[tuple] = []
+
+    def _queue(slugs, actor, *, model_name, exempt):
+        calls.append((slugs, model_name, exempt))
+        return AlignBatchResponse(
+            queued=[_status(slug=slugs[0], status="queued", device="CPU")],
+            refused=[AlignBatchRefusal(slug=s, error="409") for s in slugs[1:]],
+        )
+
+    monkeypatch.setattr(runs, "queue_batch", _queue)
+    client, _ = signed_in_client(role="maintainer")
+    res = client.post(
+        "/api/admin/align/batch", headers=_HEADERS, data=json.dumps({"slugs": ["a", "b"]})
+    )
+    assert res.status_code == 202, res.get_json()
+    body = res.get_json()
+    assert body["queued"][0]["status"] == "queued" and body["refused"][0]["slug"] == "b"
+    assert calls == [(["a", "b"], "Large", False)]
+
+    too_many = json.dumps({"slugs": [f"s{i}" for i in range(11)]})
+    assert client.post("/api/admin/align/batch", headers=_HEADERS, data=too_many).status_code == 400
+    assert client.post("/api/admin/align/batch", headers=_HEADERS, data="{}").status_code == 400

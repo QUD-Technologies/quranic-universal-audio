@@ -96,7 +96,14 @@ from .wire.admin_users import (
     AdminVisitorStats,
     VisitorDayStat,
 )
-from .wire.align_runs import AlignQuota, AlignRunStatus, AlignStartRequest
+from .wire.align_runs import (
+    AlignBatchRefusal,
+    AlignBatchRequest,
+    AlignBatchResponse,
+    AlignQuota,
+    AlignRunStatus,
+    AlignStartRequest,
+)
 from .wire.announcements import Announcement
 from .wire.audio import AudioSurahEntry, AudioSurahsResponse
 from .wire.email_preferences import EmailPreferences, EmailPreferencesSaved
@@ -299,6 +306,9 @@ __all__ = [
     "AdminReleasesSummary",
     "AdminPermissionGroup",
     "AdminPermissionsResponse",
+    "AlignBatchRefusal",
+    "AlignBatchRequest",
+    "AlignBatchResponse",
     "AlignQuota",
     "AlignRunStatus",
     "AlignStartRequest",

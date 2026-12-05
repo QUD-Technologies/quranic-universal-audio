@@ -21,12 +21,12 @@ Where it lives:
 
 | Piece | Path |
 |---|---|
-| Service package | `inspector/services/admin/align_pipeline/` — `runs` (start/retry/cancel/status), `runner` (worker threads), `stage_acquire` · `stage_align` · `stage_split` · `stage_sidecars` · `stage_assemble`, `sources` (manifest → source groups + slots), `partition` (pure cut logic), `resolve` (which file each surah is taken from), `manifest` (writes acquired size/duration/offset + split coverage back to the audio manifest), `adapt` (aligner rows → staged shapes), `pause_sidecar` (lattice pauses + levels → `missed_waqf_v2` / `verse_ends_v1`), `waqf_union` (neural + matcher-lattice Low Confidence Waqf, one card per segment), `join_silence` (silence at a join from the baked levels), `aligner_client` (SSE), `staging` (bucket paths), `progress` (in-memory detail + cancel), `params` (knobs + env), `limits` (shared GPU/CPU budget) |
+| Service package | `inspector/services/admin/align_pipeline/` — `runs` (start/retry/cancel/status + `queue_batch`), `runner` (worker threads), `queue` (batch CPU queue promotion), `stage_acquire` · `stage_align` · `stage_split` · `stage_sidecars` · `stage_assemble`, `sources` (manifest → source groups + slots), `partition` (pure cut logic), `resolve` (which file each surah is taken from), `manifest` (writes acquired size/duration/offset + split coverage back to the audio manifest), `adapt` (aligner rows → staged shapes), `pause_sidecar` (lattice pauses + levels → `missed_waqf_v2` / `verse_ends_v1`), `waqf_union` (neural + matcher-lattice Low Confidence Waqf, one card per segment), `join_silence` (silence at a join from the baked levels), `aligner_client` (SSE), `staging` (bucket paths), `progress` (in-memory detail + cancel), `params` (knobs + env), `limits` (shared GPU/CPU budget) |
 | Intake planner | `inspector/services/admin/intake_plan/` — `enumerate` (+ `drive`), `identity`, `plan`, `mint` |
-| Durable row | `align_runs` table — `services/db/migrations/0031_align_runs.sql`, `services/db/repo_align_runs.py` |
+| Durable row | `align_runs` table — `services/db/migrations/0031_align_runs.sql` (+ `0036_align_runs_queued.sql`: the `queued` status), `services/db/repo_align_runs.py` |
 | HF jobs | `qua_jobs/acquire_audio.py` (kind `acquire_audio`) and `qua_jobs/split_audio.py` (kind `split_audio`), both shown in the Jobs tab; shared fetch/encode/cut/peaks helpers in `qua_jobs/audio_io.py`; grouping in `qua_shared/audio/sources.py` |
 | Build | `inspector/services/segments/promote_build.py` (shared with `scripts/bucket/promote_run.py`) |
-| Routes | `inspector/routes/admin/align.py` — `POST /api/admin/reciter/<slug>/align`, `GET …/align/status`, `POST …/align/retry`, `POST …/align/cancel`; `inspector/routes/admin/intake_plan.py` — `GET`/`POST`/`PUT /api/admin/intake/<rid>/plan`, `POST /api/admin/intake/<rid>/align` |
+| Routes | `inspector/routes/admin/align.py` — `POST /api/admin/reciter/<slug>/align`, `GET …/align/status`, `POST …/align/retry`, `POST …/align/cancel`, `POST /api/admin/align/batch`; `inspector/routes/admin/intake_plan.py` — `GET`/`POST`/`PUT /api/admin/intake/<rid>/plan`, `POST /api/admin/intake/<rid>/align` |
 | Capability | `intake.align` (owner + maintainer by default); `intake.align_unlimited` bypasses the shared budget (owner only by default); `intake.ingest` plans + mints an intake (owner only by default; the intake `/align` also needs `intake.align`) |
 | Wire | `qua_shared/schemas/wire/align_runs.py` — `AlignRunStatus`, `AlignStartRequest`; `AdminRequestRow.align` overlay; `qua_shared/schemas/wire/intake_plan.py` — `IntakePlan` / `IntakePlanView` / `IntakePlanUpdate` / `IntakeAlignRequest` / `IntakeAlignResponse` |
 | FE | `tabs/dashboard/components/admin/AlignProgress.svelte`, the Align block in `RequestsCompartment.svelte`, `tabs/dashboard/views/DeliveryAlignControl.svelte` (Align GPU / CPU + one-line live summary on a `requested` delivery row in the reciter modal — same run, full progress stays in Requests), `tabs/dashboard/components/admin/intake/` (`IntakePlanPanel` + `IntakePlanSummary` / `IntakePlanEntries` / `IntakeIdentityForm` / `IntakeAlignCta`), `lib/api/admin-requests.ts` |
@@ -128,9 +128,10 @@ so every GPU run spends the **owner's** ZeroGPU quota whoever clicks Align. All
 maintainers therefore share one budget, checked under the write lock in
 `runs.start` / `runs.retry` and refused with **429**:
 
-- **GPU** — `GPU_RUNS_PER_WINDOW = 2` starts per rolling 24 h (a slot frees 24 h
-  after the oldest counted start). Retrying a GPU run resumes the same start and
-  is free.
+- **GPU** — `GPU_RUNS_PER_WINDOW = 3` starts per 24 h window. The window is
+  anchored: the first counted GPU start opens it and every slot frees together
+  24 h after that start; the next GPU start opens a fresh window. Retrying a GPU
+  run resumes the same start and is free.
 - **CPU** — unlimited per day, but `CPU_CONCURRENT = 1` counted CPU run
   pending/running at once (a failed run holds no slot; its retry needs one).
 - **Override** — holders of `intake.align_unlimited` (owner only by default; the
@@ -142,6 +143,25 @@ to CPU still counts as GPU, not as the CPU slot. The Requests payload carries
 `align_quota` (`AlignQuota`: used/limit/next-free per lane + the caller's
 `exempt`) on the open facet for `intake.align` holders; the Align CTA shows the
 counters and disables a spent lane.
+
+## Batch CPU align (`queue.py`)
+
+The Requests tab ticks up to `ALIGN_BATCH_MAX = 10` slug rows with no active run
+and sends them to `POST /api/admin/align/batch` (`AlignBatchRequest` →
+`AlignBatchResponse`: the queued runs + per-slug refusals). `runs.queue_batch`
+runs every `start` precondition per slug (a refused slug is reported, not
+queued), then inserts the rest as `queued` CPU runs in one transaction. Queue
+order is insertion order.
+
+`queue.promote_next()` flips the oldest `queued` run to `pending` (re-stamping
+`started_at`) and starts its worker only when **no** CPU-started run is
+pending/running — exempt or not, since the aligner runs one CPU job at a time.
+It is called after a batch is queued, at the end of every worker (succeeded,
+failed or canceled — a failed run holds no lane, so the queue moves past it),
+after an idle run is canceled, and at boot from `resume_active()`. A queued run
+whose reciter left `catalogued` / `awaiting_alignment` while it waited is
+canceled with a `left the queue` reason instead of started. Cancel on a queued
+run just drops it. `AlignQuota.cpu_queued` counts the waiting runs.
 
 Parameters (`params.py`): model `Large` (the `hetchyy/r7` checkpoint), `pad_left_ms=100`, `pad_right_ms=100`, `min_silence_floor_ms=50`,
 matcher/thresholds = whatever the Space runs, `include_merge_groups=true`, `include_basmala_voice=true`,
@@ -234,7 +254,7 @@ Both long stages fan out, because neither is CPU-bound end to end:
 
 ## Run lifecycle
 
-- **Single-flight per slug**: a `pending | running | failed` row blocks a second
+- **Single-flight per slug**: a `queued | pending | running | failed` row blocks a second
   start (partial unique index). `failed` waits for **Retry** (attempt+1, same run,
   resumes from the failed stage) or **Cancel** (row → `canceled`, staging kept;
   the in-flight acquire or split HF job is cancelled too).

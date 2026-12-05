@@ -80,9 +80,11 @@ function matchesSearch(row: AdminRequestRow, needle: string): boolean {
     return hay.includes(needle);
 }
 
-/** A pending / running native align run — pinned above every filter. */
+const LIVE_ALIGN = new Set(['queued', 'pending', 'running']);
+
+/** A queued / pending / running native align run — pinned above every filter. */
 export function isAligning(row: AdminRequestRow): boolean {
-    return row.align?.status === 'running' || row.align?.status === 'pending';
+    return LIVE_ALIGN.has(row.align?.status ?? '');
 }
 
 export function filterRequests(

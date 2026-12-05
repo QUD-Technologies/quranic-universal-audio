@@ -447,5 +447,18 @@
   "dashboard_timeline_tooltip_ts_refreshed_count": "حدثت الطوابع الزمنية — {count}×:\n{dates}",
   "dashboard_timeline_tooltip_ts_refreshed_single": "حدثت الطوابع الزمنية {datetime}",
   "dashboard_release_include_letter_timestamps": "تضمين ملفات التوقيت على مستوى الحروف",
-  "dashboard_release_letter_timestamps_hint": "ينطبق على إصدارات GitHub المجدولة واليدوية. عند إيقافه، تتضمن الإصدارات ملفات التوقيت على مستوى الآيات والكلمات فقط."
+  "dashboard_release_letter_timestamps_hint": "ينطبق على إصدارات GitHub المجدولة واليدوية. عند إيقافه، تتضمن الإصدارات ملفات التوقيت على مستوى الآيات والكلمات فقط.",
+  "dashboard_align_batch_select": "تحديد للمحاذاة الجماعية على المعالج",
+  "dashboard_align_batch_selected": "تم تحديد {count}/{max}",
+  "dashboard_align_batch_hint": "تعمل على المعالج واحدة تلو الأخرى — تبدأ التالية عند انتهاء السابقة.",
+  "dashboard_align_batch_go": "محاذاة جماعية (CPU)",
+  "dashboard_align_batch_busy": "جارٍ الإضافة إلى الطابور…",
+  "dashboard_align_batch_clear": "مسح",
+  "dashboard_align_batch_refused": "لم تُضف — {slug}: {error}",
+  "dashboard_align_batch_failed": "فشلت المحاذاة الجماعية.",
+  "dashboard_align_queued_badge": "في الطابور · CPU",
+  "dashboard_align_queued_title": "في طابور المعالج",
+  "dashboard_align_queued_detail": "بانتظار مسار المعالج — تبدأ عند انتهاء التشغيل الحالي.",
+  "dashboard_align_queue_count": "{count} في الطابور",
+  "dashboard_align_cancel_queued": "إزالة من الطابور"
 }

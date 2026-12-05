@@ -71,6 +71,7 @@ def resume_active() -> int:
             started += 1
     if started:
         log.info("align: resumed %d run(s)", started)
+    _promote_queue()
     return started
 
 
@@ -118,6 +119,7 @@ def _drive(run_id: str) -> None:
         _mark(run_id, status="failed", last_error=f"{type(exc).__name__}: {exc}"[:2000])
     finally:
         progress.clear_cancel(run_id)
+        _promote_queue()
 
 
 def _groups(slug: str, run_id: str) -> list[SourceGroup]:
@@ -168,6 +170,16 @@ def _mark(run_id: str, **fields) -> None:
     with durable_transaction():
         repo_align_runs.update(run_id, **fields)
     cache.invalidate_admin_requests_cache()
+
+
+def _promote_queue() -> None:
+    """The CPU lane may have freed: start the next queued batch run."""
+    try:
+        from . import queue
+
+        queue.promote_next()
+    except Exception:  # noqa: BLE001 — boot / the next run end retries
+        log.exception("align: queue promotion failed")
 
 
 def _reconcile() -> None:

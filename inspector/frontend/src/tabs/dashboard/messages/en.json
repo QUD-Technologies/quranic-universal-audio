@@ -419,5 +419,18 @@
   "dashboard_timeline_tooltip_ts_refreshed_count": "Timestamps refreshed — {count}×:\n{dates}",
   "dashboard_timeline_tooltip_ts_refreshed_single": "Timestamps refreshed {datetime}",
   "dashboard_release_include_letter_timestamps": "Include letter timestamp files",
-  "dashboard_release_letter_timestamps_hint": "Applies to scheduled and manual GitHub releases. When off, releases contain verse and word timestamp files only."
+  "dashboard_release_letter_timestamps_hint": "Applies to scheduled and manual GitHub releases. When off, releases contain verse and word timestamp files only.",
+  "dashboard_align_batch_select": "Select for batch CPU align",
+  "dashboard_align_batch_selected": "{count}/{max} selected",
+  "dashboard_align_batch_hint": "Runs on CPU one at a time — the next starts when one finishes.",
+  "dashboard_align_batch_go": "Batch align (CPU)",
+  "dashboard_align_batch_busy": "Queuing…",
+  "dashboard_align_batch_clear": "Clear",
+  "dashboard_align_batch_refused": "Not queued — {slug}: {error}",
+  "dashboard_align_batch_failed": "Batch align failed.",
+  "dashboard_align_queued_badge": "Queued · CPU",
+  "dashboard_align_queued_title": "Queued for CPU",
+  "dashboard_align_queued_detail": "Waiting for the CPU lane — starts when the current CPU run ends.",
+  "dashboard_align_queue_count": "{count} queued",
+  "dashboard_align_cancel_queued": "Remove from queue"
 }

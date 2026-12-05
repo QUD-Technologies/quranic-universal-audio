@@ -489,7 +489,10 @@ def _boot_substrate() -> None:
         try:
             from services.admin.align_pipeline import runner as _align_runner
 
+            from services.admin.align_pipeline import queue as _align_queue
+
             _align_runner.resume_active()
+            _align_queue.start_backstop()
             logger.info("align pipeline: workers resumed")
         except Exception as e:  # noqa: BLE001
             logger.warning("align pipeline wiring failed: %s", e)
