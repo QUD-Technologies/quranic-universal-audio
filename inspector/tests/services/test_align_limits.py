@@ -64,6 +64,7 @@ def test_gpu_window_is_anchored_at_its_first_start_and_skips_exempt(align_env): 
     q = limits.quota(exempt=False)
     assert (q.gpu_used, q.gpu_limit) == (3, 3)
     # Every slot frees together, 24 h after the window's first start (g1).
+    assert q.gpu_resets_at is not None
     frees = datetime.fromisoformat(q.gpu_resets_at.replace("Z", "+00:00"))
     assert timedelta(hours=3.5) < frees - datetime.now(UTC) < timedelta(hours=4.5)
 
@@ -138,8 +139,10 @@ def test_batch_queues_cpu_runs_behind_the_lane_and_promotes_on_free(align_env): 
     with durable_transaction():
         repo_align_runs.update("cpu-live", status="succeeded")
     run_id = queue.promote_next()
+    assert run_id is not None
     assert run_id == result.queued[0].run_id and started == [run_id]
-    assert repo_align_runs.get(run_id)["status"] == "pending"
+    promoted = repo_align_runs.get(run_id)
+    assert promoted is not None and promoted["status"] == "pending"
     assert queue.promote_next() is None  # the promoted run now holds the lane
 
 
@@ -154,4 +157,5 @@ def test_queue_drops_a_run_whose_reciter_left_the_startable_states(align_env):  
         repo_align_runs.update("cpu-live", status="failed")  # a failed run frees the lane
     assert queue.promote_next() is None and started == []
     dropped = repo_align_runs.get(queued.run_id)
+    assert dropped is not None
     assert dropped["status"] == "canceled" and "left the queue" in dropped["last_error"]

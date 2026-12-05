@@ -42,6 +42,8 @@ def promote_next() -> str | None:
         return None
     cache.invalidate_admin_requests_cache()
     run = repo_align_runs.get(run_id)
+    if run is None:  # pragma: no cover — the row was just claimed
+        return None
     from . import progress, runner, runs
 
     try:  # deferred from queue time: one upstream probe per chapter
