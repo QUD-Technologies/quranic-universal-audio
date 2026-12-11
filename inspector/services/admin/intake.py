@@ -462,6 +462,7 @@ def _build_manifest(
             ),
             "bitrate_kbps": entry.get("bitrate_kbps"),
             "bitrate_mode": entry.get("bitrate_mode"),
+            "max_linear_seek_err_ms": entry.get("max_linear_seek_err_ms"),
             # Combined-file provenance: original source URL + the chapter's
             # offset within it, preserved when ``url`` was swapped for a
             # per-chapter bucket path. Both null for normal chapters.

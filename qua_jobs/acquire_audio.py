@@ -47,6 +47,7 @@ from pathlib import Path
 sys.path.insert(0, os.environ.get("PYTHONPATH", "/aux/code"))
 
 from qua_jobs import audio_io  # noqa: E402
+from qua_shared.mp3_frames import browser_seek_error_ms, build_frame_index  # noqa: E402
 from qua_shared.audio.sources import (  # noqa: E402
     SourceGroup,
     groups_from_manifest,
@@ -170,6 +171,17 @@ def _already_done(slug: str, group: SourceGroup) -> bool:
     return group.combined and _paths(slug, group.item)[0].is_file()
 
 
+def _source_seek_err_ms(raw: Path) -> int | None:
+    """Worst error of a browser seek straight into the SOURCE file (the one
+    the FE may play from its CDN). None when it is not an mp3 or can't be read."""
+    try:
+        index = build_frame_index(raw.read_bytes())
+    except Exception as exc:  # noqa: BLE001 — metadata only; never fails the acquire
+        log.warning("seek error not measured for %s: %s", raw, exc)
+        return None
+    return round(browser_seek_error_ms(index)) if index.n_frames else None
+
+
 def acquire_group(slug: str, group: SourceGroup, channels_override: int | None) -> dict:
     """Fetch + encode one source (and bake peaks for a single chapter)."""
     mp3_dest, peaks_dest = _paths(slug, group.item)
@@ -202,6 +214,7 @@ def acquire_group(slug: str, group: SourceGroup, channels_override: int | None) 
             "skipped": False,
             "bytes": encoded.stat().st_size,
             "channels": channels,
+            "seek_err_ms": _source_seek_err_ms(raw),
         }
         if phase == audio_io.PHASE_INVERTED:
             outcome["phase_inverted"] = True

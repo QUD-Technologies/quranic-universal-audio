@@ -107,6 +107,29 @@ def chapter_meta_for_url(reciter: str, url: str) -> dict | None:
     return entry if isinstance(entry, dict) else None
 
 
+def direct_play_size(entry: dict | None) -> int | None:
+    """The manifest ``size_bytes`` to hand the FE for direct CDN play, or None.
+
+    The FE plays a CDN URL directly only when it has this size (and the live
+    file still matches it). A chapter whose source file seeks off — its
+    ``max_linear_seek_err_ms`` is over ``DIRECT_PLAY_MAX_SEEK_ERR_MS`` (stray
+    oversized frames, junk mid-file) — gets None, so it stays on the proxy and
+    plays the bucket copy, which seeks exactly. An unmeasured chapter keeps its
+    size.
+    """
+    from config import DIRECT_PLAY_MAX_SEEK_ERR_MS
+
+    if not isinstance(entry, dict):
+        return None
+    size = entry.get("size_bytes")
+    if not isinstance(size, int) or size <= 0:
+        return None
+    err = entry.get("max_linear_seek_err_ms")
+    if isinstance(err, int) and err > DIRECT_PLAY_MAX_SEEK_ERR_MS:
+        return None
+    return size
+
+
 def _is_vbr_entry(entry: dict | None) -> bool:
     if not isinstance(entry, dict):
         return False

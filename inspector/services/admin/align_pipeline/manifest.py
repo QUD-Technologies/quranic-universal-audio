@@ -127,6 +127,7 @@ def _fill(entry: dict, outcome: dict) -> bool:
         ),
         "bitrate_kbps": CANONICAL_KBPS,
         "bitrate_mode": "cbr",
+        "max_linear_seek_err_ms": outcome.get("seek_err_ms"),
     }
     changed = False
     for field, value in fills.items():
