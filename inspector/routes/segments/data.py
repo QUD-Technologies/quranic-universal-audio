@@ -32,7 +32,7 @@ from qua_shared.schemas.wire.seg import (
 )
 from services import cache
 from services import state as state_service
-from services.audio_meta import chapter_meta, vbr_chapters_for_reciter
+from services.audio_meta import chapter_meta, direct_play_size, vbr_chapters_for_reciter
 from services.auth.auth import current_user
 from services.auth.capabilities import can
 from services.data_loader import (
@@ -322,8 +322,8 @@ def seg_all(reciter):
         meta = chapter_meta(reciter, key)
         if not isinstance(meta, dict):
             continue
-        size_bytes = meta.get("size_bytes")
-        if isinstance(url, str) and url and isinstance(size_bytes, int) and size_bytes > 0:
+        size_bytes = direct_play_size(meta)
+        if isinstance(url, str) and url and size_bytes is not None:
             size_bytes_by_url[url] = size_bytes
         duration_sec = meta.get("duration_sec")
         if (

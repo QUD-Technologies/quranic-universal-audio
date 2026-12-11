@@ -3,7 +3,7 @@
 from flask import Blueprint, jsonify
 
 from qua_shared.schemas import AudioSurahsResponse, ErrorEnvelope
-from services import audio_fetch, cache, storage_paths
+from services import audio_fetch, audio_meta, cache, storage_paths
 from services import state as state_service
 from services.hf_bucket import StorageNotFound, get_backend
 
@@ -58,8 +58,7 @@ def audio_surahs(category, source, slug):
             duration_ms = (
                 int(round(duration_sec * 1000)) if isinstance(duration_sec, (int, float)) else None
             )
-            size = v.get("size_bytes")
-            size_bytes = size if isinstance(size, int) and size > 0 else None
+            size_bytes = audio_meta.direct_play_size(v)
         elif isinstance(v, str):
             url, duration_ms, size_bytes = v, None, None
         else:

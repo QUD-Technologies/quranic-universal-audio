@@ -65,6 +65,7 @@ class _FrameHeader:
     sample_rate: int
     frame_bytes: int
     samples: int
+    bitrate: int
 
 
 def _parse_frame_header(b: bytes, off: int) -> _FrameHeader | None:
@@ -105,6 +106,7 @@ def _parse_frame_header(b: bytes, off: int) -> _FrameHeader | None:
         sample_rate=sample_rate,
         frame_bytes=frame_bytes,
         samples=samples,
+        bitrate=bitrate,
     )
 
 
@@ -149,6 +151,9 @@ class FrameIndex:
 
     offsets: list[int]
     starts_ms: list[float]
+    # Header bitrate (bit/s) of the first audio frame — the rate a browser
+    # assumes when it seeks a file that has no VBR index. 0 when no frame.
+    nominal_bitrate: int = 0
 
     @property
     def n_frames(self) -> int:
@@ -172,6 +177,7 @@ def build_frame_index(data: bytes) -> FrameIndex:
     pos = _skip_id3v2(data)
     n = len(data)
     cum_ms = 0.0
+    nominal_bitrate = 0
     first_audio_seen = False
     while pos + 4 <= n:
         fh = _parse_frame_header(data, pos)
@@ -183,6 +189,8 @@ def build_frame_index(data: bytes) -> FrameIndex:
         if not first_audio_seen and _is_xing_or_vbri(data, pos, fh.frame_bytes):
             pos += fh.frame_bytes
             continue
+        if not first_audio_seen:
+            nominal_bitrate = fh.bitrate
         first_audio_seen = True
         offsets.append(pos)
         starts_ms.append(cum_ms)
@@ -191,7 +199,7 @@ def build_frame_index(data: bytes) -> FrameIndex:
     # Sentinel: byte just past the last audio frame + total duration.
     offsets.append(pos if offsets else _skip_id3v2(data))
     starts_ms.append(cum_ms)
-    return FrameIndex(offsets=offsets, starts_ms=starts_ms)
+    return FrameIndex(offsets=offsets, starts_ms=starts_ms, nominal_bitrate=nominal_bitrate)
 
 
 # ── CBR/VBR classification ───────────────────────────────────────────────────
@@ -233,6 +241,33 @@ def max_linear_seek_error_ms(index: FrameIndex) -> float:
         if err > max_err:
             max_err = err
     return max_err
+
+
+def max_nominal_seek_error_ms(index: FrameIndex) -> float:
+    """Worst-case error (ms) of a seek that maps ``time -> byte`` at the first
+    frame's header bitrate.
+
+    That is how a browser seeks a file with no Xing TOC: an untagged CBR file
+    whose frames are not all the nominal size (stray oversized frames, junk
+    between frames, a dropped stretch) lands later or earlier the further in it
+    seeks, while ``currentTime`` still reports the requested time. The average-
+    rate metric above hides drift that is spread evenly through the file.
+    """
+    n = index.n_frames
+    if n < 20 or index.nominal_bitrate <= 0:
+        return 0.0
+    bytes_per_ms = index.nominal_bitrate / 8000.0
+    first = index.offsets[0]
+    starts = index.starts_ms
+    return max(abs((index.offsets[i] - first) / bytes_per_ms - starts[i]) for i in range(n))
+
+
+def browser_seek_error_ms(index: FrameIndex) -> float:
+    """Worst seek error a browser may incur on this file when it plays it
+    directly: the larger of the average-rate and nominal-rate linear maps, so
+    the verdict holds whichever one the decoder uses. Stored per chapter as the
+    manifest ``max_linear_seek_err_ms``."""
+    return max(max_linear_seek_error_ms(index), max_nominal_seek_error_ms(index))
 
 
 def classify_bitrate_mode(

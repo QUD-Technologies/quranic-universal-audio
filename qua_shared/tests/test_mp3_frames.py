@@ -21,7 +21,13 @@ from pathlib import Path
 
 import pytest
 
-from qua_shared.mp3_frames import build_frame_index, slice_frames, slice_frames_multi
+from qua_shared.mp3_frames import (
+    browser_seek_error_ms,
+    build_frame_index,
+    max_linear_seek_error_ms,
+    slice_frames,
+    slice_frames_multi,
+)
 
 # ---------------------------------------------------------------------------
 # Synthetic MP3 byte-stream builders — no ffmpeg needed.
@@ -352,3 +358,21 @@ def test_slice_audio_matches_ffmpeg_copy(tmp_path):
         # warmup at both ends).
         probe = ff_pcm[len(ff_pcm) // 3 : len(ff_pcm) // 3 + 8000]
         assert probe and probe in ours_pcm
+
+
+def test_browser_seek_error_catches_junk_spread_through_a_cbr_file():
+    """Untagged CBR with junk blocks between frames: a browser seeking at the
+    header bitrate lands later the further in it seeks. The average-rate metric
+    alone under-reports it when the junk is spread evenly (real case: an
+    mp3quran chapter at 90 ms average-rate error, 1.46 s at the header rate)."""
+    # Padded frames (418 B) run at the header's 16 000 B/s, as encoders emit.
+    frame = _make_frame(bitrate_idx=9, bitrate_kbps=128, padding=1)
+    junk = b"\x00" * 1290  # ~80 ms at 128 kbps, no frame sync inside
+    data = b"".join(frame * 500 + junk for _ in range(10))
+    idx = build_frame_index(data)
+    assert idx.nominal_bitrate == 128_000
+    assert browser_seek_error_ms(idx) > 700
+    assert browser_seek_error_ms(idx) > 2 * max_linear_seek_error_ms(idx)
+    clean = build_frame_index(frame * 5000)
+    assert browser_seek_error_ms(clean) < 30
+

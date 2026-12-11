@@ -97,6 +97,26 @@ lands from the frame's true time; the max over all frames is the error. `≤ 200
 where `qua_shared` may be unimportable). The extraction-side bitrate audit and
 the pipeline's `_force_info_if_cbr` use the same metric.
 
+### Direct CDN play: `max_linear_seek_err_ms`
+
+A separate question from `cbr`/`vbr`: can the browser play the **source file on
+its CDN** and land seeks accurately? The FE streams a chapter straight from the
+CDN when its size matches the manifest (`play-url.ts`), and Chrome seeks an
+untagged CBR file at the **first frame's header bitrate**. Stray oversized frames
+or junk between frames mid-file push every later seek off, by up to seconds,
+while `currentTime` reports the requested time; the average-rate metric above
+hides this when the junk is spread evenly (first seen: an mp3quran chapter at
+90 ms average-rate error, 1.46 s at the header rate). `browser_seek_error_ms`
+(`qua_shared/mp3_frames.py`) is the larger of the average-rate and header-rate
+errors, stored per chapter as `max_linear_seek_err_ms`:
+- the acquire job measures it on every source file it downloads
+  (`outcome["seek_err_ms"]` → `manifest._fill`, unprobed entries only);
+- `audio_meta.direct_play_size` withholds `size_bytes` from the FE size maps
+  (`/api/seg/all`, `/api/audio/surahs/…`) when it is over
+  `DIRECT_PLAY_MAX_SEEK_ERR_MS` (100 ms, env `INSPECTOR_DIRECT_PLAY_MAX_SEEK_ERR_MS`),
+  so the FE never probes that URL and plays the bucket copy via the proxy;
+- an unmeasured chapter keeps its size (direct play as before).
+
 Two shortcuts were tried and **both produced systematic mislabels** — do not
 reintroduce them:
 - **mutagen header `bitrate_mode`** (Xing/Info/VBRI/LAME): reports the file's

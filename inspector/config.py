@@ -152,6 +152,10 @@ SEG_DUR_HIST_MAX_MS = 15000
 
 # Cache headers
 AUDIO_CACHE_MAX_AGE = 31_536_000
+# A chapter plays straight from its CDN only when the manifest's
+# ``max_linear_seek_err_ms`` (worst error of a browser seek into the source
+# file) is at or under this; above it the FE uses the bucket copy via the proxy.
+DIRECT_PLAY_MAX_SEEK_ERR_MS = int(os.environ.get("INSPECTOR_DIRECT_PLAY_MAX_SEEK_ERR_MS", "100"))
 
 # Confidence thresholds
 LOW_CONFIDENCE_RED = 0.60  # below this = red highlight ("below_60" stat)
