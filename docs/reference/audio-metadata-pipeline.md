@@ -107,8 +107,10 @@ or junk between frames mid-file push every later seek off, by up to seconds,
 while `currentTime` reports the requested time; the average-rate metric above
 hides this when the junk is spread evenly (first seen: an mp3quran chapter at
 90 ms average-rate error, 1.46 s at the header rate). `browser_seek_error_ms`
-(`qua_shared/mp3_frames.py`) is the larger of the average-rate and header-rate
-errors, stored per chapter as `max_linear_seek_err_ms`:
+(`qua_shared/mp3_frames.py`) follows the map the demuxer picks from the first
+frame's tag — header rate for an untagged file, whole-file average for `Info`
+(and `Xing`, which the FE never plays direct) — stored per chapter as
+`max_linear_seek_err_ms`:
 - the acquire job measures it on every source file it downloads
   (`outcome["seek_err_ms"]` → `manifest._fill`, unprobed entries only);
 - `audio_meta.direct_play_size` withholds `size_bytes` from the FE size maps

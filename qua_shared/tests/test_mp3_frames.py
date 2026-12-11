@@ -372,6 +372,7 @@ def test_browser_seek_error_catches_junk_spread_through_a_cbr_file():
     idx = build_frame_index(data)
     assert idx.nominal_bitrate == 128_000
     assert browser_seek_error_ms(idx) > 700
+    assert idx.vbr_tag is None
     assert browser_seek_error_ms(idx) > 2 * max_linear_seek_error_ms(idx)
     clean = build_frame_index(frame * 5000)
     assert browser_seek_error_ms(clean) < 30

@@ -139,6 +139,11 @@ def _is_xing_or_vbri(data: bytes, frame_off: int, frame_bytes: int) -> bool:
     return False
 
 
+def _vbr_tag(data: bytes, frame_off: int, frame_bytes: int) -> str:
+    head = data[frame_off : frame_off + min(frame_bytes, 40)]
+    return "Info" if b"Info" in head else ("Xing" if b"Xing" in head else "VBRI")
+
+
 @dataclass(frozen=True)
 class FrameIndex:
     """Frame grid for one MP3: parallel offset/start arrays + sample rate.
@@ -154,6 +159,8 @@ class FrameIndex:
     # Header bitrate (bit/s) of the first audio frame — the rate a browser
     # assumes when it seeks a file that has no VBR index. 0 when no frame.
     nominal_bitrate: int = 0
+    # VBR tag on the skipped header frame: "Xing", "Info", "VBRI" or None.
+    vbr_tag: str | None = None
 
     @property
     def n_frames(self) -> int:
@@ -178,6 +185,7 @@ def build_frame_index(data: bytes) -> FrameIndex:
     n = len(data)
     cum_ms = 0.0
     nominal_bitrate = 0
+    vbr_tag: str | None = None
     first_audio_seen = False
     while pos + 4 <= n:
         fh = _parse_frame_header(data, pos)
@@ -187,6 +195,7 @@ def build_frame_index(data: bytes) -> FrameIndex:
         # Drop the Xing/Info/VBRI header frame (first valid frame only) — it
         # carries no audio and would skew the timing grid.
         if not first_audio_seen and _is_xing_or_vbri(data, pos, fh.frame_bytes):
+            vbr_tag = _vbr_tag(data, pos, fh.frame_bytes)
             pos += fh.frame_bytes
             continue
         if not first_audio_seen:
@@ -199,7 +208,9 @@ def build_frame_index(data: bytes) -> FrameIndex:
     # Sentinel: byte just past the last audio frame + total duration.
     offsets.append(pos if offsets else _skip_id3v2(data))
     starts_ms.append(cum_ms)
-    return FrameIndex(offsets=offsets, starts_ms=starts_ms, nominal_bitrate=nominal_bitrate)
+    return FrameIndex(
+        offsets=offsets, starts_ms=starts_ms, nominal_bitrate=nominal_bitrate, vbr_tag=vbr_tag
+    )
 
 
 # ── CBR/VBR classification ───────────────────────────────────────────────────
@@ -263,11 +274,15 @@ def max_nominal_seek_error_ms(index: FrameIndex) -> float:
 
 
 def browser_seek_error_ms(index: FrameIndex) -> float:
-    """Worst seek error a browser may incur on this file when it plays it
-    directly: the larger of the average-rate and nominal-rate linear maps, so
-    the verdict holds whichever one the decoder uses. Stored per chapter as the
-    manifest ``max_linear_seek_err_ms``."""
-    return max(max_linear_seek_error_ms(index), max_nominal_seek_error_ms(index))
+    """Worst seek error a browser incurs on this file when it plays it
+    directly, by the map Chrome's demuxer picks from the first frame's tag
+    (see ``mp3-header.ts``): no tag seeks at the header bitrate; an ``Info`` /
+    ``Xing`` tag seeks over the whole file (the ``Xing`` TOC is coarser still,
+    and the FE never plays those direct). Stored per chapter as the manifest
+    ``max_linear_seek_err_ms``."""
+    if index.vbr_tag is None:
+        return max_nominal_seek_error_ms(index)
+    return max_linear_seek_error_ms(index)
 
 
 def classify_bitrate_mode(
