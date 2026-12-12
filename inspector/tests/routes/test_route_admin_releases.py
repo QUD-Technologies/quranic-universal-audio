@@ -22,6 +22,8 @@ HF Jobs API.
 
 from __future__ import annotations
 
+import pytest
+
 from datetime import UTC, datetime, timezone
 
 _HEADERS = {"Content-Type": "application/json", "Origin": "http://localhost"}
@@ -462,6 +464,29 @@ def test_cut_release_launch_accepts_schema_body_only(signed_in_client, monkeypat
     assert resp.get_json() == {"job_id": "j_cut", "url": None}
     assert called["version"] == "v1.0.0"
     assert "operator_note" not in called
+
+
+def test_cut_release_refuses_foreign_surah_chapters(signed_in_client, monkeypatch):
+    """A chapter holding another surah's segments would fail the job hours in: refuse now."""
+    client, _user = signed_in_client(role="owner")
+    _stub_jobs_api(monkeypatch)
+
+    from routes.admin import releases as releases_route
+    from services.admin.jobs import cut_release as cut_release_jobs
+
+    blocker = {"slug": "ar_x", "chapter": 87, "surahs": [88], "segments": 3,
+               "start_ms": 101000, "end_ms": 140000}
+    monkeypatch.setattr(releases_route, "foreign_blockers", lambda: [blocker])
+    monkeypatch.setattr(cut_release_jobs, "launch", lambda **_: pytest.fail("launched"))
+
+    resp = client.post(
+        "/api/admin/cut-release",
+        json={"version": "v1.0.0", "expected_version_at_preview": None},
+        headers=_HEADERS,
+    )
+
+    assert resp.status_code == 409
+    assert resp.get_json()["foreign_chapters"] == [blocker]
 
 
 # ---------------------------------------------------------------------------

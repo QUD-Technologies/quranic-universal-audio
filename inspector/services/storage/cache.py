@@ -337,6 +337,20 @@ def set_seg_validate_cache(reciter: str, value: dict) -> None:
     _seg_validate_result.set(reciter, value)
 
 
+# Release preview: chapters holding another surah's segments, per ``slug@ts_version``. A
+# published timestamps version never changes, so an entry never goes stale; one small list
+# per delivery, so sized for the whole fleet. See ``services/admin/release_boundary.py``.
+_release_foreign: _KeyedCache[list[dict]] = _KeyedCache(max_size=2048)
+
+
+def get_release_foreign(key: str) -> list[dict] | None:
+    return _release_foreign.get(key)
+
+
+def set_release_foreign(key: str, value: list[dict]) -> None:
+    _release_foreign.set(key, value)
+
+
 # Reciter-picker review signals: the loaded copy of ``catalog/review_signals.json``
 # (counts by slug) and when it was read. Fleet-wide and tiny, so not an LRU. Not popped
 # on save: the validate route rewrites the file when a reciter's counts change. See

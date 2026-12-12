@@ -353,8 +353,8 @@ come from the `riwayahs` / `styles` / `channels` vocab tables — `catalog.json`
 | Route | Purpose |
 |---|---|
 | `GET /api/admin/releases/status` | Per-reciter TS/HF/GH status grid + summary + in-flight jobs (FE buckets). `reviews.view`. |
-| `GET /api/admin/release-preview` | DB-only dry-run: change counts, auto-version, rendered changelog. `release.cut_gh`. |
-| `POST /api/admin/cut-release` | Launch the global cut. `release.cut_gh`. Body accepts only `version` and `expected_version_at_preview`; echoes the preview version to 409 stale state. |
+| `GET /api/admin/release-preview` | Dry-run: change counts, auto-version, rendered changelog, plus `foreign_chapters` (see below). `release.cut_gh`. |
+| `POST /api/admin/cut-release` | Launch the global cut. `release.cut_gh`. Body accepts only `version` and `expected_version_at_preview`; echoes the preview version to 409 stale state. Also 409s (with `foreign_chapters`) while any changed recitation fails the foreign-surah pre-check. |
 | `POST /api/admin/publish-hf/<slug>` | Launch per-reciter HF dataset publish (single). `release.publish_hf`. |
 | `POST /api/admin/publish-hf-batch` | Launch ONE job publishing a batch of slugs. Body `{slugs: [...]}`. `release.publish_hf`. |
 | `POST /api/admin/refresh-hf-catalog` | Launch the global catalog-only refresh (`mushafs` config + card, no audio re-slice). Reuses `release.publish_hf`. Single-flight against publish / batch / refresh. The cheap remediation for `catalog_edit` HF drift; clears those stamps on completion. |
@@ -577,7 +577,19 @@ whose following shard boundary is `sakt`; the exception follows each word occurr
 The last two are timeline checks over the shipped refs' raw shard occurrences
 (`verse_layout.load_shard_occurrences` tags each with the `chapter` whose audio timed it). A hit is
 a data fix in the bucket — drop the spilled segments and trim the audio, or regenerate a stale
-shard — never a projection workaround. `coverage_gap` is
+shard — never a projection workaround.
+
+**Foreign-surah pre-check.** The job finds `foreign_chapter` only after building every recitation
+(hours on a full fleet). [release_boundary.py](../../inspector/services/admin/release_boundary.py)
+runs the same `check_audio_chapter` over each **added / refreshed** member's `detailed.json`
+(unchanged members passed it in the release they shipped in) and the preview returns the hits as
+`foreign_chapters: [{slug, chapter, surahs, segments, start_ms, end_ms}]`. The cut modal lists them
+and disables Cut; `POST /cut-release` and the `gh_cut` automation refuse while any remain (the
+automation records `error` and retries next tick). Results are cached per `slug@ts_version`, so a
+fix only clears once its timestamps are regenerated (new version), which is also what the job reads.
+Typical cause: a source file that runs on into the next surah (one verse or a whole surah).
+
+`coverage_gap` is
 reported but **non-fatal**, and incomplete verses are gated out by `select_complete_verses` *before*
 validation runs, so `coverage_gap` does not fire for emitted verses. In the cut, non-canonical
 occurrence rows are validated under `ref#n` keys: they face the span invariants but not

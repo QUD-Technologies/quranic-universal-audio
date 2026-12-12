@@ -54,7 +54,11 @@ from services.admin.jobs import cut_release as cut_release_jobs
 from services.admin.jobs import hf_publish as hf_publish_jobs
 from services.admin.jobs import hf_publish_batch as hf_publish_batch_jobs
 from services.admin.jobs import refresh_catalog as refresh_catalog_jobs
-from services.admin.release_preview import build_release_preview, current_auto_version
+from services.admin.release_preview import (
+    build_release_preview,
+    current_auto_version,
+    foreign_blockers,
+)
 from services.db import _serde, get_conn, repo_automation, repo_releases
 from services.segments import ts_staleness
 from services.state import catalog as catalog_service
@@ -378,6 +382,16 @@ def cut_release(user):
                     "current_computed_version": current_auto_version,
                 }
             ), 409
+
+    # The job refuses these only after building every recitation (hours); refuse now.
+    blockers = foreign_blockers()
+    if blockers:
+        return jsonify(
+            {
+                "error": "chapters hold segments of another surah; fix them before cutting",
+                "foreign_chapters": blockers,
+            }
+        ), 409
 
     webhook_base = request.url_root
     try:

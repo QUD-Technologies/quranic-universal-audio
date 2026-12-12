@@ -432,5 +432,8 @@
   "dashboard_align_queued_title": "لە ڕیزی CPU دایە",
   "dashboard_align_queued_detail": "چاوەڕێی ڕێڕەوی CPU — کاتێک کاری ئێستا تەواو بوو دەستپێدەکات.",
   "dashboard_align_queue_count": "{count} لە ڕیزدا",
-  "dashboard_align_cancel_queued": "لابردن لە ڕیز"
+  "dashboard_align_cancel_queued": "لابردن لە ڕیز",
+  "dashboard_release_foreign_title": "بڵاوکردنەوە ڕاگیرا: {count} فایلی سورەت بەشی سورەتێکی تری تێدایە",
+  "dashboard_release_foreign_body": "کاری بڵاوکردنەوە ئەم فایلانە تەنها دوای دروستکردنی هەموو خوێندنەوەکان ڕەت دەکاتەوە، کە چەند کاتژمێرێک دەخایەنێت. بەشە نامۆکان لە تابی بەشەکان بسڕەوە، کاتەکانی ئەو خوێندنەوەیە دووبارە دروست بکەرەوە، پاشان ئەم پێشبینینە دووبارە بکەرەوە.",
+  "dashboard_release_foreign_row": "سورەتی {chapter}: {segments} بەش لە سورەتی {surahs} لە {start}–{end}"
 }

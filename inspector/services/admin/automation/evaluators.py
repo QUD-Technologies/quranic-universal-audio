@@ -27,7 +27,11 @@ from services.admin.jobs import base as jobs_base
 from services.admin.jobs import cut_release as cut_release_jobs
 from services.admin.jobs import hf_publish_batch as hf_publish_batch_jobs
 from services.admin.jobs import refresh_catalog as refresh_catalog_jobs
-from services.admin.release_preview import current_auto_version
+from services.admin.release_preview import (
+    current_auto_version,
+    describe_blockers,
+    foreign_blockers,
+)
 from services.db import (
     _serde,
     get_conn,
@@ -249,6 +253,11 @@ def eval_gh_cut(cfg: AutomationConfig, now: datetime) -> None:
     if count == 0:
         # Nothing changed — advance the cadence so we don't re-check every tick.
         _record(GH_CUT, status="skipped", detail="no changes to cut", last_run_at=now, now=now)
+        return
+    blockers = foreign_blockers()
+    if blockers:
+        # The job would fail on these after hours of building; retry next tick (cadence unchanged).
+        _record(GH_CUT, status="error", detail=describe_blockers(blockers)[:200], now=now)
         return
     override = c.next_version_override
     try:
