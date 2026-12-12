@@ -310,7 +310,7 @@ asset table, change tables, examples, and links.
 
 Format (display names only — never slugs):
 
-- Title `# {date}`. GitHub already shows the tag above the body.
+- Release name `vX.Y.Z — N Recitations` (`release_title`; the tag stays `vX.Y.Z`). Body title `# {date}`.
 - First visible section: `## What to download` asset table.
 - Short guide sections for audio/timestamp pairing, timestamp levels, recitations, and
   programmatic use.

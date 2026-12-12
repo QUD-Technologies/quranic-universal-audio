@@ -826,7 +826,14 @@ def _gh_release_exists(owner: str, repo: str, version: str, token: str) -> bool:
     return True
 
 
-def _gh_create_release(owner: str, repo: str, version: str, body: str, token: str) -> dict:
+def release_title(version: str, recitations: int) -> str:
+    """GitHub release name, e.g. ``v5.2.0 — 317 Recitations`` (the tag stays ``version``)."""
+    return f"{version} — {recitations} Recitation{'' if recitations == 1 else 's'}"
+
+
+def _gh_create_release(
+    owner: str, repo: str, version: str, body: str, token: str, *, recitations: int
+) -> dict:
     """Create a draft-less release tag. Returns the release dict (with upload_url)."""
     return _gh_request(
         "POST",
@@ -834,7 +841,7 @@ def _gh_create_release(owner: str, repo: str, version: str, body: str, token: st
         token,
         json_body={
             "tag_name": version,
-            "name": version,
+            "name": release_title(version, recitations),
             "body": body,
             "draft": False,
             "prerelease": False,
@@ -1665,7 +1672,14 @@ def main() -> int:
         )
         return 15
     log.info("creating GH release %s on %s/%s ...", version, owner, repo)
-    rel = _gh_create_release(owner, repo, version, changelog_md.decode("utf-8"), token=gh_token)
+    rel = _gh_create_release(
+        owner,
+        repo,
+        version,
+        changelog_md.decode("utf-8"),
+        token=gh_token,
+        recitations=len(members),
+    )
     upload_url = rel["upload_url"]
     release_html_url = rel.get("html_url", "")
 

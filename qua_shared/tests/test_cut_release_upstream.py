@@ -246,10 +246,11 @@ def test_successful_cut_retains_partial_recitations_and_reports_exclusions(
     monkeypatch.setattr(cut_release, "_load_digital_khatt_assets", lambda root: (script, b"font"))
     monkeypatch.setenv(cut_release.BUILD_WORKERS_ENV, "1")
     monkeypatch.setattr(cut_release, "_gh_release_exists", lambda *a: False)
+    created = {}
     monkeypatch.setattr(
         cut_release,
         "_gh_create_release",
-        lambda *a, **kw: {"upload_url": "https://uploads", "html_url": "https://release"},
+        lambda *a, **kw: created.update(kw) or {"upload_url": "https://uploads", "html_url": "https://release"},
     )
     uploads = {}
     monkeypatch.setattr(
@@ -266,6 +267,7 @@ def test_successful_cut_retains_partial_recitations_and_reports_exclusions(
     assert members[0]["coverage_ayahs"] == (1 if with_drift else 2)
     manifest = json.loads(uploads["manifest.json"])
     assert manifest["recitation_count"] == (1 if with_drift else 2)
+    assert created["recitations"] == manifest["recitation_count"]
     assert ("held.zip" in uploads) == (not with_drift)
     assert "partial.zip" in uploads
     expected_tiers = ["verse", "word"] + (["letter"] if include_letters is None else [])
