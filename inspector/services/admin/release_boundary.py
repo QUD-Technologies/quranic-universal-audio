@@ -46,15 +46,15 @@ def foreign_chapters_in(entries: list[dict]) -> list[dict]:
             if (verse := _verse_ref(g.get("matched_ref") or ""))
         ]
         foreign_refs = {v["ref"] for v in check_audio_chapter((verse, chapter) for _, verse in segs)}
-        foreign = [g for g, verse in segs if verse in foreign_refs]
+        foreign = [(g, verse) for g, verse in segs if verse in foreign_refs]
         if foreign:
             out.append(
                 {
                     "chapter": chapter,
-                    "surahs": sorted({int(_verse_ref(g["matched_ref"]).split(":")[0]) for g in foreign}),
+                    "surahs": sorted({int(verse.split(":")[0]) for _, verse in foreign}),
                     "segments": len(foreign),
-                    "start_ms": min(int(g["time_start"]) for g in foreign),
-                    "end_ms": max(int(g["time_end"]) for g in foreign),
+                    "start_ms": min(int(g["time_start"]) for g, _ in foreign),
+                    "end_ms": max(int(g["time_end"]) for g, _ in foreign),
                 }
             )
     return out
