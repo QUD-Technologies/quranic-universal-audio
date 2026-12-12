@@ -17,6 +17,7 @@
      */
     import { isOwner } from '../../../../../lib/stores/current-user';
     import Modal from '../../../../../lib/components/Modal.svelte';
+    import * as m from '../../../../../lib/paraglide/messages';
     import {
         type ReleasePreviewResponse,
         type ReleaseSettings,
@@ -59,10 +60,19 @@
     const effectiveVersion = $derived(
         manualVersion.trim() || preview?.computed_version || '',
     );
+    /** Chapters the job would refuse after hours of building; the server 409s them too. */
+    const foreign = $derived(preview?.foreign_chapters ?? []);
+
+    function clock(ms: number): string {
+        const s = Math.floor(ms / 1000);
+        return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+    }
+
     const submitDisabled = $derived(
         submitting ||
             loading ||
             error !== null ||
+            foreign.length > 0 ||
             (preview?.needs_manual_version && !versionRegex.test(manualVersion.trim())) ||
             (!preview?.computed_version && !versionRegex.test(manualVersion.trim())),
     );
@@ -119,6 +129,29 @@
                     </div>
                 {/if}
             </header>
+
+            {#if foreign.length > 0}
+                <section class="blocker" role="alert">
+                    <div class="blocker-title">
+                        {m.dashboard_release_foreign_title({ count: foreign.length })}
+                    </div>
+                    <p class="blocker-body">{m.dashboard_release_foreign_body()}</p>
+                    <ul class="blocker-list">
+                        {#each foreign as f (`${f.slug}:${f.chapter}`)}
+                            <li>
+                                <span class="mono">{f.slug}</span>
+                                {m.dashboard_release_foreign_row({
+                                    chapter: f.chapter,
+                                    segments: f.segments,
+                                    surahs: f.surahs.join(', '),
+                                    start: clock(f.start_ms),
+                                    end: clock(f.end_ms),
+                                })}
+                            </li>
+                        {/each}
+                    </ul>
+                </section>
+            {/if}
 
             <div class="diff-strip">
                 <span class="d">
@@ -276,6 +309,28 @@
         font-size: var(--fs-meta);
         color: var(--text-secondary);
     }
+
+    /* ---------- Blocker — chapters the cut job would refuse ---------- */
+    .blocker {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding: 10px 12px;
+        border-radius: 6px;
+        background: var(--state-error-bg);
+        color: var(--state-error-fg);
+        font-size: var(--fs-meta);
+    }
+    .blocker-title { font-weight: 600; }
+    .blocker-body { margin: 0; color: var(--text-secondary); }
+    .blocker-list {
+        margin: 0;
+        padding-inline-start: 18px;
+        max-height: 160px;
+        overflow-y: auto;
+        color: var(--text-secondary);
+    }
+    .blocker-list .mono { font-family: var(--font-mono); color: var(--state-error-fg); }
 
     /* ---------- Zone 2 — diff strip ---------- */
     .diff-strip {

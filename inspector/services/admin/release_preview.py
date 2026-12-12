@@ -9,6 +9,7 @@ from qua_shared.dataset_license import DATA_LICENSE_ID
 from qua_shared.release_changelog import render_changelog
 from qua_shared.release_quality import release_quality
 from qua_shared.schemas import AdminReleasePreviewResponse
+from services.admin.release_boundary import foreign_chapters
 from services.db import get_conn, repo_releases
 
 
@@ -135,6 +136,8 @@ def build_release_preview() -> AdminReleasePreviewResponse:
                 hf_dataset=hf_dataset,
             ),
             "expected_version_at_preview": computed_version,
+            # Unchanged members passed this check in the release they shipped in.
+            "foreign_chapters": foreign_chapters(added + refreshed),
         }
     )
 
@@ -148,6 +151,17 @@ def current_auto_version() -> tuple[str | None, int]:
     if changed == 0 and eligible and preview.computed_version is not None:
         changed = 1  # the public schema/DigitalKhatt asset migration itself
     return preview.computed_version, changed
+
+
+def foreign_blockers() -> list[dict]:
+    """The preview's foreign-surah chapters: a cut launched now would fail on them."""
+    return [c.model_dump() for c in build_release_preview().foreign_chapters]
+
+
+def describe_blockers(blockers: list[dict]) -> str:
+    """One line for logs and automation status: ``slug ch87 (+27 surahs), …``."""
+    parts = [f"{b['slug']} ch{b['chapter']} -> {','.join(map(str, b['surahs']))}" for b in blockers]
+    return f"{len(blockers)} chapter(s) hold another surah's segments: " + "; ".join(parts)
 
 
 def _bump_minor(prior: str | None) -> str:

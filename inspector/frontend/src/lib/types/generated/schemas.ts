@@ -237,6 +237,18 @@ export interface AdminPublishError {
   at?: string | null;
   [k: string]: unknown;
 }
+/**
+ * A chapter file holding segments of another surah: the cut refuses it
+ * (``foreign_chapter``), so the preview lists it and the launch is blocked.
+ */
+export interface AdminReleaseForeignChapter {
+  slug: string;
+  chapter: number;
+  surahs: number[];
+  segments: number;
+  start_ms: number;
+  end_ms: number;
+}
 export interface AdminReleaseLinks {
   repo: string;
   hf_dataset: string;
@@ -260,6 +272,7 @@ export interface AdminReleasePreviewResponse {
   links: AdminReleaseLinks;
   changelog_preview_md: string;
   expected_version_at_preview: string | null;
+  foreign_chapters?: AdminReleaseForeignChapter[];
   [k: string]: unknown;
 }
 export interface AdminReleasePreviewRow {

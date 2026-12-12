@@ -651,6 +651,20 @@ class AdminReleaseLinks(BaseModel):
     hf_dataset: str
 
 
+class AdminReleaseForeignChapter(BaseModel):
+    """A chapter file holding segments of another surah: the cut refuses it
+    (``foreign_chapter``), so the preview lists it and the launch is blocked."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    slug: str
+    chapter: int
+    surahs: list[int]
+    segments: int
+    start_ms: int
+    end_ms: int
+
+
 class AdminReleasePreviewResponse(BaseModel):
     model_config = ConfigDict(extra="allow")
 
@@ -665,6 +679,7 @@ class AdminReleasePreviewResponse(BaseModel):
     links: AdminReleaseLinks
     changelog_preview_md: str
     expected_version_at_preview: str | None
+    foreign_chapters: list[AdminReleaseForeignChapter] = Field(default_factory=list)
 
 
 class AdminCutReleaseRequest(BaseModel):

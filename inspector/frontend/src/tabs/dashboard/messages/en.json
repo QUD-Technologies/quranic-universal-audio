@@ -432,5 +432,8 @@
   "dashboard_align_queued_title": "Queued for CPU",
   "dashboard_align_queued_detail": "Waiting for the CPU lane — starts when the current CPU run ends.",
   "dashboard_align_queue_count": "{count} queued",
-  "dashboard_align_cancel_queued": "Remove from queue"
+  "dashboard_align_cancel_queued": "Remove from queue",
+  "dashboard_release_foreign_title": "Cut blocked: {count} chapter file(s) hold another surah's segments",
+  "dashboard_release_foreign_body": "The cut job refuses these only after building every recitation, which takes hours. Remove the stray segments in Segments, regenerate that recitation's timestamps, then reopen this preview.",
+  "dashboard_release_foreign_row": "surah {chapter}: {segments} segment(s) of surah {surahs} at {start}–{end}"
 }

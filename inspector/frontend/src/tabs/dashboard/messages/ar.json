@@ -460,5 +460,8 @@
   "dashboard_align_queued_title": "في طابور المعالج",
   "dashboard_align_queued_detail": "بانتظار مسار المعالج — تبدأ عند انتهاء التشغيل الحالي.",
   "dashboard_align_queue_count": "{count} في الطابور",
-  "dashboard_align_cancel_queued": "إزالة من الطابور"
+  "dashboard_align_cancel_queued": "إزالة من الطابور",
+  "dashboard_release_foreign_title": "الإصدار متوقف: {count} من ملفات السور تحوي مقاطع من سورة أخرى",
+  "dashboard_release_foreign_body": "لا ترفض مهمة الإصدار هذه الملفات إلا بعد بناء كل التلاوات، وهذا يستغرق ساعات. احذف المقاطع الدخيلة من تبويب المقاطع، وأعد توليد التوقيتات لتلك التلاوة، ثم افتح هذه المعاينة من جديد.",
+  "dashboard_release_foreign_row": "سورة {chapter}: {segments} مقطع من سورة {surahs} عند {start}–{end}"
 }
