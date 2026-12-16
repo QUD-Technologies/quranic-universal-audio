@@ -69,6 +69,7 @@ The **Dashboard tab** is the entry view: public reciter browse/search/filter/pla
 | File | Role |
 |---|---|
 | `audio-port.ts` | `AudioPort` — single transport chokepoint; owns `<audio>`, CBR-chapter-vs-VBR-clip src swap, file-absolute ms via `offsetMs` |
+| `vbr-covering.ts` / `dash-covering.ts` | VBR clip window for a dashPort play/seek: current ayah → chapter end. The end is floored at the manifest chapter length (`playerContext.durationMs` + 1 s) so the clip's `ended` is always the chapter's — the Dashboard gapless advance treats it as end-of-surah (a 30 s no-ayahs-yet fallback used to skip to the next surah mid-recitation, #370) |
 | `audio-graph.ts` | Web Audio kill-switch — sample-accurate gain ramp (`cutAudio`/`uncutAudio`) to flush OS-queued tail |
 | `audio-range.ts` | `AudioRange` — one-rAF-loop `[startMs,endMs]` playback with pluggable boundary policy (stop/loop/advance) |
 | `dash-port.ts` | Dashboard-tab `AudioPort` instance (`dashPort`) |
