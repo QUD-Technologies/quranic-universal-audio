@@ -329,8 +329,11 @@ Format (display names only — never slugs):
 
 **Quality label.** `quality` on each `manifest.json` recitation and `catalog.json` entry is the
 binary public view of the maintainer rating `delivery_states.quality_status`
-([`qua_shared/release_quality.py`](../../qua_shared/release_quality.py)): `clean` → `verified`;
-`almost_clean`, `needs_work` and unrated → `known_issues`. It is part of `catalog.json`, which
+([`qua_shared/release_quality.py`](../../qua_shared/release_quality.py)): `clean` with no verse
+gaps inside its covered surahs → `verified`; everything else → `known_issues`. A verse with missing
+words drops from the publish, so it counts as a gap. Whole missing surahs and a missing `1:1` do not.
+The cut decides this from exact coverage; the DB-only preview has no coverage, so it can show a
+clean recitation as Verified that the cut then lists under known issues. It is part of `catalog.json`, which
 `content_hash` covers, so a relabel alone makes the recitation `refresh` (Updated) and
 `check_updates.py` reports it; the first cut carrying the field marks every recitation Updated.
 Rate every delivery before a cut — an unrated one ships as known issues.

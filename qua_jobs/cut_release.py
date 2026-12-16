@@ -579,7 +579,7 @@ def _build_catalog_json(
             missing_surahs=missing_surahs,
             missing_verses=missing_verses,
         ),
-        quality=release_quality(rec.get("quality_status")),
+        quality=release_quality(rec.get("quality_status"), missing_verses),
     )
     return _json_model_bytes(catalog)
 
@@ -1415,7 +1415,7 @@ def _build_member(rec: dict, ctx: _BuildContext) -> dict | None:
         "missing_verses": missing_verses,
         "content_hash": content_hash,
         "change_kind": change_kind,
-        "quality": release_quality(rec.get("quality_status")),
+        "quality": release_quality(rec.get("quality_status"), missing_verses),
         # Frozen at cut time — what the ledger row stores.
         "catalog_snapshot": json.loads(catalog_bytes.decode("utf-8")),
         "_files": files,
