@@ -22,6 +22,7 @@
     import { setAdoptedSource, takeAdoptedSource } from '../../playback/adopt-signal';
     import { ensureAudioContextRunning } from '../../playback/audio-graph';
     import { installDashBuffering, signalDashSeekIntent } from '../../playback/dash-buffering';
+    import { dashVbrCoveringRangeFor } from '../../playback/dash-covering';
     import {
         adjacentAyahStartFromIndex,
         adjacentAyahStartMs,
@@ -38,7 +39,6 @@
     import { probeDirectPlayable } from '../../playback/play-url';
     import { exitLoop, loopTarget } from '../../playback/loop';
     import { recycleAsShadow } from '../../playback/shadow-audio';
-    import { vbrCoveringRangeFor } from '../../playback/vbr-covering';
     import {
         recitationAyahAt,
         recitationAyahs,
@@ -437,7 +437,7 @@
 
     function coveringRangeFor(targetMs: number): [number, number] {
         if (!dashPort.source?.vbr) return [0, Number.POSITIVE_INFINITY];
-        return vbrCoveringRangeFor(targetMs, $recitationAyahs);
+        return dashVbrCoveringRangeFor(targetMs);
     }
 
     function setSurahAndResume(surahNum: number): void {
