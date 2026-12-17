@@ -328,3 +328,69 @@ def test_wrong_edge_secret_is_refused(flask_client, edge_secret):
 
 def test_unlimited_capability_may_use_the_direct_origin(flask_client, edge_secret, unlimited):
     assert flask_client.get(CONFIG).status_code == 200
+
+
+STUDY = {"Origin": "https://study.example", "Sec-Fetch-Site": "cross-site"}
+
+
+def test_study_chapter_is_anonymous_and_still_gated(raw_client, monkeypatch, challenge, shard_body):
+    assert raw_client.post(TOKEN_URL, headers=STUDY, json={}).status_code == 403
+    monkeypatch.setattr(access.config, "TS_STUDY_HOST", "study.example")
+    for path, method, header in [
+        (TOKEN_URL, "POST", "Content-Type"),
+        (SHARD, "GET", access.TOKEN_HEADER),
+    ]:
+        res = raw_client.options(
+            path,
+            headers={
+                **STUDY,
+                "Access-Control-Request-Method": method,
+                "Access-Control-Request-Headers": header,
+            },
+        )
+        assert res.status_code == 200
+        assert res.headers["Access-Control-Allow-Origin"] == STUDY["Origin"]
+        assert res.headers["Access-Control-Allow-Methods"] == method
+        assert res.headers["Access-Control-Allow-Headers"] == header
+        assert "Access-Control-Allow-Credentials" not in res.headers
+    need = raw_client.post(TOKEN_URL, headers=STUDY, json={})
+    assert need.get_json()["reason"] == "challenge_required"
+    assert need.headers["Access-Control-Allow-Origin"] == STUDY["Origin"]
+    assert raw_client.get(SHARD, headers=STUDY).status_code == 401
+    assert raw_client.post(TOKEN_URL, headers=STUDY, json={"turnstile": "good"}).status_code == 403
+    challenge["hostname"] = "study.example"
+    token = raw_client.post(TOKEN_URL, headers=STUDY, json={"turnstile": "good"}).get_json()[
+        "token"
+    ]
+    res = raw_client.get(SHARD, headers={**STUDY, access.TOKEN_HEADER: token})
+    assert res.data == shard_body
+    assert res.headers["Access-Control-Allow-Origin"] == STUDY["Origin"]
+    assert "Origin" in res.vary
+    assert "Cookie" in res.vary
+    assert "Access-Control-Allow-Credentials" not in res.headers
+    raw_client.set_cookie("session", "test")
+    assert raw_client.get(SHARD, headers={**STUDY, access.TOKEN_HEADER: token}).status_code == 403
+
+
+def test_study_exception_does_not_extend_to_siblings_or_other_endpoints(raw_client, monkeypatch):
+    monkeypatch.setattr(access.config, "TS_STUDY_HOST", "study.example")
+    for origin in [
+        "http://study.example",
+        "https://study.example:8443",
+        "https://x.study.example",
+        "https://study.example.evil.org",
+        "null",
+    ]:
+        res = raw_client.post(TOKEN_URL, headers={**STUDY, "Origin": origin}, json={})
+        assert res.status_code == 403
+        assert "Access-Control-Allow-Origin" not in res.headers
+    for path in [TOKEN_URL, VERSE, CONFIG, "/api/ts/bans"]:
+        res = raw_client.get(path, headers=STUDY)
+        assert res.status_code == 403
+        assert "Access-Control-Allow-Origin" not in res.headers
+
+
+def test_study_also_needs_the_edge(raw_client, monkeypatch, edge_secret):
+    monkeypatch.setattr(access.config, "TS_STUDY_HOST", "study.example")
+    res = raw_client.post(TOKEN_URL, headers=STUDY, json={})
+    assert res.get_json()["reason"] == "direct_origin_access"
