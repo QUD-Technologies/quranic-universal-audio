@@ -302,6 +302,8 @@ TS_LIMIT_CHAPTERS_PER_DAY = int(os.environ.get("INSPECTOR_TS_LIMIT_CHAPTERS_PER_
 TS_LIMIT_REQUESTS_PER_MINUTE = int(os.environ.get("INSPECTOR_TS_LIMIT_REQUESTS_PER_MINUTE", "150"))
 # Access-token mints; a page mints one every ~5 minutes.
 TS_LIMIT_TOKENS_PER_HOUR = int(os.environ.get("INSPECTOR_TS_LIMIT_TOKENS_PER_HOUR", "30"))
+# One optional external study site, hostname only. No wildcard or subdomains.
+TS_STUDY_HOST = os.environ.get("INSPECTOR_TS_STUDY_HOST", "").strip().lower()
 # Cloudflare Turnstile for /api/ts/access-token. With the secret set, a token is
 # issued only for a passed challenge; the site key is handed to the page.
 TS_TURNSTILE_SITE_KEY = os.environ.get("INSPECTOR_TS_TURNSTILE_SITE_KEY", "").strip()

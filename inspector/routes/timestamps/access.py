@@ -76,7 +76,22 @@ def _refuse_banned(seconds: int):
     return resp, status
 
 
+def _study_origin() -> str | None:
+    """Allow a single HTTPS study site to mint a token and read a chapter."""
+    host = config.TS_STUDY_HOST
+    if not host or request.origin != f"https://{host}" or request.headers.get("Cookie"):
+        return None
+    if request.endpoint not in {"ts.ts_access_token", "ts.ts_shard"}:
+        return None
+    method = "POST" if request.endpoint == "ts.ts_access_token" else "GET"
+    if request.method not in {method, "OPTIONS"}:
+        return None
+    return request.origin
+
+
 def _browser_check():
+    if _study_origin():
+        return None
     ok = ts_access.is_browser_request(
         sec_fetch_site=request.headers.get("Sec-Fetch-Site"),
         origin=request.headers.get("Origin"),
@@ -141,6 +156,13 @@ def _counted() -> bool:
 
 
 def _notice_headers(resp):
+    if origin := _study_origin():
+        resp.vary.add("Origin")
+        resp.headers["Access-Control-Allow-Origin"] = origin
+        if request.method == "OPTIONS":
+            token = request.endpoint == "ts.ts_access_token"
+            resp.headers["Access-Control-Allow-Methods"] = "POST" if token else "GET"
+            resp.headers["Access-Control-Allow-Headers"] = "Content-Type" if token else TOKEN_HEADER
     for key, value in _NOTICE_HEADERS.items():
         resp.headers.setdefault(key, value)
     return resp
@@ -199,12 +221,15 @@ def _challenge_refusal():
         payload = ts_access.notice_payload("challenge_required")
         payload["turnstile_site_key"] = config.TS_TURNSTILE_SITE_KEY
         return jsonify(payload), 403
+    study = _study_origin()
     passed = turnstile.verify(
         response,
         secret=secret,
         verify_url=config.TS_TURNSTILE_VERIFY_URL,
         remote_ip=request.remote_addr,
-        host_allowed=lambda host: ts_access.trusted_host(host, request.host),
+        host_allowed=lambda host: (
+            host == config.TS_STUDY_HOST if study else ts_access.trusted_host(host, request.host)
+        ),
     )
     return None if passed else _refuse("challenge_failed")
 
