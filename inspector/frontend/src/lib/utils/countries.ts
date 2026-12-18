@@ -10,6 +10,8 @@
  * narrows the dropdown.
  */
 
+import { normalizeArabic } from './fuzzy-match';
+
 export interface Country {
     code: string;   // ISO-3166-1 alpha-2 (uppercase)
     name: string;
@@ -360,18 +362,19 @@ export interface CountryOption {
 
 /**
  * Filtered, localized country options for a combobox. Matches the query against
- * the ISO-2 code, the English short-name, and the localized name; each option's
+ * the ISO-2 code, the English short-name, and the localized name (accent- and
+ * Arabic-normalized via `normalizeArabic`, so "turkiye" finds "Türkiye"); each option's
  * `label` is the name in `locale`. An empty query returns the full list.
  */
 export function filterCountries(query: string | null | undefined, locale = 'en'): CountryOption[] {
-    const q = (query ?? '').trim().toLowerCase();
+    const q = normalizeArabic((query ?? '').trim());
     return COUNTRIES.filter((c) => {
         if (!q) return true;
-        const ar = locale !== 'en' ? countryName(c.code, locale).toLowerCase() : '';
+        const loc = locale !== 'en' ? normalizeArabic(countryName(c.code, locale)) : '';
         return (
             c.code.toLowerCase().includes(q) ||
-            c.name.toLowerCase().includes(q) ||
-            (!!ar && ar.includes(q))
+            normalizeArabic(c.name).includes(q) ||
+            (!!loc && loc.includes(q))
         );
     }).map((c) => ({ code: c.code, label: countryName(c.code, locale) || c.name }));
 }

@@ -173,9 +173,7 @@
                 <label class="country-field">
                     <span>
                         {m.dashboard_catalog_edit_country()}
-                        {#if countryCode && !invalidCountry}
-                            <span class="label-meta">({countryCode})</span>
-                        {:else if countryInput}
+                        {#if invalidCountry}
                             <span class="label-meta warn">{m.dashboard_request_country_unknown()}</span>
                         {/if}
                     </span>

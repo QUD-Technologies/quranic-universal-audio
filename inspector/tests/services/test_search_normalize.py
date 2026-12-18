@@ -59,3 +59,21 @@ def test_matches_latin_substring():
     from services.search_normalize import matches
 
     assert matches("Mishary Rashid Al-Afasy", "rashid") is True
+
+
+def test_normalize_folds_latin_accents():
+    from services.search_normalize import matches, normalize_arabic
+
+    assert normalize_arabic("Türkiye") == "turkiye"
+    assert normalize_arabic("Curaçao") == "curacao"
+    assert normalize_arabic("Diyarbakır") == "diyarbakir"
+    assert matches("Côte d’Ivoire", "cote") is True
+    assert matches("Turkiye", "Türkiye") is True
+
+
+def test_normalize_keeps_arabic_hamza_seats():
+    from services.search_normalize import normalize_arabic
+
+    assert normalize_arabic("آدم") == normalize_arabic("ادم")
+    assert normalize_arabic("مؤمن") == "مؤمن"
+    assert normalize_arabic("قارئ") == "قارئ"
