@@ -359,6 +359,7 @@ export interface AdminRequestRow {
   resolution_reason?: string | null;
   auto_claim?: boolean;
   comments?: string | null;
+  align_flagged?: boolean;
   reciter_id?: string | null;
   name_en?: string | null;
   name_ar?: string | null;
@@ -738,6 +739,39 @@ export interface AlignBatchRequest {
 export interface AlignBatchResponse {
   queued?: AlignRunStatus[];
   refused?: AlignBatchRefusal[];
+}
+/**
+ * ``GET /api/admin/reciter/<slug>/align/status`` when the slug has no run.
+ */
+export interface AlignNoRunStatus {
+  run?: null;
+  align_flagged?: boolean;
+}
+/**
+ * ``GET /api/admin/reciter/<slug>/align/status`` when the slug has a run.
+ */
+export interface AlignSlugStatus {
+  run_id: string;
+  slug: string;
+  stage: "acquire" | "align" | "sidecars" | "assemble" | "done";
+  status: "queued" | "pending" | "running" | "failed" | "succeeded" | "canceled";
+  attempt?: number;
+  requested_by?: string | null;
+  model_name?: string | null;
+  device?: string | null;
+  chapters_total?: number;
+  chapters_done?: number;
+  chapter_failures?: string[];
+  detail?: {
+    [k: string]: unknown;
+  };
+  acquire_job_id?: string | null;
+  acquire_job_url?: string | null;
+  last_error?: string | null;
+  started_at: string;
+  updated_at: string;
+  ended_at?: string | null;
+  align_flagged?: boolean;
 }
 /**
  * Body of ``POST /api/admin/reciter/<slug>/align``.

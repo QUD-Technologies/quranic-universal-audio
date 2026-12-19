@@ -315,6 +315,17 @@ CAPABILITIES: tuple[Capability, ...] = (
         maintainer=True,
     ),
     _c(
+        "intake.align_flagged",
+        G_REQUESTS,
+        "Align flagged requests",
+        "Align requests that carry a submitter comment, or are new "
+        "combinations / custom links (intake submissions). Holders of "
+        "'Run the align pipeline' without this see the Align button greyed "
+        "out on those requests. Owner only by default.",
+        contributor=False,
+        maintainer=False,
+    ),
+    _c(
         "intake.align_unlimited",
         G_REQUESTS,
         "Bypass align limits",

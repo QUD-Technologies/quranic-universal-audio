@@ -6,7 +6,8 @@
 - ``POST /api/admin/intake/<id>/align``  mint the delivery and start its align run
 
 Gated by ``intake.ingest`` (owner by default); ``/align`` also needs
-``intake.align``. Same credentials as the align routes: the session cookie
+``intake.align`` + ``intake.align_flagged`` (every intake is a flagged request).
+Same credentials as the align routes: the session cookie
 (POST/PUT same-origin) or an owner's bearer token.
 """
 
@@ -17,6 +18,7 @@ from pydantic import ValidationError
 
 from qua_shared.schemas import IntakeAlignRequest, IntakePlanBuild, IntakePlanUpdate
 from routes.admin.align import authorize_with_exemption
+from services.admin import align_gate
 from services.admin import intake as intake_service
 from services.admin.intake_plan import mint as intake_mint
 from services.admin.intake_plan import plan as intake_plan
@@ -80,7 +82,9 @@ def update_plan(rid: str):
 @admin_intake_plan_bp.route("/intake/<rid>/align", methods=["POST"])
 def mint_and_align(rid: str):
     actor, exempt, err = authorize_with_exemption(
-        mutating=True, capabilities=(CAPABILITY, "intake.align")
+        # Every intake submission is a flagged request (align_gate).
+        mutating=True,
+        capabilities=(CAPABILITY, "intake.align", align_gate.CAPABILITY),
     )
     if err is not None:
         return err

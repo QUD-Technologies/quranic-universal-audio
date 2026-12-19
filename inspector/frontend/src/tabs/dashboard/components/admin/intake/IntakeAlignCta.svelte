@@ -12,9 +12,11 @@
         busy: boolean;
         /** Why Align is unavailable (unsaved edits, blocking errors, …); null = ready. */
         blockedReason: string | null;
+        /** Greyed out, not clickable — the caller may not align this request. */
+        locked?: boolean;
         onAlign: (_device: AlignDevice) => void;
     }
-    let { quota, busy, blockedReason, onAlign }: Props = $props();
+    let { quota, busy, blockedReason, locked = false, onAlign }: Props = $props();
 
     const ALIGN_DEVICES: AlignDevice[] = ['GPU', 'CPU'];
     const MS_PER_MINUTE = 60_000;
@@ -42,7 +44,7 @@
             : 'The aligner Space CPU worker pool — slower, no GPU quota';
     }
 
-    const disabled = $derived(busy || !!blockedReason || laneBlocked[device]);
+    const disabled = $derived(busy || locked || !!blockedReason || laneBlocked[device]);
 </script>
 
 <div class="align-block">
