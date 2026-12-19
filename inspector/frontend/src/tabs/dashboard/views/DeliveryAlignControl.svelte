@@ -11,6 +11,7 @@
         retryAlign,
         startAlign,
         type AlignDevice,
+        type AlignSlugState,
     } from '../../../lib/api/admin-requests';
     import * as m from '../../../lib/paraglide/messages';
     import { can } from '../../../lib/stores/capabilities';
@@ -32,7 +33,10 @@
     };
 
     const canAlign = can('intake.align');
+    //: A flagged request (comment / intake) is aligned only by holders of this.
+    const canAlignFlagged = can('intake.align_flagged');
     let run = $state<AlignRunStatus | null>(null);
+    let flagged = $state(false);
     let loaded = $state(false);
     let busy = $state(false);
     let error = $state<string | null>(null);
@@ -40,15 +44,17 @@
 
     const active = $derived(!!run && ACTIVE.has(run.status));
     const failed = $derived(run?.status === 'failed');
+    const startLocked = $derived(flagged && !$canAlignFlagged);
 
     /** Poll the run's status; stops by itself once the run is no longer live. */
     function poll(): void {
         stopPoll?.();
-        stopPoll = visiblePoll<AlignRunStatus | null>({
+        stopPoll = visiblePoll<AlignSlugState>({
             intervalMs: POLL_MS,
             fetcher: (signal) => fetchAlignStatus(slug, signal),
-            onResult: (r) => {
+            onResult: ({ run: r, alignFlagged }) => {
                 run = r;
+                flagged = alignFlagged;
                 loaded = true;
                 if (!r || !ACTIVE.has(r.status)) {
                     stopPoll?.();
@@ -110,7 +116,8 @@
                 <button
                     type="button"
                     class="lane"
-                    disabled={busy}
+                    disabled={busy || startLocked}
+                    class:locked={startLocked}
                     title={dev === 'GPU' ? m.dashboard_align_gpu_title() : m.dashboard_align_cpu_title()}
                     onclick={(e) => act(e, () => startAlign(slug, 'Large', dev))}
                 >{dev === 'GPU' ? m.dashboard_align_gpu() : m.dashboard_align_cpu()}</button>
@@ -143,6 +150,9 @@
     .lane:disabled {
         opacity: 0.55;
         cursor: wait;
+    }
+    .lane.locked:disabled {
+        cursor: not-allowed;
     }
     .running {
         color: var(--text-muted);

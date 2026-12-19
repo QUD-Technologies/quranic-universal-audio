@@ -142,8 +142,8 @@ def test_batch_queues_up_to_ten_slugs(signed_in_client, monkeypatch):
 
     calls: list[tuple] = []
 
-    def _queue(slugs, actor, *, model_name, exempt):
-        calls.append((slugs, model_name, exempt))
+    def _queue(slugs, actor, *, model_name, exempt, allow_flagged):
+        calls.append((slugs, model_name, exempt, allow_flagged))
         return AlignBatchResponse(
             queued=[_status(slug=slugs[0], status="queued", device="CPU")],
             refused=[AlignBatchRefusal(slug=s, error="409") for s in slugs[1:]],
@@ -157,8 +157,73 @@ def test_batch_queues_up_to_ten_slugs(signed_in_client, monkeypatch):
     assert res.status_code == 202, res.get_json()
     body = res.get_json()
     assert body["queued"][0]["status"] == "queued" and body["refused"][0]["slug"] == "b"
-    assert calls == [(["a", "b"], "Large", False)]
+    assert calls == [(["a", "b"], "Large", False, False)]
 
     too_many = json.dumps({"slugs": [f"s{i}" for i in range(11)]})
     assert client.post("/api/admin/align/batch", headers=_HEADERS, data=too_many).status_code == 400
     assert client.post("/api/admin/align/batch", headers=_HEADERS, data="{}").status_code == 400
+
+
+def _pending(slug, *, comments=None, kind="existing_combo_edit"):
+    from qua_shared.schemas import Actor, Role
+    from services.db import connection, repo_requests
+
+    from ..db._helpers import seed_delivery
+
+    seed_delivery(slug)
+    with connection.transaction():
+        repo_requests.submit(
+            slug=slug,
+            requester=Actor(hf_user_id="u-req", login_at_time="req", role=Role.CONTRIBUTOR),
+            comments=comments,
+            kind=kind,
+        )
+
+
+def test_flagged_request_needs_align_flagged(signed_in_client, stub_runs, monkeypatch):
+    """A comment (or an intake submission) makes a request owner-only to align;
+    a blank comment does not."""
+    from services.admin.align_pipeline import runs
+    from services.admin.intake_plan import mint as intake_mint
+    from services.db import connection, repo_access, repo_permissions
+
+    _pending("rec_flag", comments="please use the 2nd channel")
+    _pending("rec_plain", comments="   ")
+    client, _ = signed_in_client(role="maintainer")
+
+    res = client.post("/api/admin/reciter/rec_flag/align", headers=_HEADERS, data="{}")
+    assert res.status_code == 403 and "error" in res.get_json()
+    flags = client.get("/api/admin/reciter/rec_flag/align/status").get_json()
+    assert flags["align_flagged"] is True
+    res = client.post("/api/admin/reciter/rec_plain/align", headers=_HEADERS, data="{}")
+    assert res.status_code == 202
+    assert [c[1] for c in stub_runs] == ["rec_plain"]
+
+    # Batch: the flagged slug is refused, the rest still queue.
+    seen: list[str] = []
+    monkeypatch.setattr(runs, "_prepare", lambda slug, **_kw: seen.append(slug) or (1, "hafs", []))
+    monkeypatch.setattr(runs, "_status_required", lambda slug: _status(slug=slug, status="queued"))
+    monkeypatch.setattr("services.admin.align_pipeline.queue.promote_next", lambda: None)
+    res = client.post(
+        "/api/admin/align/batch",
+        headers=_HEADERS,
+        data=json.dumps({"slugs": ["rec_flag", "rec_plain"]}),
+    )
+    body = res.get_json()
+    assert res.status_code == 202, body
+    assert [r["slug"] for r in body["refused"]] == ["rec_flag"] and seen == ["rec_plain"]
+
+    # Intake align: even with intake.ingest granted, a maintainer is refused.
+    with connection.transaction():
+        repo_access.ensure_user("dev-owner", login="dev-owner")
+        repo_permissions.set_override(
+            capability_id="intake.ingest", tier="maintainer", allowed=True, set_by="dev-owner"
+        )
+    monkeypatch.setattr(intake_mint, "mint_and_align", lambda *_a, **_kw: pytest.fail("minted"))
+    res = client.post("/api/admin/intake/rq_1/align", headers=_HEADERS, data="{}")
+    assert res.status_code == 403
+
+    # The owner aligns the flagged slug.
+    owner, _ = signed_in_client(role="owner", hf_user_id="u-own", login="own")
+    res = owner.post("/api/admin/reciter/rec_flag/align", headers=_HEADERS, data="{}")
+    assert res.status_code == 202

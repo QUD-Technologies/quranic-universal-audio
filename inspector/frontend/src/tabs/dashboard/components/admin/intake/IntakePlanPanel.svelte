@@ -33,11 +33,13 @@
         requestId: string;
         kind: string;
         canAlign: boolean;
+        /** Flagged request and no ``intake.align_flagged``: Align renders greyed out. */
+        alignLocked?: boolean;
         quota: AlignQuota | null;
         /** The intake was minted into a slug — refetch the request list. */
         onMinted: () => void;
     }
-    let { requestId, kind, canAlign, quota, onMinted }: Props = $props();
+    let { requestId, kind, canAlign, alignLocked = false, quota, onMinted }: Props = $props();
 
     const POLL_MS = 3_000;
     const MINTED_NOTICE_MS = 1_500;
@@ -155,7 +157,7 @@
     }
 
     async function align(device: AlignDevice): Promise<void> {
-        if (busy || blockedReason) return;
+        if (busy || blockedReason || alignLocked) return;
         busy = 'align';
         error = null;
         notice = null;
@@ -242,7 +244,13 @@
         </div>
 
         {#if canAlign}
-            <IntakeAlignCta {quota} busy={busy === 'align'} {blockedReason} onAlign={align} />
+            <IntakeAlignCta
+                {quota}
+                busy={busy === 'align'}
+                {blockedReason}
+                locked={alignLocked}
+                onAlign={align}
+            />
         {:else}
             <p class="muted">Aligning needs the align permission.</p>
         {/if}

@@ -19,6 +19,7 @@ from qua_shared.schemas import (
     AlignRunStatus,
     ReciterState,
 )
+from services.admin import align_gate
 from services.audio import audio_meta
 from services.db import repo_align_runs, repo_catalog
 from services.db.sync import durable_transaction
@@ -94,14 +95,20 @@ def queue_batch(
     *,
     model_name: str = _params.MODEL_LARGE,
     exempt: bool = False,
+    allow_flagged: bool = True,
 ) -> AlignBatchResponse:
     """Queue ``slugs`` on the CPU lane; ``queue.promote_next`` runs them one at a
     time in order. A slug ``start`` would refuse is reported, not queued. The
     upstream-audio probe (one request per chapter) runs at promotion instead, so
-    ten slugs do not hold the request for minutes."""
+    ten slugs do not hold the request for minutes. ``allow_flagged=False`` (the
+    caller lacks ``intake.align_flagged``) refuses slugs whose pending request
+    is flagged — see ``align_gate``."""
     rows: list[tuple[str, str, int, AlignParams]] = []
     refused: list[AlignBatchRefusal] = []
     for slug in dict.fromkeys(slugs):  # de-dup, keep order
+        if not allow_flagged and align_gate.slug_has_flagged_pending(slug):
+            refused.append(AlignBatchRefusal(slug=slug, error=align_gate.REFUSAL))
+            continue
         try:
             units, riwayah, _ = _prepare(slug, check_upstream=False)
         except AlignRunError as exc:
@@ -127,7 +134,9 @@ def queue_batch(
                     status="queued",
                 )
     cache.invalidate_admin_requests_cache()
-    log.info("align: %s queued %d CPU run(s) (%d refused)", actor.hf_user_id, len(rows), len(refused))
+    log.info(
+        "align: %s queued %d CPU run(s) (%d refused)", actor.hf_user_id, len(rows), len(refused)
+    )
     from . import queue
 
     queue.promote_next()

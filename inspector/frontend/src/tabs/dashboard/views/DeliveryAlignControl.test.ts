@@ -86,6 +86,17 @@ describe('DeliveryAlignControl', () => {
         expect(container.querySelector('button')).toBeNull();
     });
 
+    it('greys out Align on a flagged request without intake.align_flagged', async () => {
+        currentUser.set(user(['intake.align']) as never);
+        fetchSpy.mockResolvedValue(json({ run: null, align_flagged: true }));
+        const { findByText } = render(DeliveryAlignControl, { props: { slug: SLUG } });
+        const gpu = (await findByText('Align GPU')) as HTMLButtonElement;
+        expect(gpu.disabled).toBe(true);
+
+        currentUser.set(user(['intake.align', 'intake.align_flagged']) as never);
+        await waitFor(() => expect(gpu.disabled).toBe(false));
+    });
+
     it('offers Retry for a failed run', async () => {
         currentUser.set(user(['intake.align']) as never);
         fetchSpy.mockResolvedValue(json(run('failed')));

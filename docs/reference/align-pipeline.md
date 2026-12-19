@@ -27,8 +27,8 @@ Where it lives:
 | HF jobs | `qua_jobs/acquire_audio.py` (kind `acquire_audio`) and `qua_jobs/split_audio.py` (kind `split_audio`), both shown in the Jobs tab; shared fetch/encode/cut/peaks helpers in `qua_jobs/audio_io.py`; grouping in `qua_shared/audio/sources.py` |
 | Build | `inspector/services/segments/promote_build.py` (shared with `scripts/bucket/promote_run.py`) |
 | Routes | `inspector/routes/admin/align.py` — `POST /api/admin/reciter/<slug>/align`, `GET …/align/status`, `POST …/align/retry`, `POST …/align/cancel`, `POST /api/admin/align/batch`; `inspector/routes/admin/intake_plan.py` — `GET`/`POST`/`PUT /api/admin/intake/<rid>/plan`, `POST /api/admin/intake/<rid>/align` |
-| Capability | `intake.align` (owner + maintainer by default); `intake.align_unlimited` bypasses the shared budget (owner only by default); `intake.ingest` plans + mints an intake (owner only by default; the intake `/align` also needs `intake.align`) |
-| Wire | `qua_shared/schemas/wire/align_runs.py` — `AlignRunStatus`, `AlignStartRequest`; `AdminRequestRow.align` overlay; `qua_shared/schemas/wire/intake_plan.py` — `IntakePlan` / `IntakePlanView` / `IntakePlanUpdate` / `IntakeAlignRequest` / `IntakeAlignResponse` |
+| Capability | `intake.align` (owner + maintainer by default); `intake.align_flagged` is also needed to START a run on a **flagged** request (owner only by default — see [Flagged requests](#flagged-requests-owner-only-align)); `intake.align_unlimited` bypasses the shared budget (owner only by default); `intake.ingest` plans + mints an intake (owner only by default; the intake `/align` also needs `intake.align` + `intake.align_flagged`) |
+| Wire | `qua_shared/schemas/wire/align_runs.py` — `AlignRunStatus`, `AlignStartRequest`, `AlignSlugStatus` / `AlignNoRunStatus` (the per-slug status, + `align_flagged`); `AdminRequestRow.align` overlay + `AdminRequestRow.align_flagged`; `qua_shared/schemas/wire/intake_plan.py` — `IntakePlan` / `IntakePlanView` / `IntakePlanUpdate` / `IntakeAlignRequest` / `IntakeAlignResponse` |
 | FE | `tabs/dashboard/components/admin/AlignProgress.svelte`, the Align block in `RequestsCompartment.svelte`, `tabs/dashboard/views/DeliveryAlignControl.svelte` (Align GPU / CPU + one-line live summary on a `requested` delivery row in the reciter modal — same run, full progress stays in Requests), `tabs/dashboard/components/admin/intake/` (`IntakePlanPanel` + `IntakePlanSummary` / `IntakePlanEntries` / `IntakeIdentityForm` / `IntakeAlignCta`), `lib/api/admin-requests.ts` |
 | Aligner side | `qua-aligner-app` — `/api/v1/batches` items by `audio_ref`, `/api/v1/extraction/sidecars`; both gated by `X-Extraction-Secret` |
 
@@ -144,12 +144,35 @@ to CPU still counts as GPU, not as the CPU slot. The Requests payload carries
 `exempt`) on the open facet for `intake.align` holders; the Align CTA shows the
 counters and disables a spent lane.
 
+## Flagged requests (owner-only align)
+
+A request is **flagged** when it is an intake submission (`kind` other than
+`existing_combo_edit` — a new combination / new reciter from a playlist or custom
+links) or carries a non-blank submitter comment. One helper decides it:
+`services/admin/align_gate.py` (`is_flagged`, `slug_has_flagged_pending`,
+`may_align_slug`). Starting an align of a flagged request needs
+`intake.align_flagged` on top of `intake.align`:
+
+- `POST …/intake/<rid>/align` always requires it (every intake is flagged);
+- `POST …/reciter/<slug>/align` is a 403 when the slug's **pending** request is
+  flagged; `POST …/align/batch` reports those slugs under `refused` and queues
+  the rest;
+- retry / cancel of a run already started are not re-gated, and a slug with no
+  pending request is not flagged.
+
+The FE never shows the 403: `AdminRequestRow.align_flagged` and the per-slug
+status's `align_flagged` let the Requests tab (slug-row Align, intake
+`IntakeAlignCta`) and the reciter modal (`DeliveryAlignControl`) render Align
+greyed out and not clickable, and keep a flagged row out of the batch selection,
+for callers without `can('intake.align_flagged')`.
+
 ## Batch CPU align (`queue.py`)
 
 The Requests tab ticks up to `ALIGN_BATCH_MAX = 10` slug rows with no active run
 and sends them to `POST /api/admin/align/batch` (`AlignBatchRequest` →
 `AlignBatchResponse`: the queued runs + per-slug refusals). `runs.queue_batch`
-runs every `start` precondition per slug (a refused slug is reported, not
+refuses flagged slugs for a caller without `intake.align_flagged`, runs every
+`start` precondition per slug (a refused slug is reported, not
 queued), then inserts the rest as `queued` CPU runs in one transaction. Queue
 order is insertion order.
 

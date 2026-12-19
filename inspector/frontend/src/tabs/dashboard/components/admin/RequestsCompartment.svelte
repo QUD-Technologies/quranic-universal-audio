@@ -70,6 +70,12 @@
 
     // Native align pipeline (slug rows): one in-flight call at a time.
     const canAlign = can('intake.align');
+    //: Flagged requests (a submitter comment, or an intake) align only with this.
+    const canAlignFlagged = can('intake.align_flagged');
+    /** Align is shown but greyed out on a flagged request for non-holders. */
+    function alignLocked(row: AdminRequestRow): boolean {
+        return row.align_flagged === true && !$canAlignFlagged;
+    }
     //: Slugless intake rows: build / review the plan, then mint + align.
     const canIngest = can('intake.ingest');
     let alignBusyId = $state<string | null>(null);
@@ -110,7 +116,7 @@
     let batchNotes = $state<string[]>([]);
     /** A slug row with no active run — what a batch can queue. */
     function batchable(row: AdminRequestRow): boolean {
-        return status === 'open' && !isIntake(row) && !!row.slug && !row.align;
+        return status === 'open' && !isIntake(row) && !!row.slug && !row.align && !alignLocked(row);
     }
     // Rows that started / left since they were ticked drop out of the selection.
     const selectedLive = $derived(
@@ -651,7 +657,7 @@
                                                         </div>
                                                         <button
                                                             class="btn primary"
-                                                            disabled={alignBusyId === row.id || laneBlocked[alignDevice]}
+                                                            disabled={alignBusyId === row.id || laneBlocked[alignDevice] || alignLocked(row)}
                                                             title={laneBlocked[alignDevice] ? laneTitle(alignDevice) : undefined}
                                                             onclick={() => align(row, 'start')}
                                                         >{alignBusyId === row.id ? 'Starting…' : 'Align'}</button>
@@ -741,6 +747,7 @@
                                     requestId={row.id}
                                     kind={row.kind}
                                     canAlign={$canAlign}
+                                    alignLocked={alignLocked(row)}
                                     {quota}
                                     onMinted={refresh}
                                 />
