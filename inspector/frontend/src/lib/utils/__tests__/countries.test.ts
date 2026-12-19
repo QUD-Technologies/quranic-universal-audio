@@ -28,3 +28,15 @@ describe('country aliases', () => {
         expect(normalizeCountry('Turkey')).toBe('TR');
     });
 });
+
+describe('filterCountries', () => {
+    it('matches accented names from unaccented queries', () => {
+        expect(filterCountries('turkiye').map((c) => c.code)).toContain('TR');
+        expect(filterCountries('curacao').map((c) => c.code)).toContain('CW');
+        expect(filterCountries('sao tome').map((c) => c.code)).toContain('ST');
+    });
+
+    it('still matches by ISO-2 code', () => {
+        expect(filterCountries('tr').map((c) => c.code)).toContain('TR');
+    });
+});

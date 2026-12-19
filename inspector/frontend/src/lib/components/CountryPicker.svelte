@@ -16,11 +16,13 @@
      * value stays the code, so the display language never changes what's persisted.
      *
      * The bound `value` is never mutated except by an explicit selection or the
-     * user's own typing — focusing just opens the list (full list until the user
+     * user's own typing. The resolved ISO-2 code renders as a badge inside the
+     * input ("Türkiye  TR") without entering `value`, so callers' name→code
+     * resolution is untouched. Focusing just opens the list (full list until the user
      * types, then filtered), so a committed country is never transiently blanked.
      */
     import { clickOutside } from '$lib/actions/click-outside';
-    import { filterCountries, type CountryOption } from '$lib/utils/countries';
+    import { countryByName, filterCountries, type CountryOption } from '$lib/utils/countries';
 
     interface Props {
         value?: string;
@@ -47,6 +49,8 @@
     const options = $derived<CountryOption[]>(
         open && !dirty ? filterCountries('', locale) : filterCountries(value, locale),
     );
+
+    const resolvedCode = $derived(countryByName(value, locale)?.code ?? '');
 
     function commit(opt: CountryOption): void {
         value = opt.label;
@@ -96,6 +100,7 @@
         {id}
         type="text"
         class="country-input"
+        class:has-code={!!resolvedCode}
         role="combobox"
         aria-controls={listboxId}
         aria-expanded={open}
@@ -109,6 +114,9 @@
         onblur={close}
         onkeydown={onKeydown}
     />
+    {#if resolvedCode}
+        <span class="country-input-code" aria-hidden="true">{resolvedCode}</span>
+    {/if}
     {#if open && options.length > 0}
         <ul id={listboxId} class="country-list" role="listbox">
             {#each options.slice(0, 60) as opt, i (opt.code)}
@@ -153,6 +161,19 @@
         transition:
             border-color var(--t-fast),
             background var(--t-fast);
+    }
+    .country-input.has-code {
+        padding-inline-end: calc(10px + 3ch);
+    }
+    .country-input-code {
+        position: absolute;
+        inset-inline-end: 10px;
+        top: 50%;
+        transform: translateY(-50%);
+        pointer-events: none;
+        font-family: var(--font-mono);
+        font-size: var(--fs-meta);
+        color: var(--text-faint);
     }
     .country-input::placeholder {
         color: var(--text-faint);

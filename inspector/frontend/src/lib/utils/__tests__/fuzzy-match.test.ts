@@ -97,3 +97,24 @@ describe('filterByFields', () => {
         expect(filterByFields(reciters, 'zzzznope', fields)).toEqual([]);
     });
 });
+
+describe('Latin accent folding', () => {
+    it('folds accents so unaccented queries match', () => {
+        expect(match('Türkiye', 'turkiye')).toBe(true);
+        expect(match('Côte d’Ivoire', 'cote')).toBe(true);
+        expect(match('Curaçao', 'curacao')).toBe(true);
+        expect(match('Åland Islands', 'aland')).toBe(true);
+        expect(match('Diyarbakır', 'diyarbakir')).toBe(true);
+    });
+
+    it('matches accented queries against accented or plain text', () => {
+        expect(match('Turkiye', 'Türkiye')).toBe(true);
+        expect(match('Réunion', 'RÉUN')).toBe(true);
+    });
+
+    it('leaves Arabic hamza seats and alif collapsing unchanged', () => {
+        expect(normalizeArabic('آدم')).toBe(normalizeArabic('ادم'));
+        expect(normalizeArabic('مؤمن')).toBe('مؤمن');
+        expect(normalizeArabic('قارئ')).toBe('قارئ');
+    });
+});
