@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { countryName, filterCountries } from '../countries';
+import { countryName, filterCountries, normalizeCountry } from '../countries';
 
 describe('countryName', () => {
     it('renders ISO-2 codes in the requested locale', () => {
@@ -18,6 +18,14 @@ describe('countryName', () => {
         expect(countryName('  Atlantis ')).toBe('Atlantis');
         expect(countryName(null)).toBe('');
         expect(countryName('')).toBe('');
+    });
+});
+
+describe('country aliases', () => {
+    it('finds Türkiye by "Turkey" / "Turkiye"', () => {
+        expect(filterCountries('turkey').map((c) => c.code)).toEqual(['TR']);
+        expect(filterCountries('Turkiye').map((c) => c.code)).toEqual(['TR']);
+        expect(normalizeCountry('Turkey')).toBe('TR');
     });
 });
 

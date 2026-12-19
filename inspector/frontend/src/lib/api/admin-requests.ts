@@ -10,7 +10,9 @@
 import type {
     AdminRequestsResponse,
     AlignBatchResponse,
+    AlignNoRunStatus,
     AlignRunStatus,
+    AlignSlugStatus,
     IntakeAlignResponse,
     IntakePlanUpdate,
     IntakePlanView,
@@ -104,17 +106,27 @@ export async function batchAlign(slugs: string[]): Promise<AlignBatchResponse> {
     return json as unknown as AlignBatchResponse;
 }
 
-/** Latest align run for a slug (active first), or ``null`` when it never ran. */
+/** A slug's latest align run (active first; ``null`` when it never ran) and
+ *  whether its pending request is flagged — starting a run then needs
+ *  ``intake.align_flagged``. */
+export interface AlignSlugState {
+    run: AlignRunStatus | null;
+    alignFlagged: boolean;
+}
+
 export async function fetchAlignStatus(
     slug: string,
     signal?: AbortSignal,
-): Promise<AlignRunStatus | null> {
+): Promise<AlignSlugState> {
     const res = await fetch(`/api/admin/reciter/${encodeURIComponent(slug)}/align/status`, {
         signal,
     });
     if (!res.ok) throw new Error(`fetchAlignStatus: HTTP ${res.status}`);
-    const json = (await res.json()) as AlignRunStatus | { run: null };
-    return 'run_id' in json ? json : null;
+    const json = (await res.json()) as AlignSlugStatus | AlignNoRunStatus;
+    const alignFlagged = !!json.align_flagged;
+    if (!('run_id' in json)) return { run: null, alignFlagged };
+    const { align_flagged: _flag, ...run } = json;
+    return { run, alignFlagged };
 }
 
 /** Resume a failed run from the stage it failed at. */

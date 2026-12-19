@@ -86,6 +86,24 @@ class AlignRunStatus(BaseModel):
     ended_at: str | None = None
 
 
+class AlignSlugStatus(AlignRunStatus):
+    """``GET /api/admin/reciter/<slug>/align/status`` when the slug has a run."""
+
+    #: The slug's pending request is flagged (a submitter comment, or an intake
+    #: submission): starting a run needs ``intake.align_flagged``.
+    align_flagged: bool = False
+
+
+class AlignNoRunStatus(BaseModel):
+    """``GET /api/admin/reciter/<slug>/align/status`` when the slug has no run."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    run: None = None
+    #: Same meaning as ``AlignSlugStatus.align_flagged``.
+    align_flagged: bool = False
+
+
 class AlignBatchResponse(BaseModel):
     """Result of a batch queue: the runs now queued (or already promoted) + refusals."""
 

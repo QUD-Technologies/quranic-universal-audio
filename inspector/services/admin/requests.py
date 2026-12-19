@@ -17,6 +17,7 @@ import logging
 from typing import cast
 
 from qua_shared.catalog_visibility import is_everyayah_channel
+from services.admin import align_gate
 from services.admin.request_context import Context
 from services.db import _serde, repo_requests
 from services.db.connection import current_db_seq
@@ -165,6 +166,7 @@ def _build_base_rows(db_status: str) -> list[dict]:
                 "resolution_reason": row["resolution_reason"],
                 "auto_claim": bool(row["auto_claim"]),
                 "comments": row["comments"],
+                "align_flagged": align_gate.is_flagged(kind, row["comments"]),
                 "reciter_id": reciter_id,
                 "name_en": name_en,
                 "name_ar": name_ar,

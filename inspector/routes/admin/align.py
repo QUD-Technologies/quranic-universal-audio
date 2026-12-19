@@ -7,7 +7,10 @@
 - ``POST /api/admin/align/batch``                   queue up to 10 slugs on the CPU lane
 
 Gated by the ``intake.align`` capability (owner + maintainer by default) through
-the resolver. Two credentials are accepted (the intake-plan routes share them): the ``inspector_session`` cookie (dashboard; POSTs must be same-origin)
+the resolver. Starting a run of a slug whose pending request is **flagged** (it
+carries a submitter comment, or is an intake submission — ``align_gate``) also
+needs ``intake.align_flagged`` (owner only by default): a single start is a 403,
+a batch reports those slugs under ``refused``. Retry / cancel are not re-gated. Two credentials are accepted (the intake-plan routes share them): the ``inspector_session`` cookie (dashboard; POSTs must be same-origin)
 or an ``Authorization: Bearer <HF token>`` of an owner (server-to-server — an
 operator script driving a run; a bearer cannot be CSRF'd so no origin check).
 Refusals come back as ``{"error": …}`` with the service's status (404 unknown
@@ -23,9 +26,17 @@ from urllib.parse import urlparse
 from flask import Blueprint, jsonify, request
 from pydantic import ValidationError
 
-from qua_shared.schemas import Actor, AlignBatchRequest, AlignStartRequest
+from qua_shared.schemas import (
+    Actor,
+    AlignBatchRequest,
+    AlignNoRunStatus,
+    AlignSlugStatus,
+    AlignStartRequest,
+    ErrorEnvelope,
+)
 from routes._admin_helpers import actor_for
 from services import auth as auth_service
+from services.admin import align_gate
 from services.admin.align_pipeline import limits as align_limits
 from services.admin.align_pipeline import runs as align_runs
 from services.auth import capabilities as cap_service
@@ -82,6 +93,8 @@ def start_align(slug: str):
     if err is not None:
         return err
     assert actor is not None
+    if not align_gate.may_align_slug(actor, slug):
+        return jsonify(ErrorEnvelope(error=align_gate.REFUSAL).model_dump(exclude_none=True)), 403
     try:
         body = AlignStartRequest.model_validate(request.get_json(silent=True) or {})
     except ValidationError as exc:
@@ -107,7 +120,11 @@ def batch_align():
     except ValidationError as exc:
         return jsonify({"error": "invalid body", "detail": exc.errors()}), 400
     result = align_runs.queue_batch(
-        body.slugs, actor, model_name=body.model_name, exempt=exempt
+        body.slugs,
+        actor,
+        model_name=body.model_name,
+        exempt=exempt,
+        allow_flagged=cap_service.can(actor, align_gate.CAPABILITY),
     )
     return jsonify(result.model_dump(mode="json")), 202
 
@@ -117,7 +134,14 @@ def align_status(slug: str):
     _actor, err = _authorize(mutating=False)
     if err is not None:
         return err
-    resp = _status_payload(align_runs.status_for_slug(slug))
+    status = align_runs.status_for_slug(slug)
+    flagged = align_gate.slug_has_flagged_pending(slug)
+    payload = (
+        AlignNoRunStatus(align_flagged=flagged)
+        if status is None
+        else AlignSlugStatus(**status.model_dump(), align_flagged=flagged)
+    )
+    resp = jsonify(payload.model_dump(mode="json"))
     resp.headers["Cache-Control"] = "no-store"
     return resp
 

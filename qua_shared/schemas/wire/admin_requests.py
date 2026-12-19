@@ -48,6 +48,9 @@ class AdminRequestRow(BaseModel):
     resolution_reason: str | None = None
     auto_claim: bool = False
     comments: str | None = None
+    #: An intake submission or a request with a non-blank comment: aligning it
+    #: needs ``intake.align_flagged`` (``services/admin/align_gate.py``).
+    align_flagged: bool = False
 
     # catalog-joined display fields. For slugless intake rows these come from
     # the payload (new_reciter identity) or a reciter_id join (new_combo).
