@@ -13,6 +13,8 @@
 export interface Country {
     code: string;   // ISO-3166-1 alpha-2 (uppercase)
     name: string;
+    /** Other English names people type (e.g. a former name, no diacritics). */
+    aliases?: readonly string[];
 }
 
 export const COUNTRIES: readonly Country[] = [
@@ -239,7 +241,7 @@ export const COUNTRIES: readonly Country[] = [
     { code: 'TM', name: 'Turkmenistan' },
     { code: 'TN', name: 'Tunisia' },
     { code: 'TO', name: 'Tonga' },
-    { code: 'TR', name: 'Türkiye' },
+    { code: 'TR', name: 'Türkiye', aliases: ['Turkey', 'Turkiye'] },
     { code: 'TT', name: 'Trinidad and Tobago' },
     { code: 'TV', name: 'Tuvalu' },
     { code: 'TW', name: 'Taiwan' },
@@ -341,7 +343,10 @@ export function countryByName(name: string | null | undefined, locale?: string):
     const trimmed = name.trim();
     const lower = trimmed.toLowerCase();
     if (!lower) return null;
-    const byEn = COUNTRIES.find((c) => c.name.toLowerCase() === lower);
+    const byEn = COUNTRIES.find(
+        (c) =>
+            c.name.toLowerCase() === lower || !!c.aliases?.some((a) => a.toLowerCase() === lower),
+    );
     if (byEn) return byEn;
     const byCode = countryByCode(trimmed);
     if (byCode) return byCode;
@@ -371,6 +376,7 @@ export function filterCountries(query: string | null | undefined, locale = 'en')
         return (
             c.code.toLowerCase().includes(q) ||
             c.name.toLowerCase().includes(q) ||
+            !!c.aliases?.some((a) => a.toLowerCase().includes(q)) ||
             (!!ar && ar.includes(q))
         );
     }).map((c) => ({ code: c.code, label: countryName(c.code, locale) || c.name }));
