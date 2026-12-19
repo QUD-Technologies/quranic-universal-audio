@@ -344,9 +344,7 @@
             <label class="country-field">
                 <span>
                     {fieldCountry}
-                    {#if countryCode}
-                        <span class="label-meta">({countryCode})</span>
-                    {:else if countryInput}
+                    {#if !countryCode && countryInput}
                         <span class="label-meta warn">{countryUnknown}</span>
                     {/if}
                 </span>

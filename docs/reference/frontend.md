@@ -178,7 +178,7 @@ Stop-sign detection is one shared util — `lib/utils/waqf.ts` (`splitWaqf`/`has
 | `waveform-draw.ts` | Peaks → canvas draw (`drawWaveformPeaks`) |
 | `arabic-text.ts` | `stripTashkeel`, combining-mark helpers |
 | `waqf.ts` | Quranic waqf (stop) marks — `splitWaqf`/`hasWaqf` (U+06D6–U+06DB, excludes لا U+06D9 + saktah U+06DC). Shared by the analysis pause bridge + teleprompter stop-sign handling |
-| `fuzzy-match.ts` | Arabic-normalizing search: memoized `normalizeArabic`, `match`, and `filterByFields` (the shared multi-field filter behind every reciter/option search bar) |
+| `fuzzy-match.ts` | Arabic- and Latin-accent-normalizing search (NFD accent fold, so "turkiye" matches "Türkiye"): memoized `normalizeArabic`, `match`, and `filterByFields` (the shared multi-field filter behind every reciter/option search bar) |
 | `list-virtualization.ts` | Pure prefix-sum windowing helpers for variable-height virtual lists (CatalogTable + SegmentsList) |
 | `surah-info.ts` | `surahInfo` data + ready promise + `surahOptionText` |
 | `grouped-reciters.ts` | Grouped reciter dropdown options |

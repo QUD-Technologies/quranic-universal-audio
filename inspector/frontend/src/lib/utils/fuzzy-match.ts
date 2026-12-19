@@ -11,6 +11,10 @@
  * client-side preview and server-side search agree.
  *
  * Normalizations applied (in order):
+ *   0. Fold Latin accents: NFD, drop combining marks (U+0300-036F,
+ *      U+1AB0-1AFF, U+1DC0-1DFF), NFC; dotless ı -> i. "Türkiye" matches
+ *      "turkiye". The Arabic hamza/madda marks sit outside those blocks, so
+ *      NFC recomposes آ/أ/إ/ؤ/ئ unchanged and steps 2-5 see them as before.
  *   1. Lowercase (Latin only — has no effect on Arabic).
  *   2. Strip Arabic diacritics (tashkeel, dagger alef, Quranic marks).
  *   3. Collapse alif variants (أ إ آ ٱ) -> ا.
@@ -22,6 +26,8 @@
  *   U+06D6-U+06DC, U+06DF-U+06E4, U+06E7-U+06E8, U+06EA-U+06ED.
  */
 
+const LATIN_COMBINING = /[\u0300-\u036F\u1AB0-\u1AFF\u1DC0-\u1DFF]/g;
+const DOTLESS_I = /ı/g;
 const ARABIC_DIACRITICS = /[ؐ-ًؚ-ٰٟۖ-ۜ۟-۪ۤۧۨ-ۭ]/g;
 const ALIF_VARIANTS = /[أإآٱ]/g;
 const TAA_MARBUTA = /ة/g;
@@ -45,7 +51,11 @@ export function normalizeArabic(str: string): string {
 
 function normalizeRaw(str: string): string {
     return str
+        .normalize('NFD')
+        .replace(LATIN_COMBINING, '')
+        .normalize('NFC')
         .toLowerCase()
+        .replace(DOTLESS_I, 'i')
         .replace(ARABIC_DIACRITICS, '')
         .replace(ALIF_VARIANTS, 'ا')
         .replace(TAA_MARBUTA, 'ه')
