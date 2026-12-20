@@ -207,12 +207,17 @@ Entry view: public catalog browse/search/filter/play + admin controls.
 |---|---|
 | `DashboardTab.svelte` | Root — `CatalogList` + `ReciterDetail` modal + `BottomPlayer` |
 | `views/CatalogList.svelte` | List view; filters on combinations, grouped back by reciter. The status facet carries a dashboard-only option, **Available for request (unique)** (`UNREQUESTED_RECITER_TAG` in `lib/catalog/schema-descriptor.ts`): open combinations of reciters that have nothing requested, in review or published yet |
-| `views/ReciterDetail.svelte` | Reciter detail modal (flat combination table, status-priority sort) |
+| `views/ReciterDetail.svelte` | Reciter detail modal (flat combination table, status-priority sort); on phones a full-screen page of `DeliveryCard`s |
 | `components/CatalogTable.svelte` | Virtualized reciter list (own scroll container; windowing via `lib/utils/list-virtualization.ts`) |
 | `components/DetailHeader.svelte`, `FactsList.svelte`, `StateTimeline.svelte` | Detail/table pieces |
 | `components/ActivityRail.svelte` | Public activity feed (owner-visible delete affordance on each card) |
 | `components/RequestForm.svelte`, `submit/{SubmitWizard,StepReciter,StepSource,StepDetails}.svelte` | Request/submit flow |
 | `stores/catalog-data.ts` | Full public reciter roster (paginated) + stats, cached in-memory; visibility-aware poll gates the multi-page refetch on the `/api/public/version` (`db_seq`) probe — an idle catalog costs one tiny request per tick, not a full roster page-through |
+| `components/mobile/{CatalogPhoneBar,CatalogSearchPage}.svelte` | Phone catalog chrome: count + five icons (search, notifications, about, submit, admin) and the full-screen search/filter page |
+| `components/detail/{DeliveryCard,DiscardedDeliveries}.svelte` | Phone reciter page: one card per combination (vertical `StateTimeline` on expand, 40px action row); discarded list shared with desktop |
+| `components/notifications/*` | `notification-cards.ts` builds the cards once; `NotificationCards` (desktop rail) and `NotificationsPhonePage` (Yours/Updates tabs) render them |
+| `stores/phone-panels.svelte.ts` | Which phone full-screen page is open (search, notifications) |
+| `components/admin/AdminPhoneFilters.svelte` | Phone search + filter page for the admin lists |
 | `stores/dashboard-state.ts` | Filter/sort/search + detail-modal flag (mounted at root, survives modal) |
 | `stores/submit-wizard.ts` | Submit-recitation wizard FE state (3-step) |
 

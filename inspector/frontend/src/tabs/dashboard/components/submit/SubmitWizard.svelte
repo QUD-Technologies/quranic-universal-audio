@@ -314,7 +314,7 @@
                     <!-- Phone: one line + a progress bar instead of four labelled dots. -->
                     <div class="phone-steps">
                         <p class="phone-step-line" aria-current="step">{tr(lang, localizeDigits(m.dashboard_phone_submit_step({ n: step, label: stepLabel(step) })))}</p>
-                        <div class="phone-progress" aria-hidden="true"><span style:width={`${(step / 4) * 100}%`}></span></div>
+                        <div class="phone-progress" aria-hidden="true"><span style:transform={`scaleX(${step / 4})`}></span></div>
                     </div>
                 {:else if !skipSourceAndDetails}
                     <ol class="stepper" aria-label={stepperAria}>
@@ -679,8 +679,10 @@
         display: block;
         height: 100%;
         background: var(--accent);
-        transition: width var(--t-slow) var(--ease-out-quart);
+        transform-origin: left center;
+        transition: transform var(--t-slow) var(--ease-out-quart);
     }
+    :global([dir='rtl']) .phone-progress span { transform-origin: right center; }
 
     /* ---------- Phone: a full-screen page ----------
        Back arrow closes; one column; footer is Back + Continue on one 40px row. */

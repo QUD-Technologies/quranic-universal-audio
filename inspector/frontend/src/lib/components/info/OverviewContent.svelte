@@ -12,6 +12,8 @@
     import { localeStore, tr } from '$lib/i18n/locale-store';
     import * as m from '$lib/paraglide/messages';
 
+    import { isPhone } from '../../stores/viewport';
+    import PhoneSelect from '../mobile/PhoneSelect.svelte';
     import StatePill from '../StatePill.svelte';
     import type { InlineToken } from './info-doc';
     import { getOverviewDoc } from './overview';
@@ -164,7 +166,18 @@
 
 {#snippet inline(tokens: InlineToken[])}{#each tokens as t, i (i)}{#if t.href}<a href={t.href} target="_blank" rel="noopener noreferrer">{#if t.bold}<strong>{t.text}</strong>{:else}{t.text}{/if}</a>{:else if t.bold}<strong>{t.text}</strong>{:else}{t.text}{/if}{/each}{/snippet}
 
-{#if sections.length > 1}
+{#if sections.length > 1 && $isPhone}
+    <!-- Phone: one sticky "current section" selector instead of a row of
+         links that would overflow the width. -->
+    <nav class="info-index phone" {dir} aria-label={indexAriaLabel} bind:this={navEl}>
+        <PhoneSelect
+            label={indexAriaLabel}
+            value={activeSlug}
+            options={sections.map((s) => ({ value: s.slug, label: s.title }))}
+            onChange={jumpTo}
+        />
+    </nav>
+{:else if sections.length > 1}
     <nav class="info-index" {dir} aria-label={indexAriaLabel} bind:this={navEl}>
         {#each sections as s, i (s.slug)}
             {#if i > 0}<span class="info-index-sep" aria-hidden="true">·</span>{/if}
@@ -239,6 +252,11 @@
         padding: var(--s-3) var(--s-6);
         background: var(--canvas);
         border-bottom: 1px solid var(--border-quiet);
+    }
+    /* Inset to the doc's text edge. */
+    .info-index.phone {
+        display: block;
+        padding: var(--s-2) var(--s-6);
     }
     .info-index-link {
         flex-shrink: 0;

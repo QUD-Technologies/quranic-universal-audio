@@ -14,6 +14,8 @@
      * (the current one checked). Picking an option closes the card. No native
      * picker, no keyboard.
      */
+    import { tick } from 'svelte';
+
     import Modal from '../Modal.svelte';
     import PhoneIcon from './PhoneIcon.svelte';
 
@@ -38,9 +40,14 @@
     let open = $state(false);
     const current = $derived(options.find((o) => o.value === value)?.label ?? '');
 
-    function pick(v: string): void {
+    // Report the pick only after the card has closed and handed focus back
+    // to the field: that focus move would cancel a smooth scroll the caller
+    // starts (e.g. a jump-to-section).
+    async function pick(v: string): Promise<void> {
         open = false;
-        if (v !== value) onChange(v);
+        if (v === value) return;
+        await tick();
+        onChange(v);
     }
 </script>
 

@@ -50,6 +50,10 @@ Touch sizing follows the **pointer**, not the width: `@media (pointer: coarse)` 
 | Category pill strip | `tabs/segments/components/validation/PhoneCategoryPills.svelte` | Sticky, horizontally scrolling tab-like pills. |
 | Diff separator | `tabs/segments/components/history/HistorySeparator.svelte` | "N → M" dashed rule instead of arrow geometry. |
 | Touch canvas gestures | `tabs/segments/utils/edit/canvas-gestures.ts`, `utils/waveform/touch-grip.ts` | Pointer capture, widened hit radius, pinch zoom, finger grips. |
+| Custom select | `lib/components/mobile/PhoneSelect.svelte` | Replaces a native `<select>` on phones: a field-shaped button opens a centred card of 44px options. Never put it inside a `<label>` (a tap on the card would re-open it); `onChange` fires after the card closes, so a caller's smooth scroll isn't cancelled by the focus hand-back. |
+| Filter page body | `lib/components/picker/PickerFacetStack.svelte`, `SortRadios.svelte` | Chips per facet + sort as radio rows, inside a full-screen filter page. |
+| Admin list filters | `tabs/dashboard/components/admin/AdminPhoneFilters.svelte` | Search field + filter icon (active-facet badge) → full-screen chip page; single- (`active`) or multi-select (`isActive`) facets, optional sort. |
+| Toasts | `lib/components/ToastHost.svelte` | On phones: full-width at the top, clear of the bottom player and the keyboard. |
 
 When a second tab needs a piece that lives under `tabs/segments/`, **promote it to `lib/components/mobile/`** in that PR (`lib/` is the cross-tab home) instead of importing across tabs.
 
@@ -62,6 +66,9 @@ When a second tab needs a piece that lives under `tabs/segments/`, **promote it 
 - **Pickers / search pages:** two chrome rows max — back-arrow title, then search + filter icon. Options with zero results are hidden, not dimmed.
 - **Categories / tabs inside a view:** a pill strip that sets the same store the desktop control sets; tapping the active pill returns to the base view.
 - **Short choices:** centred custom selectors (surah, ayah); a small enum cycles on tap (speed).
+- **Detail pages:** a desktop table becomes cards — one card per row, every field kept (wrapping, never truncated); tapping the card's text expands its history as a vertical timeline; its actions share one 40px row.
+- **Forms:** full-screen with a back arrow; custom selects (`PhoneSelect`) instead of native pickers; 44px fields at 16px text; long intros collapse into a `<details>`. Flows a phone can't do well say so in place (the submit wizard takes only an existing reciter + playlist).
+- **Admin (phone):** only Requests, Reviews and Releases; tabs sit in the body under the back-arrow title; each list is search + filter page + wrapping cards. Admin chrome stays English and its RTL mirroring is deferred (see `i18n.md`).
 - **Onboarding:** phone-only guides (`PHONE_GUIDE_KEYS` in `guides/registry.ts`) gate the first phone edit even when every desktop guide is read.
 
 ## Verifying a change
