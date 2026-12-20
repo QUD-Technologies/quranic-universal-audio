@@ -253,4 +253,34 @@
         font-size: var(--fs-meta);
         color: var(--text-muted);
     }
+
+    /* Phone: default / wide modals become full-screen sheets with a 44px
+     * close target; `narrow` stays a centered card (pickers, short forms). */
+    @media (max-width: 640px) {
+        .backdrop {
+            padding: 0;
+        }
+        .modal,
+        .modal.wide {
+            width: 100vw;
+            height: 100dvh;
+            border: none;
+            border-radius: 0;
+        }
+        .modal.narrow {
+            width: calc(100vw - 24px);
+            max-height: 92dvh;
+        }
+        .modal-header {
+            padding: var(--s-2) var(--s-2) var(--s-2) var(--s-4);
+        }
+        .modal-close {
+            width: 44px;
+            height: 44px;
+            font-size: 22px;
+        }
+        .modal-footer {
+            padding: var(--s-2) var(--s-3) calc(var(--s-2) + env(safe-area-inset-bottom, 0px));
+        }
+    }
 </style>

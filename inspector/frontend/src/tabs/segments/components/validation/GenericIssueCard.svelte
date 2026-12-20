@@ -53,6 +53,7 @@
     import SegmentRow from '../list/SegmentRow.svelte';
     import BoundaryEvidence from './BoundaryEvidence.svelte';
     import WaslBoundary from './WaslBoundary.svelte';
+    import CardActionLabel from '../mobile/CardActionLabel.svelte';
 
     const dispatch = createEventDispatcher<{ contextchange: boolean }>();
 
@@ -475,6 +476,7 @@
         : m.segments_validation_ignore_default_title());
     $: ignoreButtonLabel = tr($localeStore, isAlreadyIgnored ? m.segments_validation_ignored_label() : m.segments_validation_ignore_button());
     $: contextToggleLabel = tr($localeStore, showContext ? m.segments_validation_hide_context_button() : m.segments_validation_show_context_button());
+    $: contextShortLabel = tr($localeStore, m.segments_mobile_context_short());
 </script>
 
 <div style:opacity={isAlreadyIgnored || settled ? 0.5 : null}>
@@ -560,13 +562,16 @@
                 class="val-action-btn ignore-btn"
                 disabled={isAlreadyIgnored || isDirtySegment}
                 title={ignoreTitle}
+                aria-label={ignoreButtonLabel}
                 use:editGate
                 on:click={handleIgnore}
-            >{ignoreButtonLabel}</button>
+            ><CardActionLabel icon="ignore" short={ignoreButtonLabel} full={ignoreButtonLabel} /></button>
         {/if}
         <button
             class="val-action-btn val-action-btn-muted val-ctx-toggle-btn"
+            aria-label={contextToggleLabel}
+            aria-pressed={showContext}
             on:click={toggleContext}
-        >{contextToggleLabel}</button>
+        ><CardActionLabel icon="context" short={contextShortLabel} full={contextToggleLabel} /></button>
     </div>
 </div>

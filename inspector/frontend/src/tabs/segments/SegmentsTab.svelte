@@ -55,6 +55,7 @@
     import { dirtyTick, getDirtyMap, isDirtyStore } from './stores/dirty';
     import { requestDraftTiming } from './stores/draft-times';
     import { activeFilters } from './stores/filters';
+    import { isPhone } from '../../lib/stores/viewport';
     import { closeGuideModal, guideModal } from './stores/guides';
     import { historyVisible } from './stores/history';
     import { savedFilterView, targetSegmentIndex } from './stores/navigation';
@@ -86,6 +87,9 @@
     $: segAudioEl = $segAudioElement;
 
     $: guideEntryLabel = tr($localeStore, m.segments_guide_entry_label());
+    // The filter builder is a desktop tool; a phone has no way to see or clear
+    // a filter, so none may stay applied there (accordion filters are separate).
+    $: if ($isPhone && $activeFilters.length > 0) activeFilters.set([]);
     $: guideUnreadAriaLabel = tr($localeStore, m.segments_guide_unread_aria_label());
     $: subTabLabel = (id: SegmentsSubTab) => tr(
         $localeStore,
@@ -576,10 +580,11 @@
                 class="seg-guide-entry"
                 class:unread={$currentUser.hf_user_id != null
                     && !allGuidesRead($currentUser.guides_read)}
+                aria-label={guideEntryLabel}
                 on:click={() => openGuidesGate('browse')}
             >
                 <span class="seg-guide-entry-icon" aria-hidden="true">📖</span>
-                <span>{guideEntryLabel}</span>
+                <span class="seg-guide-entry-label">{guideEntryLabel}</span>
                 {#if $currentUser.hf_user_id != null && !allGuidesRead($currentUser.guides_read)}
                     <span class="seg-guide-entry-dot" aria-label={guideUnreadAriaLabel}></span>
                 {/if}
@@ -609,7 +614,9 @@
             {/if}
         </div>
 
-        <FiltersBar hidden={filterBarHidden} />
+        {#if !$isPhone}
+            <FiltersBar hidden={filterBarHidden} />
+        {/if}
 
         {#if !$accordionViewActive}
             {#if !$isSampleMode}
@@ -744,6 +751,19 @@
     .seg-guide-entry.unread {
         border-color: var(--accent);
         box-shadow: 0 0 0 1px var(--accent-tint);
+    }
+    /* Phone: the guide entry is an icon (+ unread dot); its label stays as
+       the accessible name. */
+    @media (max-width: 640px) {
+        .seg-guide-entry {
+            min-width: 44px;
+            min-height: 44px;
+            justify-content: center;
+            padding: 0 10px;
+        }
+        .seg-guide-entry-label {
+            display: none;
+        }
     }
     .seg-guide-entry-dot {
         width: 7px;

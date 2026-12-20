@@ -345,4 +345,24 @@
         color: var(--accent-fg);
         font-weight: 600;
     }
+
+    /* Phone: full-screen. */
+    @media (max-width: 640px) {
+        .guides-gate-backdrop {
+            padding: 0;
+        }
+        .guides-gate-modal {
+            width: 100vw;
+            height: 100dvh;
+            max-height: none;
+            border: none;
+            border-radius: 0;
+        }
+    }
+    @media (max-width: 640px) {
+        .guides-gate-close {
+            min-width: 44px;
+            min-height: 44px;
+        }
+    }
 </style>

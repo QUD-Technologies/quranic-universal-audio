@@ -21,6 +21,7 @@
     import { autoFixMissingWord } from '../../utils/edit/auto-fix';
     import { getSplitGroupMembers } from '../../utils/validation/split-group';
     import SegmentRow from '../list/SegmentRow.svelte';
+    import CardActionLabel from '../mobile/CardActionLabel.svelte';
 
     const dispatch = createEventDispatcher<{ contextchange: boolean }>();
 
@@ -211,6 +212,8 @@
     $: autofillDownTitle = tr($localeStore, m.segments_validation_autofill_down_title());
     $: autofillDownButtonLabel = tr($localeStore, m.segments_validation_autofill_down_button());
     $: contextToggleLabel = tr($localeStore, showContext ? m.segments_validation_hide_context_button() : m.segments_validation_show_context_button());
+    $: contextShortLabel = tr($localeStore, m.segments_mobile_context_short());
+    $: fillShortLabel = tr($localeStore, m.segments_mobile_fill_short());
 </script>
 
 <div>
@@ -252,26 +255,31 @@
             <button
                 class="val-action-btn"
                 title={autofillTitle}
+                aria-label={autofillButtonLabel}
                 use:editGate
                 on:click={() => handleAutoFix(item.auto_fix)}
-            >{autofillButtonLabel}</button>
+            ><CardActionLabel icon="fill" short={fillShortLabel} full={autofillButtonLabel} /></button>
         {:else if item.auto_fix_up && item.auto_fix_down}
             <button
                 class="val-action-btn"
                 title={autofillUpTitle}
+                aria-label={autofillUpButtonLabel}
                 use:editGate
                 on:click={() => handleAutoFix(item.auto_fix_up)}
-            >{autofillUpButtonLabel}</button>
+            ><CardActionLabel icon="fill-up" short={fillShortLabel} full={autofillUpButtonLabel} /></button>
             <button
                 class="val-action-btn"
                 title={autofillDownTitle}
+                aria-label={autofillDownButtonLabel}
                 use:editGate
                 on:click={() => handleAutoFix(item.auto_fix_down)}
-            >{autofillDownButtonLabel}</button>
+            ><CardActionLabel icon="fill-down" short={fillShortLabel} full={autofillDownButtonLabel} /></button>
         {/if}
         <button
             class="val-action-btn val-action-btn-muted val-ctx-toggle-btn"
+            aria-label={contextToggleLabel}
+            aria-pressed={showContext}
             on:click={toggleContext}
-        >{contextToggleLabel}</button>
+        ><CardActionLabel icon="context" short={contextShortLabel} full={contextToggleLabel} /></button>
     </div>
 </div>

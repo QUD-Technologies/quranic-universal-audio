@@ -175,4 +175,19 @@
         border-inline-start: 2px solid var(--border-default);
         padding: 4px 0 4px 10px;
     }
+
+    /* Phone: full-screen form. */
+    @media (max-width: 640px) {
+        .backdrop {
+            padding: 0;
+        }
+        .dialog {
+            width: 100vw;
+            height: 100dvh;
+            max-height: none;
+            border: none;
+            border-radius: 0;
+            padding: var(--s-4);
+        }
+    }
 </style>

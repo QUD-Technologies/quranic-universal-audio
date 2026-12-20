@@ -491,4 +491,24 @@
             padding-inline-end: 14px;
         }
     }
+
+    /* Phone: full-screen. */
+    @media (max-width: 640px) {
+        .accordion-guide-backdrop {
+            padding: 0;
+        }
+        .accordion-guide-modal {
+            width: 100vw;
+            height: 100dvh;
+            max-height: none;
+            border: none;
+            border-radius: 0;
+        }
+    }
+    @media (max-width: 640px) {
+        .accordion-guide-close {
+            min-width: 44px;
+            min-height: 44px;
+        }
+    }
 </style>

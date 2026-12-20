@@ -594,5 +594,15 @@
   "segments_mobile_ref_hint": "انقر على الكلمات لإضافتها أو إزالتها، واسحب طرف التحديد لتحريكه.",
   "segments_mobile_ref_mark_failed": "لا تطابق",
   "segments_mobile_ref_apply": "تطبيق",
-  "segments_mobile_ref_invalid": "تعذّر مطابقة هذا التحديد مع نص القرآن."
+  "segments_mobile_ref_invalid": "تعذّر مطابقة هذا التحديد مع نص القرآن.",
+  "segments_mobile_marked_ready": "معلّم كجاهز",
+  "segments_mobile_more_title": "المزيد",
+  "segments_mobile_more_reciter": "القارئ",
+  "segments_mobile_more_playback": "التشغيل",
+  "segments_mobile_more_autosave": "الحفظ التلقائي",
+  "segments_mobile_more_autoplay": "تشغيل متواصل عبر السورة",
+  "segments_mobile_more_autoscroll": "متابعة المقطع قيد التشغيل",
+  "segments_mobile_more_chime": "تنبيه صوتي بين المقاطع",
+  "segments_mobile_context_short": "السياق",
+  "segments_mobile_fill_short": "إكمال"
 }

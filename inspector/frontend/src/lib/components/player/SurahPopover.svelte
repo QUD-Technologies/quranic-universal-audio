@@ -21,11 +21,16 @@
     let query = '';
     let inputEl: HTMLInputElement | null = null;
 
+    let gridEl: HTMLDivElement | null = null;
+
     onMount(async () => {
         await surahInfoReady;
         ready = true;
         await tick();
-        inputEl?.focus();
+        // Touch-only devices: no auto-focus (it would raise the keyboard over
+        // the list); bring the current surah into the middle of the list instead.
+        if (window.matchMedia?.('(any-pointer: fine)').matches) inputEl?.focus();
+        gridEl?.querySelector('.cell.active')?.scrollIntoView({ block: 'center' });
     });
 
     interface Item {
@@ -77,7 +82,7 @@
         placeholder={filterPlaceholder}
         autocomplete="off"
     />
-    <div class="grid" role="listbox">
+    <div class="grid" role="listbox" bind:this={gridEl}>
         {#each filtered as it (it.n)}
             <button
                 type="button"
@@ -212,5 +217,35 @@
         color: var(--text-muted);
         font-size: var(--fs-meta);
         text-align: center;
+    }
+    /* Phone: one surah per row (number · English · Arabic in full) in a
+     * tall scroll list — no keyboard search, no truncated names. */
+    @media (max-width: 640px) {
+        .wrap { max-height: min(70dvh, 560px); }
+        .search { display: none; }
+        .grid {
+            grid-template-columns: 1fr;
+            gap: 4px;
+            scroll-snap-type: y proximity;
+        }
+        .cell {
+            gap: 12px;
+            min-height: 52px;
+            padding: 6px 12px;
+            scroll-snap-align: center;
+        }
+        .num { width: auto; min-width: 2.5ch; font-size: 0.95rem; }
+        .names {
+            flex-direction: row;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+        }
+        .name-en, .name-ar {
+            font-size: 1rem;
+            white-space: normal;
+            overflow: visible;
+        }
+        .name-ar { font-size: 1.1rem; }
     }
 </style>

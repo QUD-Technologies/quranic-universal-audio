@@ -411,3 +411,39 @@
    so it takes dark ink (--text-primary) rather than the base white. */
 .val-action-btn-muted { background: var(--btn-slate-bg); color: var(--text-primary); }
 .val-action-btn-muted:hover { background: var(--btn-slate-bg-hover); }
+
+/* ---- Phone (≤ 640px): finger-sized accordion controls + one action row ---- */
+@media (max-width: 640px) {
+    .val-guide-btn {
+        width: 32px;
+        height: 32px;
+        flex-basis: 32px;
+        font-size: 0.9rem;
+    }
+    .val-btn {
+        min-height: 36px;
+        padding: 4px 10px;
+        font-size: 0.8rem;
+    }
+    .lc-slider {
+        min-height: 32px;
+    }
+    .val-card-wrapper {
+        padding: 6px;
+    }
+    .val-card-actions {
+        display: grid;
+        grid-auto-flow: column;
+        grid-auto-columns: minmax(0, 1fr);
+        gap: 8px;
+    }
+    .val-action-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        min-height: 44px;
+        padding: 0 8px;
+        font-size: 0.9rem;
+    }
+}

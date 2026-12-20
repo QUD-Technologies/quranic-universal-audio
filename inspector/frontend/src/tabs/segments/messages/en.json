@@ -570,5 +570,15 @@
   "segments_mobile_ref_hint": "Tap words to add or remove them; drag a highlighted end to move it.",
   "segments_mobile_ref_mark_failed": "No match",
   "segments_mobile_ref_apply": "Apply",
-  "segments_mobile_ref_invalid": "That selection can't be resolved to Quran text."
+  "segments_mobile_ref_invalid": "That selection can't be resolved to Quran text.",
+  "segments_mobile_marked_ready": "Marked ready",
+  "segments_mobile_more_title": "More",
+  "segments_mobile_more_reciter": "Reciter",
+  "segments_mobile_more_playback": "Playback",
+  "segments_mobile_more_autosave": "Auto-save",
+  "segments_mobile_more_autoplay": "Autoplay through the chapter",
+  "segments_mobile_more_autoscroll": "Follow the playing segment",
+  "segments_mobile_more_chime": "Chime between segments",
+  "segments_mobile_context_short": "Context",
+  "segments_mobile_fill_short": "Fill"
 }

@@ -692,10 +692,14 @@
     .seg-flag-note,
     .seg-flag-editor { order: 5; }
 
+    .seg-text-meta {
+        width: 100%;
+    }
     .seg-text-header {
         flex-wrap: wrap;
         row-gap: 2px;
         min-height: 32px;
+        width: 100%;
     }
     .seg-text-index,
     .seg-text-ref,

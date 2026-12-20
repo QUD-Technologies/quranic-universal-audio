@@ -42,6 +42,9 @@
     /** Visual variant. `default` is the full chip; `compact` shrinks the
      *  flag circle for use inside dense rows (the catalog table). */
     export let variant: 'default' | 'compact' = 'default';
+    /** Wrap long names / sublines onto more lines instead of ellipsizing —
+     *  for narrow (phone) hosts where the full name must stay readable. */
+    export let wrap = false;
 
     // Legacy catalog rows store the country as a full English name
     // ("Saudi Arabia") rather than the ISO-2 code the schema documents.
@@ -63,7 +66,7 @@
         : '';
 </script>
 
-<div class="chip" class:compact={variant === 'compact'}>
+<div class="chip" class:compact={variant === 'compact'} class:wrap>
     <span class="flag" title={flagTitle}>
         {#if flag}
             <span class="flag-emoji" aria-hidden="true">{flag}</span>
@@ -217,6 +220,23 @@
     .compact .line-top { font-size: var(--fs-body); }
     .compact .name-ar  { font-size: var(--fs-body); }
     .compact .line-bot { font-size: 11px; }
+
+    /* ---------- Wrap variant: never truncate ---------- */
+    .wrap .line-top {
+        flex-wrap: wrap;
+        row-gap: 0;
+    }
+    .wrap .dot {
+        display: none;
+    }
+    .wrap .name-en,
+    .wrap .name-ar,
+    .wrap .line-bot .subline {
+        overflow: visible;
+        text-overflow: clip;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
 
     /* ---------- Switch hint ---------- */
     .switch {
