@@ -32,6 +32,7 @@
     import Toggle from '../../../lib/components/Toggle.svelte';
     import { pushToast } from '../../../lib/stores/toast';
     import { can } from '../../../lib/stores/capabilities';
+    import { isPhone } from '../../../lib/stores/viewport';
     import type { SelectOption } from '../../../lib/types/ui';
     import { vocabLabel } from '../../../lib/i18n/vocab';
     import { catalogData, loadCatalog } from '../stores/catalog-data';
@@ -169,7 +170,9 @@
     }
 </script>
 
-<Modal {open} title={m.dashboard_email_prefs_modal_title()} size="narrow" {closeLabel} on:close={onclose}>
+<!-- Phone: a full-screen page above the notifications page (back arrow). -->
+<Modal {open} title={m.dashboard_email_prefs_modal_title()} size={$isPhone ? 'default' : 'narrow'}
+    backOnPhone elevated={$isPhone} {closeLabel} on:close={onclose}>
     {#if loading}
         <div class="pad">
             <div class="skel-intro"></div>
@@ -609,6 +612,64 @@
     .btn-ghost:focus-visible {
         outline: none;
         box-shadow: 0 0 0 2px var(--accent);
+    }
+
+    /* ---------- Phone ----------
+       Full-screen page: tighter gutters, a choice row's Off / All / Choose
+       drops under its label at full width, and every row's controls share
+       one 40px touch height (toggles, segments, chips + input, footer). */
+    @media (max-width: 640px) {
+        .pad {
+            padding: var(--s-4);
+        }
+        .row {
+            gap: var(--s-2) var(--s-3);
+        }
+        .row:has(:global(.seg)) {
+            flex-wrap: wrap;
+        }
+        .row-ctrl {
+            min-height: 40px;
+        }
+        .row-ctrl:has(:global(.seg)) {
+            flex-basis: 100%;
+        }
+        .row-ctrl :global(.seg) {
+            display: flex;
+            width: 100%;
+        }
+        .row-ctrl :global(.seg-btn) {
+            flex: 1;
+            min-height: 40px;
+            font-size: var(--fs-body);
+        }
+        .row-ctrl :global(.toggle) {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 44px;
+            min-height: 40px;
+        }
+        .email-input {
+            min-height: 44px;
+        }
+        .pad :global(.cms .field) {
+            gap: var(--s-2);
+        }
+        .pad :global(.cms .chip),
+        .pad :global(.cms .cms-input) {
+            box-sizing: border-box;
+            height: 40px;
+            font-size: var(--fs-body);
+        }
+        .pad :global(.cms .chip-x) {
+            width: 32px;
+            height: 32px;
+        }
+        .btn-primary,
+        .btn-ghost {
+            min-height: 40px;
+        }
     }
 
     /* ---------- Loading skeleton ---------- */

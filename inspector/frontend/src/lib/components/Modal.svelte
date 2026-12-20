@@ -1,3 +1,11 @@
+<script lang="ts" context="module">
+    // Open modals that hold the body scroll lock. Counted, so a nested modal
+    // closing (a PhoneSelect card over a page) — or one swapped for another
+    // when the viewport crosses a breakpoint — never unlocks the page while
+    // another modal is still open.
+    let scrollLocks = 0;
+</script>
+
 <script lang="ts">
     /**
      * Modal — accessible modal shell with focus trap, Esc close,
@@ -60,13 +68,15 @@
     function lockScroll(): void {
         if (scrollLocked) return;
         scrollLocked = true;
+        scrollLocks++;
         document.body.style.overflow = 'hidden';
     }
 
     function unlockScroll(): void {
         if (!scrollLocked) return;
         scrollLocked = false;
-        document.body.style.overflow = '';
+        scrollLocks = Math.max(0, scrollLocks - 1);
+        if (scrollLocks === 0) document.body.style.overflow = '';
     }
 
     function focusFirst(): void {

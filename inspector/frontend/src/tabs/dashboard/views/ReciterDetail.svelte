@@ -9,21 +9,23 @@
      * timeline. When dashboard filters are active, matching combinations
      * are grouped above non-matching ones.
      */
-    import { onDestroy } from 'svelte';
+    import { onDestroy, tick } from 'svelte';
+    import { get } from 'svelte/store';
 
     import { fetchPublicReciter } from '../../../lib/api/public-reciter-detail';
     import { discardReciter, undiscardReciter } from '../../../lib/api/requests';
     import { localizeDigits } from '../../../lib/i18n/format';
-    import { localeStore, tr } from '../../../lib/i18n/locale-store';
+    import { isRtlLocale, localeStore, tr } from '../../../lib/i18n/locale-store';
     import { vocabLabel } from '../../../lib/i18n/vocab';
     import * as m from '../../../lib/paraglide/messages';
     import Modal from '../../../lib/components/Modal.svelte';
-    import StatePill from '../../../lib/components/StatePill.svelte';
+    import MobileIcon from '../../../lib/components/mobile/MobileIcon.svelte';
     import { SIGN_IN_MESSAGES } from '../../../lib/sign-in-messages';
     import { openClaimConfirm } from '../../../lib/stores/claim-confirm-modal';
     import { currentUser, isAdmin, isOwner, isSignedIn } from '../../../lib/stores/current-user';
     import { can } from '../../../lib/stores/capabilities';
     import { playerContext } from '../../../lib/stores/player-context';
+    import { isPhone } from '../../../lib/stores/viewport';
     import { openSignInModal } from '../../../lib/stores/sign-in-modal';
     import {
         type AdminDelivery,
@@ -43,6 +45,8 @@
     import { gotoSegments } from '../../../lib/utils/goto-segments';
     import RequestForm from '../components/RequestForm.svelte';
     import CatalogEditPanel from '../components/CatalogEditPanel.svelte';
+    import DeliveryCard from '../components/detail/DeliveryCard.svelte';
+    import DiscardedDeliveries from '../components/detail/DiscardedDeliveries.svelte';
     import DeliveryStatusCell from './DeliveryStatusCell.svelte';
     import StateTimeline from '../components/StateTimeline.svelte';
     import { loadCatalog } from '../stores/catalog-data';
@@ -58,6 +62,9 @@
     let discardingSlug: string | null = null;
     let editingDelivery: AdminDelivery | null = null;
     let editingMode: 'reciter' | 'delivery' | null = null;
+    /** Phone: the card whose timeline is open (`undefined` until a reciter
+     *  loads, then the selected card; `null` once the user closes it). */
+    let expandedSlug: string | null | undefined = undefined;
     const canCatalogEdit = can('catalog.edit');
 
     /** Open request form, in either user-create or admin-review mode. */
@@ -219,6 +226,7 @@
         error = null;
         reciter = null;
         selectedSlug = null;
+        expandedSlug = undefined;
         try {
             const result = await fetchPublicReciter(id, inflight.signal);
             if (result === null) notFound = true;
@@ -235,6 +243,7 @@
                         // land directly on the request modal (submit-recitation
                         // wizard → existing-combo path).
                         if (detailView?.openRequest) openRequest(match);
+                        if (get(isPhone)) void revealCard(req);
                     }
                 }
             }
@@ -247,6 +256,32 @@
     }
 
     onDestroy(() => inflight?.abort());
+
+    /** Phone deep link (player state pill, submit wizard): scroll its card into view. */
+    async function revealCard(slug: string): Promise<void> {
+        await tick();
+        document.querySelector(`[data-delivery-slug="${CSS.escape(slug)}"]`)?.scrollIntoView({ block: 'start' });
+    }
+
+    $: if (expandedSlug === undefined && selectedSlug) expandedSlug = selectedSlug;
+
+    function toggleCard(d: PublicDelivery): void {
+        selectedSlug = d.slug;
+        expandedSlug = expandedSlug === d.slug ? null : d.slug;
+    }
+
+    function playCard(d: PublicDelivery): void {
+        if (!reciter) return;
+        selectedSlug = d.slug;
+        playerContext.update((s) => ({
+            ...s,
+            reciter,
+            delivery: d,
+            surahNum: s.surahNum ?? 1,
+            positionMs: 0,
+            isPlaying: true,
+        }));
+    }
 
     interface ColSpec {
         key: 'riwayah' | 'style' | 'context' | 'year' | 'category' | 'coverage' | 'channel' | 'bitrate' | 'hours';
@@ -350,6 +385,11 @@
 
     // Locale-reactive chrome strings (legacy Svelte-4 `$:` idiom).
     $: lang = $localeStore;
+    // Phone page title: the name in the reader's script first (Arabic name in
+    // an RTL locale when there is one), the other under it.
+    $: arFirst = isRtlLocale(lang) && !!reciter?.name_ar;
+    $: phTitle = (arFirst ? reciter?.name_ar : reciter?.name) ?? '';
+    $: phOtherName = arFirst ? reciter?.name ?? '' : reciter?.name_ar ?? '';
     $: loadingLabel = tr(lang, m.common_state_loading());
     $: regionAriaLabel = tr(lang, m.dashboard_detail_region_aria_label());
     $: notFoundLabel = tr(lang, m.dashboard_detail_not_found());
@@ -377,6 +417,93 @@
     $: retryDiscardLabel = tr(lang, m.dashboard_detail_retry_discard());
 </script>
 
+{#if $isPhone}
+<Modal {open} backOnPhone title={phTitle || loadingLabel} on:close={closeDetail}>
+    <div slot="header" class="ph-head">
+        <h2 class="ph-title" class:ar={arFirst}>{phTitle}</h2>
+        {#if reciter && $canCatalogEdit}
+            <button type="button" class="ph-edit" aria-label={m.dashboard_catalog_edit_reciter()} title={m.dashboard_catalog_edit_reciter()} on:click={openReciterEditor}>
+                <MobileIcon name="edit" size={20} />
+            </button>
+        {/if}
+    </div>
+    <div class="detail phone" role="region" aria-label={regionAriaLabel}>
+        {#if loading}
+            <div class="state">{loadingLabel}</div>
+        {:else if notFound}
+            <div class="state"><p>{notFoundLabel}</p></div>
+        {:else if error}
+            <div class="state error">
+                <p>{error}</p>
+                <button class="link" on:click={() => { lastFetched = null; void maybeReload(detailId); }}>{retryLabel}</button>
+            </div>
+        {:else if reciter}
+            {#if phOtherName || reciter.country}
+                <div class="ph-sub">
+                    {#if phOtherName}<span class="ph-other" class:ar={!arFirst}>{phOtherName}</span>{/if}
+                    {#if reciter.country}<span class="ph-country">{countryName(reciter.country, lang)}</span>{/if}
+                </div>
+            {/if}
+
+            {#if editingMode && $canCatalogEdit}
+                <CatalogEditPanel
+                    mode={editingMode}
+                    reciter={reciter as AdminViewReciter}
+                    delivery={editingDelivery}
+                    onSaved={onCatalogSaved}
+                    onClose={closeCatalogEditor}
+                />
+            {/if}
+
+            {#if reciter.deliveries.length === 0}
+                <div class="state">{noCombinationsLabel}</div>
+            {:else}
+                {#each hasFacetFilters && partition.matching.length > 0
+                    ? [{ key: 'matching', label: groupMatchingLabel, rows: partition.matching, dim: false }, { key: 'other', label: groupOtherLabel, rows: partition.other, dim: true }]
+                    : [{ key: 'all', label: '', rows: sortedDeliveries, dim: false }] as group (group.key)}
+                    {#if group.rows.length > 0}
+                        {#if group.label}
+                            <h3 class="ph-group">{group.label}<span class="group-count">{tr(lang, localizeDigits(group.rows.length))}</span></h3>
+                        {/if}
+                        {#each group.rows as d (d.slug)}
+                            <div data-delivery-slug={d.slug}>
+                                <DeliveryCard
+                                    delivery={d}
+                                    expanded={expandedSlug === d.slug}
+                                    dim={group.dim}
+                                    isAdmin={$isAdmin}
+                                    isOwner={$isOwner}
+                                    canEdit={$canCatalogEdit}
+                                    busy={discardingSlug === d.slug}
+                                    onToggle={() => toggleCard(d)}
+                                    onPlay={() => playCard(d)}
+                                    onRequest={() => openRequest(d)}
+                                    onReview={() => openReview(d)}
+                                    onClaimReview={() => claimReview(d)}
+                                    onDiscard={() => onDiscard(d)}
+                                    onEdit={() => openDeliveryEditor(d)}
+                                />
+                            </div>
+                        {/each}
+                    {/if}
+                {/each}
+            {/if}
+
+            {#if $isAdmin && reciter.discarded_deliveries && reciter.discarded_deliveries.length > 0}
+                <DiscardedDeliveries
+                    deliveries={reciter.discarded_deliveries}
+                    isOwner={$isOwner}
+                    canEdit={$canCatalogEdit}
+                    busySlug={discardingSlug}
+                    onEdit={(d) => openDeliveryEditor(d)}
+                    onDiscard={onDiscard}
+                    onUndiscard={onUndiscard}
+                />
+            {/if}
+        {/if}
+    </div>
+</Modal>
+{:else}
 <Modal {open} title={null} on:close={closeDetail}>
     <div class="detail" role="region" aria-label={regionAriaLabel}>
         {#if loading}
@@ -532,59 +659,20 @@
             {/if}
 
             {#if $isAdmin && reciter.discarded_deliveries && reciter.discarded_deliveries.length > 0}
-                <section class="discarded-section" aria-label={discardedAriaLabel}>
-                    <h3>
-                        {discardedHeadingLabel}
-                        <span class="count">{tr(lang, localizeDigits(reciter.discarded_deliveries.length))}</span>
-                    </h3>
-                    <p class="note">
-                        {discardedNoteVisibility}
-                        {#if $isOwner}{discardedNoteOwner}{/if}
-                    </p>
-                    <ul class="discarded-list">
-                        {#each reciter.discarded_deliveries as d (d.slug)}
-                            <li>
-                                <div class="d-row">
-                                    <span class="d-combo">
-                                        {vocabLabel('riwayah', d.riwayah)} · {vocabLabel('style', d.style)}
-                                        {#if d.recording_context}· {vocabLabel('context', d.recording_context)}{/if}
-                                        {#if d.recording_year}· {d.recording_year}{/if}
-                                    </span>
-                                    <StatePill state={'discarded'} size="sm" />
-                                    {#if $canCatalogEdit}<button type="button" class="edit-icon" title={m.dashboard_catalog_edit_delivery()} on:click={(e) => openDeliveryEditor(d, e)}>✎</button>{/if}
-                                </div>
-                                {#if d.visibility_reason}
-                                    <p class="d-reason">{d.visibility_reason}</p>
-                                {/if}
-                                {#if d.cleanup_status === 'pending'}
-                                    <p class="d-cleanup">{cleanupPendingLabel}</p>
-                                {:else if d.cleanup_status === 'failed'}
-                                    <p class="d-cleanup error">{cleanupFailedLabel}</p>
-                                    {#if $isOwner}
-                                        <button
-                                            type="button"
-                                            class="undiscard-btn"
-                                            disabled={discardingSlug === d.slug}
-                                            on:click={() => onDiscard(d)}
-                                        >{retryDiscardLabel}</button>
-                                    {/if}
-                                {/if}
-                                {#if $isOwner}
-                                    <button
-                                        type="button"
-                                        class="undiscard-btn"
-                                        disabled={d.cleanup_status === 'pending' || d.cleanup_status === 'failed'}
-                                        on:click={() => onUndiscard(d)}
-                                    >{undiscardButtonLabel}</button>
-                                {/if}
-                            </li>
-                        {/each}
-                    </ul>
-                </section>
+                <DiscardedDeliveries
+                    deliveries={reciter.discarded_deliveries}
+                    isOwner={$isOwner}
+                    canEdit={$canCatalogEdit}
+                    busySlug={discardingSlug}
+                    onEdit={(d) => openDeliveryEditor(d)}
+                    onDiscard={onDiscard}
+                    onUndiscard={onUndiscard}
+                />
             {/if}
         {/if}
     </div>
 </Modal>
+{/if}
 
 {#if formState && reciter}
     <div
@@ -810,85 +898,6 @@
         cursor: pointer;
     }
 
-    /* Discarded section (admin-only). */
-    .discarded-section {
-        margin-top: var(--s-5);
-        padding-top: var(--s-4);
-        border-top: 1px dashed var(--border-quiet);
-    }
-    .discarded-section h3 {
-        font-size: var(--fs-body);
-        font-weight: 500;
-        color: var(--text-secondary);
-        margin: 0 0 var(--s-1);
-    }
-    .discarded-section .count {
-        margin-inline-start: var(--s-2);
-        color: var(--text-faint);
-        font-weight: 400;
-        font-size: var(--fs-meta);
-    }
-    .discarded-section .note {
-        margin: 0 0 var(--s-3);
-        font-size: var(--fs-meta);
-        color: var(--text-faint);
-    }
-    .discarded-list {
-        list-style: none;
-        padding: 0;
-        margin: 0;
-        display: flex;
-        flex-direction: column;
-        gap: var(--s-2);
-    }
-    .discarded-list li {
-        background: var(--panel);
-        border: 1px solid var(--border-quiet);
-        border-radius: var(--r-2);
-        padding: var(--s-3);
-        opacity: 0.85;
-    }
-    .d-row {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: var(--s-3);
-    }
-    .d-combo {
-        color: var(--text-secondary);
-        font-size: var(--fs-meta);
-    }
-    .d-reason {
-        margin: var(--s-1) 0 0;
-        font-size: var(--fs-meta);
-        color: var(--text-muted);
-        font-style: italic;
-    }
-    .d-cleanup {
-        margin: var(--s-1) 0 0;
-        font-size: var(--fs-meta);
-        color: var(--text-muted);
-    }
-    .d-cleanup.error { color: var(--state-error-fg); }
-    .undiscard-btn {
-        margin-top: var(--s-2);
-        background: transparent;
-        border: 1px solid var(--border-default);
-        color: var(--text-secondary);
-        border-radius: var(--r-2);
-        padding: 4px 10px;
-        font-size: 11px;
-        cursor: pointer;
-    }
-    .undiscard-btn:hover {
-        color: var(--text-primary);
-        border-color: var(--accent);
-    }
-    .undiscard-btn:disabled {
-        opacity: 0.55;
-        cursor: not-allowed;
-    }
-
     /* Inner sub-modal hosting the RequestForm. Must sit above the reciter
        Modal's backdrop (z 120) without nesting Modal (which would compete on
        focus trap + scroll lock), and above the bottom player (z 110). */
@@ -904,5 +913,83 @@
         /* Reserve the bottom player's height so the centered modal — and its
            footer — stay clear of where the player sits. */
         padding-bottom: calc(var(--s-6) + var(--player-h, 72px));
+    }
+    /* Phone: the request form is a full-screen page above the reciter page. */
+    @media (max-width: 640px) {
+        .form-backdrop {
+            padding: 0;
+            align-items: stretch;
+            background: var(--canvas);
+        }
+    }
+
+    /* ---------- Phone: full-screen page, combination cards ---------- */
+    .ph-head {
+        display: flex;
+        flex: 1;
+        align-items: center;
+        gap: var(--s-2);
+        min-width: 0;
+    }
+    .ph-title {
+        flex: 1;
+        min-width: 0;
+        margin: 0;
+        font-size: var(--fs-h3);
+        font-weight: 500;
+        line-height: 1.25;
+        color: var(--text-primary);
+        overflow-wrap: anywhere;
+    }
+    .ph-edit {
+        display: grid;
+        place-items: center;
+        flex: none;
+        width: 44px;
+        height: 44px;
+        padding: 0;
+        color: var(--text-secondary);
+        background: transparent;
+        border: none;
+        border-radius: var(--r-2);
+        cursor: pointer;
+    }
+    .detail.phone {
+        padding: 0 var(--s-4) var(--s-6);
+        min-height: 0;
+    }
+    .ph-sub {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: var(--s-1) var(--s-3);
+        padding: var(--s-2) 0 var(--s-3);
+        border-bottom: 1px solid var(--border-quiet);
+    }
+    .ph-other {
+        font-size: var(--fs-body);
+        color: var(--text-secondary);
+    }
+    .ph-other.ar,
+    .ph-title.ar {
+        font-family: var(--font-arabic, inherit);
+    }
+    .ph-other.ar {
+        font-size: 1.15rem;
+    }
+    .ph-country {
+        font-size: var(--fs-meta);
+        color: var(--text-muted);
+    }
+    .ph-group {
+        margin: var(--s-4) 0 0;
+        padding-bottom: var(--s-2);
+        font-size: var(--fs-meta);
+        font-weight: 500;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--text-muted);
+        border-bottom: 1px solid var(--border-quiet);
     }
 </style>

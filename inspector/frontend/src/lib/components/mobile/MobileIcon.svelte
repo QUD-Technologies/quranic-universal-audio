@@ -1,18 +1,20 @@
 <script lang="ts" module>
-    /** Stroke icons for the phone layout's icon-only controls. 24×24 grid,
-     *  `currentColor`, so every icon follows its button's token colour. */
-    export type SegIconName =
+    /** Stroke icons for the phone layout's icon-only controls (every tab).
+     *  24×24 grid, `currentColor`, so every icon follows its button's token colour. */
+    export type MobileIconName =
         | 'play' | 'pause' | 'adjust' | 'split' | 'merge-up' | 'merge-down'
         | 'delete' | 'flag' | 'edit' | 'more' | 'check' | 'ignore' | 'context'
         | 'fill' | 'fill-up' | 'fill-down' | 'close' | 'minus' | 'plus' | 'history'
-        | 'no-match' | 'auto' | 'goto' | 'timing' | 'merge';
+        | 'no-match' | 'auto' | 'goto' | 'timing' | 'merge' | 'mushaf'
+        | 'repeat' | 'fullscreen' | 'fullscreen-exit' | 'settings' | 'filter'
+        | 'search' | 'bell' | 'info' | 'grid' | 'mail' | 'chevron-down' | 'link';
 </script>
 
 <script lang="ts">
-    let { name, size = 20 }: { name: SegIconName; size?: number } = $props();
+    let { name, size = 20 }: { name: MobileIconName; size?: number } = $props();
 </script>
 
-<svg class="seg-icon" viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" focusable="false">
+<svg class="mobile-icon" viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" focusable="false">
     {#if name === 'play'}
         <path class="fill" d="M8 5.5v13l10.5-6.5z" />
     {:else if name === 'pause'}
@@ -63,11 +65,37 @@
         <path d="M3 18h18M7 18v-4M12 18V8M17 18v-6M5 5h4M15 5h4" />
     {:else if name === 'auto'}
         <rect x="3" y="7" width="18" height="10" rx="2" /><path d="M12 3v4M12 17v4M9.5 14.5l2.5-5 2.5 5M10.3 13h3.4" />
+    {:else if name === 'mushaf'}
+        <path d="M12 6.5C10 5 7.5 4.6 4 5v13c3.5-.4 6 0 8 1.5 2-1.5 4.5-1.9 8-1.5V5c-3.5-.4-6 0-8 1.5zM12 6.5v13" />
+    {:else if name === 'repeat'}
+        <path d="M4.5 10.5V9a3 3 0 0 1 3-3h11M15.5 3l3 3-3 3M19.5 13.5V15a3 3 0 0 1-3 3h-11M8.5 21l-3-3 3-3" />
+    {:else if name === 'fullscreen'}
+        <path d="M3.5 9V3.5H9M20.5 9V3.5H15M3.5 15v5.5H9M20.5 15v5.5H15" />
+    {:else if name === 'fullscreen-exit'}
+        <path d="M9 3.5V9H3.5M15 3.5V9h5.5M9 20.5V15H3.5M15 20.5V15h5.5" />
+    {:else if name === 'filter'}
+        <path d="M4 6.5h16M7 12h10M10 17.5h4" />
+    {:else if name === 'settings'}
+        <path d="M3 7h10.5M18.5 7H21M3 17h2.5M10.5 17H21" /><circle cx="16" cy="7" r="2.3" /><circle cx="8" cy="17" r="2.3" />
+    {:else if name === 'search'}
+        <circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5 20.5 20.5" />
+    {:else if name === 'bell'}
+        <path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15zM10 20.5h4" />
+    {:else if name === 'info'}
+        <circle cx="12" cy="12" r="8.5" /><path d="M12 11v5.5" /><circle class="fill" cx="12" cy="7.8" r="1.1" />
+    {:else if name === 'grid'}
+        <rect x="4" y="4" width="6.5" height="6.5" rx="1.2" /><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.2" /><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.2" /><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.2" />
+    {:else if name === 'mail'}
+        <rect x="3.5" y="5.5" width="17" height="13" rx="2" /><path d="m4 7 8 6 8-6" />
+    {:else if name === 'chevron-down'}
+        <path d="m6 9 6 6 6-6" />
+    {:else if name === 'link'}
+        <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />
     {/if}
 </svg>
 
 <style>
-    .seg-icon {
+    .mobile-icon {
         display: block;
         flex: none;
         fill: none;
@@ -76,7 +104,7 @@
         stroke-linecap: round;
         stroke-linejoin: round;
     }
-    .seg-icon .fill {
+    .mobile-icon .fill {
         fill: currentColor;
         stroke: none;
     }

@@ -17,6 +17,8 @@
     import { loadCatalogJson } from '../../../../lib/resources/catalog';
     import { catalogData } from '../../stores/catalog-data';
     import { submitWizard } from '../../stores/submit-wizard';
+    import PhoneSelect from '../../../../lib/components/mobile/PhoneSelect.svelte';
+    import { isPhone } from '../../../../lib/stores/viewport';
 
     import { isSupportedRiwayah } from '../../../../lib/riwayat';
     const MIN_YEAR = 1885;
@@ -58,6 +60,11 @@
     $: state = $submitWizard;
 
     $: lang = $localeStore;
+    // Phone choice lists — the same entries as the desktop <select>s.
+    $: riwayahChoices = (void lang, riwayatOptions.map((r) => ({ value: r.slug, label: vocabLabel('riwayah', r.slug) })));
+    $: styleChoices = (void lang, styleOptions.map((o) => ({ value: o.slug, label: vocabLabel('style', o.slug) })));
+    $: contextChoices = (void lang, [{ value: '', label: contextBlank },
+        ...contextOptions.map((c) => ({ value: c.slug, label: vocabLabel('context', c.slug) }))]);
     $: lede = tr(lang, m.dashboard_submit_details_lede());
     $: riwayahLabel = tr(lang, m.dashboard_request_field_riwayah());
     $: pickOne = tr(lang, m.dashboard_submit_pick_one_option());
@@ -109,6 +116,9 @@
     <div class="grid">
         <label>
             <span>{riwayahLabel}</span>
+            {#if $isPhone}
+            <PhoneSelect value={state.combination.riwayah} options={riwayahChoices} label={riwayahLabel} placeholder={pickOne} onChange={(v) => update('riwayah', v)} />
+            {:else}
             <select
                 value={state.combination.riwayah}
                 on:change={(e) => update('riwayah', (e.currentTarget as HTMLSelectElement).value)}
@@ -118,10 +128,14 @@
                     <option value={r.slug}>{tr(lang, vocabLabel('riwayah', r.slug))}</option>
                 {/each}
             </select>
+            {/if}
         </label>
 
         <label>
             <span>{styleLabel}</span>
+            {#if $isPhone}
+            <PhoneSelect value={state.combination.style} options={styleChoices} label={styleLabel} placeholder={pickOne} onChange={(v) => update('style', v)} />
+            {:else}
             <select
                 value={state.combination.style}
                 on:change={(e) => update('style', (e.currentTarget as HTMLSelectElement).value)}
@@ -131,10 +145,14 @@
                     <option value={s.slug}>{tr(lang, vocabLabel('style', s.slug))}</option>
                 {/each}
             </select>
+            {/if}
         </label>
 
         <label>
             <span>{contextLabel} <span class="hint">{optionalLabel}</span></span>
+            {#if $isPhone}
+            <PhoneSelect value={state.combination.recording_context} options={contextChoices} label={contextLabel} onChange={(v) => update('recording_context', v)} />
+            {:else}
             <select
                 value={state.combination.recording_context}
                 on:change={(e) => update('recording_context', (e.currentTarget as HTMLSelectElement).value)}
@@ -144,12 +162,14 @@
                     <option value={c.slug}>{tr(lang, vocabLabel('context', c.slug))}</option>
                 {/each}
             </select>
+            {/if}
         </label>
 
         <label>
             <span>{yearLabel} <span class="hint">{optionalLabel}</span></span>
             <input
                 type="number"
+                inputmode="numeric"
                 min={MIN_YEAR}
                 max={MAX_YEAR}
                 placeholder={yearPlaceholder}
@@ -189,7 +209,7 @@
 
     <label class="auto-claim">
         <input
-            type="checkbox"
+            type="checkbox" class="ui-check"
             checked={state.autoClaim}
             on:change={(e) => submitWizard.update((s) => ({ ...s, autoClaim: (e.currentTarget as HTMLInputElement).checked }))}
         />
@@ -262,7 +282,6 @@
     .auto-claim input[type='checkbox'] {
         margin-top: 3px;
         flex-shrink: 0;
-        width: auto;
     }
     .ac-text {
         display: flex;
@@ -301,5 +320,27 @@
         border-radius: var(--r-2);
         font-size: var(--fs-meta);
         line-height: var(--lh-normal);
+    }
+    /* Phone: one column of 44px fields; the auto-claim row is a 44px target. */
+    @media (max-width: 640px) {
+        .grid {
+            grid-template-columns: 1fr;
+        }
+        input,
+        textarea {
+            min-height: 44px;
+        }
+        .auto-claim {
+            align-items: center;
+            min-height: 44px;
+        }
+        .auto-claim input[type='checkbox'] {
+            width: 20px;
+            height: 20px;
+            min-height: 0;
+        }
+        .ac-label {
+            font-size: var(--fs-body);
+        }
     }
 </style>

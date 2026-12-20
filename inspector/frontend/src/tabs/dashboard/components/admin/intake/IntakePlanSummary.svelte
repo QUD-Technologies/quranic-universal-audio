@@ -113,4 +113,7 @@
     .btn { padding: 3px 9px; border-radius: var(--r-2); font: 500 10.5px/1 var(--font-sans); border: 1px solid var(--border-default); background: transparent; color: var(--text-secondary); cursor: pointer; transition: color var(--t-fast), border-color var(--t-fast); }
     .btn:hover { color: var(--text-primary); border-color: var(--border-strong); }
     .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    @media (max-width: 640px) {
+        .btn { min-height: 40px; padding: 0 var(--s-4); font-size: var(--fs-body); }
+    }
 </style>

@@ -7,6 +7,8 @@
      * remove, full reviewer history, fully expanded chronological timeline,
      * and the flagged-issue count. Whole payload is one GET.
      */
+    import Icon from '../../../../../lib/icons/Icon.svelte';
+    import { isPhone } from '../../../../../lib/stores/viewport';
     import { i18n } from '../../../../../lib/i18n/locale.svelte';
     import { fetchAdminReviewDetail } from '../../../../../lib/api/admin-reviews';
     import { isOwner } from '../../../../../lib/stores/current-user';
@@ -150,6 +152,11 @@
 
 <aside class="drawer" aria-label="Recitation detail">
     <header class="drawer-head">
+        {#if $isPhone}
+            <button class="drawer-back" type="button" onclick={onclose} aria-label="Back">
+                <Icon name="arrow-left" size={20} />
+            </button>
+        {/if}
         <div class="drawer-context">
             <div class="drawer-title">General</div>
             {#if detail}
@@ -164,9 +171,11 @@
                 </div>
             {/if}
         </div>
-        <button class="drawer-close" type="button" onclick={onclose} aria-label="Close">
-            ×
-        </button>
+        {#if !$isPhone}
+            <button class="drawer-close" type="button" onclick={onclose} aria-label="Close">
+                ×
+            </button>
+        {/if}
     </header>
 
     <div class="drawer-body">
@@ -650,5 +659,41 @@
         line-height: var(--lh-normal);
         white-space: pre-wrap;
         word-break: break-word;
+    }
+    .drawer-back {
+        display: grid;
+        place-items: center;
+        flex: none;
+        width: 44px;
+        height: 44px;
+        margin: calc(var(--s-2) * -1) 0 0 calc(var(--s-3) * -1);
+        padding: 0;
+        color: var(--text-secondary);
+        background: transparent;
+        border: 0;
+        cursor: pointer;
+    }
+    :global([dir='rtl']) .drawer-back :global(svg) { transform: scaleX(-1); }
+    /* Phone: the drawer is a full-screen page over the list. */
+    @media (max-width: 640px) {
+        .drawer {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            min-width: 0;
+            max-width: none;
+            border-left: 0;
+            z-index: 140;
+        }
+        .drawer-head {
+            padding: var(--s-3) var(--s-4);
+        }
+        .recitation-lt,
+        .recitation-meta {
+            font-size: var(--fs-meta);
+        }
+        .drawer-body {
+            padding: var(--s-4);
+        }
     }
 </style>

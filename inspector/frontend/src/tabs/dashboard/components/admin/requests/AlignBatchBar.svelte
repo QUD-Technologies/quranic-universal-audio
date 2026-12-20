@@ -102,4 +102,12 @@
         opacity: 0.45;
         cursor: not-allowed;
     }
+    /* Phone: 40px buttons. */
+    @media (max-width: 640px) {
+        .btn {
+            min-height: 40px;
+            padding: 0 var(--s-4);
+            font-size: var(--fs-body);
+        }
+    }
 </style>

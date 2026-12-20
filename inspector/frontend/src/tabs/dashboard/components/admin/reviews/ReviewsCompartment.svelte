@@ -19,6 +19,8 @@
     } from '../../../../../lib/types/generated/schemas';
     import ReviewsGeneralDrawer from './ReviewsGeneralDrawer.svelte';
     import ReviewsRow from './ReviewsRow.svelte';
+    import { isPhone } from '../../../../../lib/stores/viewport';
+    import AdminPhoneFilters from '../AdminPhoneFilters.svelte';
 
     let resp = $state<AdminReviewsResponse | null>(null);
     let loading = $state(true);
@@ -172,12 +174,34 @@
 
 <svelte:window on:keydown={onKey} />
 
+{#snippet phoneFilters()}
+    <div class="phone-filters">
+        <AdminPhoneFilters
+            q={reviewsStore.filters.q}
+            onQ={(v) => reviewsStore.setQ(v)}
+            placeholder="Search reciter (Arabic or Latin)"
+            groups={[
+                { key: 'riwayah', label: 'Riwayah', values: riwayahValues, active: reviewsStore.filters.riwayah, onToggle: (v) => reviewsStore.toggleFacet('riwayah', v) },
+                { key: 'style', label: 'Style', values: styleValues, active: reviewsStore.filters.style, onToggle: (v) => reviewsStore.toggleFacet('style', v) },
+                { key: 'channel', label: 'Channel', values: channelValues, active: reviewsStore.filters.channel, onToggle: (v) => reviewsStore.toggleFacet('channel', v) },
+            ]}
+            sortValue={reviewsStore.sortBy}
+            sortOptions={[{ value: 'stalled', label: 'Stalled first' }, { value: 'name', label: 'Name' }]}
+            onSort={(v) => reviewsStore.setSort(v as 'stalled' | 'name')}
+            onClear={() => reviewsStore.clearFilters()}
+        />
+    </div>
+{/snippet}
+
 <div class="reviews" class:drawer-open={reviewsStore.openDrawer !== null}>
     {#if loading}
         <div class="state">Loading…</div>
     {:else if error}
         <div class="state error" role="alert">{error}</div>
     {:else}
+        {#if $isPhone}
+            {@render phoneFilters()}
+        {:else}
         <!-- Filter bar (sticky, always visible while the list scrolls) -->
         <div class="filter-bar">
             <span class="search">
@@ -248,6 +272,7 @@
                 {/if}
             </div>
         </div>
+        {/if}
 
         <!-- Scrollable list area — owns the only scrollbar in the compartment
              so the drawer (absolute against .reviews) stays sticky to the
@@ -562,4 +587,23 @@
         padding: 0;
     }
     .clear-link:hover { color: var(--accent-strong); text-decoration: underline; }
+    /* Phone: narrower gutters, the filter row on top, 44px section heads. */
+    @media (max-width: 640px) {
+        /* One scroller: the page body scrolls everything, so the summary,
+           filters and section heads scroll away instead of staying pinned. */
+        .reviews {
+            height: auto;
+            overflow: visible;
+        }
+        .list-area {
+            flex: none;
+            overflow: visible;
+        }
+        .reviews {
+            padding: var(--s-3) var(--s-3) 0;
+        }
+        .state-head {
+            min-height: 44px;
+        }
+    }
 </style>

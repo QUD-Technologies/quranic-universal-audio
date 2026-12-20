@@ -13,9 +13,11 @@
     import { localeStore, tr } from '../../../lib/i18n/locale-store';
     import * as m from '../../../lib/paraglide/messages';
     import PickerFilterRail from '../../../lib/components/picker/PickerFilterRail.svelte';
+    import MobileIcon from '../../../lib/components/mobile/MobileIcon.svelte';
     import SearchInput from '../../../lib/components/SearchInput.svelte';
     import { openInfoModal } from '../../../lib/stores/info-modal';
     import { playerContext } from '../../../lib/stores/player-context';
+    import { isPhone } from '../../../lib/stores/viewport';
     import type { PublicDelivery, PublicReciter } from '../../../lib/types/generated/schemas';
     import { bucketRank } from '../../../lib/types/public-bucket';
     import { axisLabel as axisLabelOf, tagLabel as tagLabelOf } from '../../../lib/utils/axis-labels';
@@ -25,6 +27,8 @@
     import ActivityRail from '../components/ActivityRail.svelte';
     import type { RowEntry } from '../components/CatalogTable.svelte';
     import CatalogTable from '../components/CatalogTable.svelte';
+    import CatalogPhoneBar from '../components/mobile/CatalogPhoneBar.svelte';
+    import CatalogSearchPage from '../components/mobile/CatalogSearchPage.svelte';
     import SubmitWizard from '../components/submit/SubmitWizard.svelte';
     import { catalogData, startCatalogPolling } from '../stores/catalog-data';
     import {
@@ -178,6 +182,15 @@
         return false;
     }
 
+    // Phone: search, sort and filters live on one full-screen page; the bar's
+    // search icon carries how many of them are active.
+    let searchOpen = false;
+    // Leaving the phone tier closes the page, so it never pops back later.
+    $: if (!$isPhone) searchOpen = false;
+    $: activeControlCount =
+        Object.values($dashboardState.activeFilters).reduce((n, set) => n + (set?.size ?? 0), 0)
+        + ($dashboardState.search ? 1 : 0);
+
     $: hasFilters =
         $dashboardState.search.length > 0
         || hasActiveFacets();
@@ -241,6 +254,14 @@
     </aside>
 
     <section class="body">
+        {#if $isPhone}
+            <CatalogPhoneBar
+                count={sorted.length}
+                total={totalReciters}
+                activeControls={activeControlCount}
+                onSearch={() => (searchOpen = true)}
+            />
+        {/if}
         <div class="toolbar">
             <div class="search-group">
                 <div class="search">
@@ -302,14 +323,14 @@
                         <span class="chip">
                             <span class="chip-axis">{axisLabel(axisKey)}:</span>
                             {tagLabel(axisKey, tag)}
-                            <button class="chip-close" aria-label={clearFilterAriaLabel} on:click={() => toggleFacet(axisKey, tag)}>×</button>
+                            <button class="chip-close" aria-label={clearFilterAriaLabel} on:click={() => toggleFacet(axisKey, tag)}><MobileIcon name="close" size={12} /></button>
                         </span>
                     {/each}
                 {/each}
                 {#if $dashboardState.search}
                     <span class="chip">
                         “{$dashboardState.search}”
-                        <button class="chip-close" aria-label={clearSearchAriaLabel} on:click={() => setSearch('')}>×</button>
+                        <button class="chip-close" aria-label={clearSearchAriaLabel} on:click={() => setSearch('')}><MobileIcon name="close" size={12} /></button>
                     </span>
                 {/if}
                 {#if hasFilters}
@@ -330,6 +351,16 @@
 </div>
 
 <SubmitWizard />
+
+{#if $isPhone && descriptor}
+    <CatalogSearchPage
+        open={searchOpen}
+        axes={descriptor.axes}
+        perFacetCounts={facetResult.perFacetCounts}
+        resultCount={sorted.length}
+        onClose={() => (searchOpen = false)}
+    />
+{/if}
 
 <style>
     .toolbar {
@@ -493,60 +524,98 @@
     }
     .state.error { color: var(--state-error-fg); }
 
+    /* Label, chips and Clear all share one control height and centre line
+       (28px; 40px on touch) so the row reads as a single line. No rule of
+       its own: the table's top border right below separates it from the list. */
     .chips-bar {
+        --chip-h: 28px;
         display: flex;
         flex-wrap: wrap;
         align-items: center;
         gap: var(--s-2);
-        padding: var(--s-3) 0 var(--s-4);
-        border-bottom: 1px solid var(--border-quiet);
-        min-height: 32px;
+        padding-top: var(--s-3);
     }
-    .chips-bar.empty { min-height: 0; padding: 0; border-bottom: none; }
+    @media (pointer: coarse) {
+        .chips-bar { --chip-h: 40px; }
+    }
+    .chips-bar.empty { padding: 0; }
     .chips-bar.empty > * { display: none; }
+    .chips-label,
+    .chip,
+    .clear {
+        box-sizing: border-box;
+        display: inline-flex;
+        align-items: center;
+        height: var(--chip-h);
+        margin: 0;
+        line-height: 1;
+        font-size: var(--fs-meta);
+    }
     .chips-label {
         color: var(--text-muted);
-        font-size: var(--fs-meta);
         text-transform: uppercase;
         letter-spacing: 0.08em;
         margin-inline-end: var(--s-2);
     }
     .chip {
-        display: inline-flex;
-        align-items: center;
-        gap: var(--s-2);
-        padding: 3px var(--s-2);
+        gap: var(--s-1);
+        padding-block: 0;
+        padding-inline: var(--s-2) 0;
         background: var(--accent-tint-soft);
         border: 1px solid var(--accent-tint);
         border-radius: var(--r-2);
         color: var(--text-primary);
-        font-size: var(--fs-meta);
     }
     .chip-axis {
         color: var(--text-muted);
         text-transform: lowercase;
     }
     .chip-close {
+        display: grid;
+        place-items: center;
+        align-self: stretch;
+        aspect-ratio: 1;
+        padding: 0;
         background: transparent;
         border: 0;
+        border-radius: var(--r-2);
         color: var(--text-muted);
-        font-size: 14px;
-        line-height: 1;
-        padding: 0 0 0 2px;
         cursor: pointer;
         transition: color var(--t-fast);
     }
     .chip-close:hover { color: var(--accent-strong); }
     .clear {
+        padding: 0 var(--s-1);
         background: transparent;
         border: 0;
         margin-inline-start: auto;
         color: var(--text-muted);
-        font-size: var(--fs-meta);
         text-decoration: underline;
         text-decoration-color: var(--border-default);
         text-underline-offset: 3px;
         cursor: pointer;
     }
     .clear:hover { color: var(--text-primary); }
+    /* Phone: one chrome row (CatalogPhoneBar) over one list that fills the
+       screen down to the shell player — the page itself never scrolls. The
+       filter rail, desktop toolbar, chip bar and right column are replaced by
+       the bar's full-screen pages. */
+    @media (max-width: 640px) {
+        .grid {
+            gap: 0;
+            padding: 0 var(--s-3);
+        }
+        .rail,
+        .toolbar,
+        .chips-bar,
+        .grid :global(.rail-wrap) {
+            display: none;
+        }
+        .body {
+            /* Whole player stack: player (measured on phones) + now-reciting
+               card + the links strip it sits on. */
+            height: calc(100dvh - var(--cat-grid-top, 120px) - var(--player-h, 72px)
+                - var(--now-reciting-h, 0px) - var(--shell-links-h, 0px));
+        }
+    }
 </style>

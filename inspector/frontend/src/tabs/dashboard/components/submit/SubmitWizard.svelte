@@ -11,12 +11,16 @@
      * on success it toasts and closes, surfacing any backend warnings.
      */
     import { onDestroy, tick } from 'svelte';
+    import { get } from 'svelte/store';
     import { fade, fly } from 'svelte/transition';
 
     import { localeStore, tr } from '$lib/i18n/locale-store';
     import * as m from '$lib/paraglide/messages';
     import { submitIntake } from '../../../../lib/api/submit-recitation';
+    import { localizeDigits } from '../../../../lib/i18n/format';
+    import Icon from '../../../../lib/icons/Icon.svelte';
     import { pushToast } from '../../../../lib/stores/toast';
+    import { isPhone } from '../../../../lib/stores/viewport';
     import type { IntakeSubmission } from '../../../../lib/types/generated/schemas';
     import { countryByName } from '../../../../lib/utils/countries';
     import { isPlausibleUrl } from '../../../../lib/utils/url';
@@ -61,6 +65,10 @@
 
     async function manageOpen(o: boolean): Promise<void> {
         if (o) {
+            // Phones submit from a playlist only (direct links need a computer).
+            if (get(isPhone) && get(submitWizard).sourceMethod === 'links') {
+                submitWizard.update((s) => ({ ...s, sourceMethod: 'playlist' }));
+            }
             previouslyFocused = document.activeElement as HTMLElement | null;
             lockScroll();
             await tick();
@@ -135,6 +143,8 @@
     }
 
     $: canAdvanceStep1 = (() => {
+        // A new reciter can't be added from a phone (StepReciter says why).
+        if ($isPhone && state.reciterMode === 'new') return false;
         if (state.reciterMode === 'existing_combo') {
             return !!state.existingReciterSlug && !!state.existingComboSlug;
         }
@@ -148,11 +158,17 @@
     $: linksFilled = state.links.filter((r) => r.url.trim().length > 0);
     $: anyMalformed = linksFilled.some((r) => !isPlausibleUrl(r.url));
     $: canAdvanceStep2 =
-        state.sourceMethod === 'playlist'
+        $isPhone && state.sourceMethod !== 'playlist'
+            ? false
+            : state.sourceMethod === 'playlist'
             ? isPlausibleUrl(state.playlistUrl)
             : state.sourceMethod === 'links' && linksFilled.length > 0 && !anyMalformed;
     $: canAdvanceStep3 = !!state.combination.riwayah && !!state.combination.style;
+    // A wizard filled on desktop and then narrowed keeps the phone's limits.
+    $: phoneBlocked =
+        $isPhone && (state.reciterMode === 'new' || (!skipSourceAndDetails && state.sourceMethod !== 'playlist'));
     $: canSubmit =
+        !phoneBlocked &&
         state.attestations.distribution_rights &&
         state.attestations.links_verified &&
         state.attestations.storage_rights &&
@@ -283,15 +299,28 @@
         >
             <header>
                 <div class="title-row">
+                    {#if $isPhone}
+                        <button type="button" class="back-arrow" aria-label={closeLabel} on:click={closeSubmitWizard}>
+                            <Icon name="arrow-left" size={20} />
+                        </button>
+                    {/if}
                     <h2>{wizardTitle}</h2>
-                    <button
-                        type="button"
-                        class="close"
-                        aria-label={closeLabel}
-                        on:click={closeSubmitWizard}
-                    >×</button>
+                    {#if !$isPhone}
+                        <button
+                            type="button"
+                            class="close"
+                            aria-label={closeLabel}
+                            on:click={closeSubmitWizard}
+                        >×</button>
+                    {/if}
                 </div>
-                {#if !skipSourceAndDetails}
+                {#if $isPhone && !skipSourceAndDetails}
+                    <!-- Phone: one line + a progress bar instead of four labelled dots. -->
+                    <div class="phone-steps">
+                        <p class="phone-step-line" aria-current="step">{tr(lang, localizeDigits(m.dashboard_phone_submit_step({ n: step, label: stepLabel(step) })))}</p>
+                        <div class="phone-progress" aria-hidden="true"><span style:transform={`scaleX(${step / 4})`}></span></div>
+                    </div>
+                {:else if !skipSourceAndDetails}
                     <ol class="stepper" aria-label={stepperAria}>
                         {#each [1, 2, 3, 4] as n (n)}
                             <li
@@ -352,7 +381,9 @@
                     {/if}
                 </div>
                 <div class="right">
-                    <button type="button" class="ghost" on:click={closeSubmitWizard}>{cancelLabel}</button>
+                    {#if !$isPhone}
+                        <button type="button" class="ghost" on:click={closeSubmitWizard}>{cancelLabel}</button>
+                    {/if}
                     {#if skipSourceAndDetails}
                         <!-- existing_combo mode: skip steps 2-4 and hand off
                              straight to the RequestForm hosted by ReciterDetail
@@ -615,5 +646,94 @@
     }
     button.primary:hover:not(:disabled) .primary-glyph {
         transform: translateX(2px);
+    }
+    .back-arrow {
+        display: grid;
+        place-items: center;
+        flex: none;
+        width: 44px;
+        height: 44px;
+        padding: 0;
+        color: var(--text-secondary);
+        background: transparent;
+        border: none;
+        cursor: pointer;
+    }
+    :global([dir='rtl']) .back-arrow :global(svg) {
+        transform: scaleX(-1);
+    }
+    .phone-steps {
+        display: flex;
+        flex-direction: column;
+        gap: var(--s-2);
+        padding: 0 var(--s-4) var(--s-3);
+    }
+    .phone-step-line {
+        margin: 0;
+        font-size: var(--fs-body);
+        color: var(--text-secondary);
+    }
+    .phone-progress {
+        height: 3px;
+        border-radius: 2px;
+        background: var(--border-quiet);
+        overflow: hidden;
+    }
+    .phone-progress span {
+        display: block;
+        height: 100%;
+        background: var(--accent);
+        transform-origin: left center;
+        transition: transform var(--t-slow) var(--ease-out-quart);
+    }
+    :global([dir='rtl']) .phone-progress span { transform-origin: right center; }
+
+    /* ---------- Phone: a full-screen page ----------
+       Back arrow closes; one column; footer is Back + Continue on one 40px row. */
+    @media (max-width: 640px) {
+        .backdrop {
+            padding: 0;
+            align-items: stretch;
+            backdrop-filter: none;
+        }
+        .wizard {
+            width: 100%;
+            height: 100dvh;
+            max-height: none;
+            border: none;
+            border-radius: 0;
+            box-shadow: none;
+        }
+        header {
+            padding: var(--s-2) 0 0;
+            border-bottom: 1px solid var(--border-quiet);
+        }
+        .title-row {
+            justify-content: flex-start;
+            gap: var(--s-1);
+            padding: 0 var(--s-3) var(--s-2) var(--s-1);
+        }
+        h2 {
+            font-size: var(--fs-h3);
+        }
+        .body {
+            padding: var(--s-4);
+        }
+        footer {
+            padding: var(--s-2) var(--s-3) calc(var(--s-2) + env(safe-area-inset-bottom, 0px));
+        }
+        .right {
+            flex: 1;
+            justify-content: flex-end;
+        }
+        button.ghost,
+        button.primary {
+            height: 40px;
+            padding-block: 0;
+            font-size: var(--fs-body);
+        }
+        .primary-glyph {
+            display: none;
+        }
     }
 </style>

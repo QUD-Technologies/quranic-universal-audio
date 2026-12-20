@@ -18,6 +18,7 @@
     import { recordGuideViewed } from '../../api/guide-views';
     import { currentUser, markGuideReadLocally } from '../../stores/current-user';
     import { closeInfoModal, infoModalOpen } from '../../stores/info-modal';
+    import { isPhone } from '../../stores/viewport';
     import Modal from '../Modal.svelte';
     import { getOverviewDoc } from './overview';
     import OverviewContent from './OverviewContent.svelte';
@@ -37,8 +38,10 @@
     }
 </script>
 
-<Modal open={$infoModalOpen} size="narrow" elevated title={overviewDoc.title} on:close={closeInfoModal}>
-    <div slot="header" class="info-head">
+<!-- Phone: a full-screen page with a back arrow instead of a centered card. -->
+<Modal open={$infoModalOpen} size={$isPhone ? 'default' : 'narrow'} backOnPhone elevated title={overviewDoc.title}
+    on:close={closeInfoModal}>
+    <div slot="header" class="info-head" class:phone={$isPhone}>
         <h2 class="info-title">{overviewDoc.title}</h2>
     </div>
     <OverviewContent />
@@ -64,5 +67,14 @@
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
+    }
+    /* Phone: the back arrow leads, so the title starts after it and wraps. */
+    .info-head.phone {
+        justify-content: flex-start;
+        padding-inline-start: 0;
+    }
+    .info-head.phone .info-title {
+        text-align: start;
+        white-space: normal;
     }
 </style>

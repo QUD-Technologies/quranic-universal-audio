@@ -290,4 +290,9 @@
     @media (prefers-reduced-motion: reduce) {
         .progress::after { animation: none; }
     }
+    /* Phone: 40px buttons; lane and Align share one 40px row. */
+    @media (max-width: 640px) {
+        .btn, .btn.tiny { min-height: 40px; padding: 0 var(--s-4); font-size: var(--fs-body); }
+        .row, .foot { flex-wrap: wrap; }
+    }
 </style>

@@ -5,7 +5,7 @@
      */
     import { i18n } from '../../../../lib/i18n/locale.svelte';
     import * as m from '../../../../lib/paraglide/messages';
-    import SegIcon from './SegIcon.svelte';
+    import MobileIcon from '../../../../lib/components/mobile/MobileIcon.svelte';
 
     let { label, value, min, max, format = (n: number) => String(n), onChange }: {
         label: string;
@@ -24,10 +24,10 @@
     <span class="stepper-label">{label}</span>
     <div class="stepper-row">
         <button type="button" class="stepper-btn" aria-label={decLabel} disabled={value <= min}
-            onclick={() => onChange(value - 1)}><SegIcon name="minus" /></button>
+            onclick={() => onChange(value - 1)}><MobileIcon name="minus" /></button>
         <output class="stepper-value" aria-live="polite">{format(value)}</output>
         <button type="button" class="stepper-btn" aria-label={incLabel} disabled={value >= max}
-            onclick={() => onChange(value + 1)}><SegIcon name="plus" /></button>
+            onclick={() => onChange(value + 1)}><MobileIcon name="plus" /></button>
     </div>
 </div>
 

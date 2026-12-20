@@ -254,6 +254,33 @@
   "dashboard_notifs_view_active": "چالاک",
   "dashboard_notifs_view_archive": "ئەرشیف",
   "dashboard_notifs_view_aria": "دیمەنی ئاگادارکردنەوەکان",
+  "dashboard_phone_count": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} قاری",
+        "countPlural=other": "{count} قاری"
+      }
+    }
+  ],
+  "dashboard_phone_count_filtered": "{count} لە {total}",
+  "dashboard_phone_detail_review_button": "پێداچوونەوەی داواکاری",
+  "dashboard_phone_notifs_open": "ئاگادارکردنەوەکان",
+  "dashboard_phone_notifs_tab_updates": "نوێکارییەکان",
+  "dashboard_phone_notifs_tab_yours": "هی تۆ",
+  "dashboard_phone_notifs_updates_empty": "ئێستا هیچ نوێکارییەک نییە.",
+  "dashboard_phone_request_title": "داواکردنی {name}",
+  "dashboard_phone_search_open": "گەڕان و پاڵاوتنی قارییەکان",
+  "dashboard_phone_search_title": "گەڕان و پاڵاوتن",
+  "dashboard_phone_submit_links_unsupported": "لکاندنی بەستەرە ڕاستەوخۆکان پێویستی بە کۆمپیوتەرە. لە مۆبایل، لە جیاتی ئەوە بەستەری پلەیلیستێک بنێرە.",
+  "dashboard_phone_submit_new_unsupported": "زیادکردنی قورئانخوێنێکی نوێ پێویستی بە کۆمپیوتەرە. لە مۆبایل دەتوانیت داوای پێکهاتەیەکی هەبوو بکەیت، یان پێکهاتەیەکی نوێ لە پلەیلیستێکەوە بۆ قورئانخوێنێکی هەبوو زیاد بکەیت.",
+  "dashboard_phone_submit_step": "هەنگاوی {n} لە ٤ · {label}",
   "dashboard_request_auto_claim_hint_one_at_a_time": "لە هەر کاتێکدا یەک کار وەردەگریت — ئەگەر لە کاتی تەواوبوونی هاوتاکردندا کارێکت هەبێت، ئەم وەرگرتنە خۆکارە تێدەپەڕێنرێت.",
   "dashboard_request_auto_claim_hint_unchecked": "ئەگەر نیشان نەکرێت، بەشداربوویەکی تر دەتوانێت پێداچوونەوەکە وەربگرێت.",
   "dashboard_request_auto_claim_label": "دوای تەواوبوونی هاوتاکردن، خۆکارانە من وەک پێداچوونەوەکار دیاری بکە بۆ چاککردنەوەی هەڵەکان",

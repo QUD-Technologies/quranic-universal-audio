@@ -19,6 +19,7 @@
     import { get, writable } from 'svelte/store';
     import { fade, fly } from 'svelte/transition';
 
+    import { localizeDigits } from '$lib/i18n/format';
     import { localeStore, tr } from '$lib/i18n/locale-store';
     import { vocabLabel } from '$lib/i18n/vocab';
     import * as m from '$lib/paraglide/messages';
@@ -29,6 +30,7 @@
     import { catalogData } from '../../stores/catalog-data';
     import { openDetail } from '../../stores/dashboard-state';
     import { closeSubmitWizard, submitWizard } from '../../stores/submit-wizard';
+    import { isPhone } from '../../../../lib/stores/viewport';
 
     const queryStore = writable('');
 
@@ -171,9 +173,9 @@
         >
             <span class="mode-label">{modeExistingReciterLabel}</span>
             <span class="mode-hint"
-                >{tr(lang, m.dashboard_submit_mode_existing_reciter_hint({
+                >{localizeDigits(tr(lang, m.dashboard_submit_mode_existing_reciter_hint({
                     count: reciters.length,
-                }))}</span>
+                })), lang)}</span>
         </button>
         <button
             type="button"
@@ -245,9 +247,9 @@
                                             {/if}
                                         </span>
                                         <span class="combo-meta">
-                                            {tr(lang, m.dashboard_submit_combo_coverage({
+                                            {localizeDigits(tr(lang, m.dashboard_submit_combo_coverage({
                                                 count: d.chapter_count,
-                                            }))}
+                                            })), lang)}
                                         </span>
                                     </button>
                                 </li>
@@ -304,7 +306,7 @@
                                         <span class="r-name-ar" dir="rtl">{r.name_ar}</span>
                                     {/if}
                                     <span class="r-count">
-                                        {r.deliveries.length}
+                                        {localizeDigits(r.deliveries.length, lang)}
                                         <span class="r-count-unit"
                                             >{tr(lang, m.dashboard_submit_reciter_combos_unit({
                                                 count: r.deliveries.length,
@@ -317,6 +319,8 @@
                 </ul>
             {/if}
         </div>
+    {:else if $isPhone}
+        <p class="phone-unsupported" role="status">{tr(lang, m.dashboard_phone_submit_new_unsupported())}</p>
     {:else}
         <div class="pane new" in:fly={{ y: 4, duration: 180 }}>
             <p class="dup-hint">{newDupHint}</p>
@@ -776,4 +780,72 @@
         font-family: var(--font-mono);
     }
 
+    .phone-unsupported {
+        margin: 0;
+        padding: var(--s-3) var(--s-4);
+        font-size: var(--fs-body);
+        line-height: var(--lh-normal);
+        color: var(--state-requested-fg);
+        background: var(--state-requested-bg);
+        border-radius: var(--r-2);
+    }
+    /* Phone: the three modes stack as full-width rows. */
+    @media (max-width: 640px) {
+        .mode-toggle {
+            display: flex;
+            flex-direction: column;
+        }
+        .mode-btn {
+            min-height: 56px;
+            text-align: start;
+        }
+        .mode-track {
+            display: none;
+        }
+        .mode-btn.active {
+            background: var(--accent-tint-soft);
+            box-shadow: inset 3px 0 0 var(--accent);
+        }
+        :global([dir='rtl']) .mode-btn.active {
+            box-shadow: inset -3px 0 0 var(--accent);
+        }
+        .mode-label {
+            font-size: var(--fs-row);
+        }
+        .mode-hint {
+            font-size: var(--fs-meta);
+        }
+        .picker :global(input) {
+            min-height: 44px;
+        }
+        .result,
+        .combo-row {
+            min-height: 44px;
+        }
+        /* Result row: the Latin name gets the full width (count beside it),
+           the Arabic name its own line under it — neither is squeezed. */
+        .result {
+            grid-template-columns: minmax(0, 1fr) auto;
+            row-gap: 2px;
+            padding-block: var(--s-2);
+        }
+        .r-name-ar {
+            grid-column: 1 / -1;
+            grid-row: 2;
+            justify-self: start;
+        }
+        /* Picked reciter: names on their own line, the two actions share one
+           40px row under them. */
+        .picked-row {
+            flex-wrap: wrap;
+        }
+        .picked-actions {
+            gap: var(--s-2);
+        }
+        .picked-action {
+            height: 40px;
+            padding: 0 var(--s-3);
+            font-size: var(--fs-body);
+        }
+    }
 </style>

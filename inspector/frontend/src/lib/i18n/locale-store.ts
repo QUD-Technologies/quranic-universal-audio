@@ -24,6 +24,11 @@ export const localeStore = writable<Locale>(getLocale());
 // diffs) stay pinned `dir="ltr"` islands. Keep in lockstep with locale.svelte.ts.
 const RTL: ReadonlySet<string> = new Set<string>(['ar', 'ckb']);
 
+/** Whether `loc` reads right-to-left (Arabic-script UI). */
+export function isRtlLocale(loc: string): boolean {
+    return RTL.has(loc);
+}
+
 function applyDocument(loc: Locale): void {
     const el = document.documentElement;
     el.lang = loc;

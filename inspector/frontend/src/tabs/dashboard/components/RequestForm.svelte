@@ -30,6 +30,9 @@
         submitRequest,
     } from '../../../lib/api/requests';
     import CountryPicker from '../../../lib/components/CountryPicker.svelte';
+    import PhoneSelect from '../../../lib/components/mobile/PhoneSelect.svelte';
+    import Icon from '../../../lib/icons/Icon.svelte';
+    import { isPhone } from '../../../lib/stores/viewport';
     import { pushToast } from '../../../lib/stores/toast';
     import { loadCatalogJson } from '../../../lib/resources/catalog';
     import { isOwner } from '../../../lib/stores/current-user';
@@ -279,9 +282,27 @@
     }
 
     $: readOnly = mode === 'review';
+
+    // Phone choice lists (same entries as the desktop <select>s, incl. a
+    // current value the vocab doesn't list).
+    $: riwayahChoices = (void lang, withCurrent(riwayatOptions.map((r) => r.slug), riwayah)
+        .map((v) => ({ value: v, label: vocabLabel('riwayah', v) })));
+    $: styleChoices = (void lang, withCurrent(styleOptions.map((o) => o.slug), style)
+        .map((v) => ({ value: v, label: vocabLabel('style', v) })));
+    $: contextChoices = (void lang, [{ value: '', label: contextBlankOption },
+        ...withCurrent(contextOptions.map((c) => c.slug), recording_context)
+            .map((v) => ({ value: v, label: vocabLabel('context', v) }))]);
+
+    function withCurrent(slugs: string[], current: string): string[] {
+        return current && !slugs.includes(current) ? [...slugs, current] : slugs;
+    }
     $: title = tr(
         $localeStore,
-        mode === 'create'
+        // Phone: the riwayah · style are the form's first two fields, so the
+        // title is just the reciter (it stays on one line).
+        mode === 'create' && $isPhone
+            ? m.dashboard_phone_request_title({ name: reciter.name })
+            : mode === 'create'
             ? m.dashboard_request_title_create({
                   name: reciter.name,
                   riwayah: vocabLabel('riwayah', delivery.riwayah),
@@ -326,24 +347,34 @@
 
 <section class="request-form" aria-label={title}>
     <header>
+        {#if $isPhone}
+            <button class="back" type="button" aria-label={closeLabel} on:click={() => dispatch('close')}>
+                <Icon name="arrow-left" size={20} />
+            </button>
+        {/if}
         <h3>{title}</h3>
-        <button
-            class="close"
-            type="button"
-            aria-label={closeLabel}
-            on:click={() => dispatch('close')}>×</button>
+        {#if !$isPhone}
+            <button
+                class="close"
+                type="button"
+                aria-label={closeLabel}
+                on:click={() => dispatch('close')}>×</button>
+        {/if}
     </header>
 
     <div class="body">
     {#if mode === 'create'}
-        <div class="intro">
-            <p class="intro-heading">{guidelinesHeading}</p>
+        <!-- Phone: the guidelines fold behind their heading (still one tap away). -->
+        <details class="intro" open={!$isPhone}>
+            <!-- Desktop keeps the guidelines open: the heading isn't a toggle there. -->
+            <summary class="intro-heading" class:static={!$isPhone}
+                on:click={(e) => { if (!$isPhone) e.preventDefault(); }}>{guidelinesHeading}</summary>
             <ul class="rules">
                 <li>{guidelineVerifyAudio}</li>
                 <li>{guidelinePickBest}</li>
                 <li>{guidelineReview}</li>
             </ul>
-        </div>
+        </details>
     {:else if pending && $isOwner}
         <p class="intro">
             {tr(lang, m.dashboard_request_submitted_by_owner({
@@ -366,6 +397,9 @@
     <div class="grid">
         <label>
             <span>{fieldRiwayah}</span>
+            {#if $isPhone}
+            <PhoneSelect value={riwayah} options={riwayahChoices} label={fieldRiwayah} disabled={readOnly} onChange={(v) => (riwayah = v)} />
+            {:else}
             <select bind:value={riwayah} disabled={readOnly}>
                 {#each riwayatOptions as r (r.slug)}
                     <option value={r.slug}>{tr(lang, vocabLabel('riwayah', r.slug))}</option>
@@ -374,10 +408,14 @@
                     <option value={riwayah}>{tr(lang, vocabLabel('riwayah', riwayah))}</option>
                 {/if}
             </select>
+            {/if}
         </label>
 
         <label>
             <span>{fieldStyle}</span>
+            {#if $isPhone}
+            <PhoneSelect value={style} options={styleChoices} label={fieldStyle} disabled={readOnly} onChange={(v) => (style = v)} />
+            {:else}
             <select bind:value={style} disabled={readOnly}>
                 {#each styleOptions as s (s.slug)}
                     <option value={s.slug}>{tr(lang, vocabLabel('style', s.slug))}</option>
@@ -386,6 +424,7 @@
                     <option value={style}>{tr(lang, vocabLabel('style', style))}</option>
                 {/if}
             </select>
+            {/if}
         </label>
 
         <label>
@@ -415,6 +454,9 @@
 
         <label>
             <span>{fieldRecordingContext}</span>
+            {#if $isPhone}
+            <PhoneSelect value={recording_context} options={contextChoices} label={fieldRecordingContext} disabled={readOnly} onChange={(v) => (recording_context = v)} />
+            {:else}
             <select bind:value={recording_context} disabled={readOnly}>
                 <option value="">{contextBlankOption}</option>
                 {#each contextOptions as c (c.slug)}
@@ -424,12 +466,14 @@
                     <option value={recording_context}>{tr(lang, vocabLabel('context', recording_context))}</option>
                 {/if}
             </select>
+            {/if}
         </label>
 
         <label>
             <span>{fieldRecordingYear}</span>
             <input
                 type="number"
+                inputmode="numeric"
                 min={MIN_RECORDING_YEAR}
                 max={MAX_RECORDING_YEAR}
                 placeholder={yearPlaceholder}
@@ -460,7 +504,7 @@
 
     <label class="auto-claim">
         <input
-            type="checkbox"
+            type="checkbox" class="ui-check"
             bind:checked={autoClaim}
             disabled={readOnly}
         />
@@ -688,6 +732,7 @@
         border-radius: var(--r-2);
         font-size: var(--fs-meta);
     }
+    .intro-heading.static { cursor: default; }
     .error {
         margin: 0;
         padding: var(--s-3);
@@ -750,5 +795,114 @@
     }
     .ghost {
         color: var(--text-muted);
+    }
+    .intro > summary {
+        list-style: none;
+    }
+    .intro > summary::-webkit-details-marker {
+        display: none;
+    }
+    .back {
+        display: grid;
+        place-items: center;
+        flex: none;
+        width: 44px;
+        height: 44px;
+        padding: 0;
+        color: var(--text-secondary);
+        background: transparent;
+        border: none;
+    }
+    :global([dir='rtl']) .back :global(svg) {
+        transform: scaleX(-1);
+    }
+
+    /* ---------- Phone: a full-screen page ----------
+       Back arrow + wrapping title, one column of 44px fields, guidelines
+       folded, a 44px auto-claim row, and a footer whose buttons share one
+       40px row (owner review actions wrap to a second row). */
+    @media (max-width: 640px) {
+        .request-form {
+            width: 100%;
+            height: 100dvh;
+            max-height: none;
+            padding: 0;
+            gap: 0;
+            border: none;
+            border-radius: 0;
+        }
+        header {
+            margin: 0;
+            justify-content: flex-start;
+            gap: var(--s-1);
+            padding: var(--s-2) var(--s-3) var(--s-2) var(--s-1);
+            border-bottom: 1px solid var(--border-quiet);
+        }
+        header h3 {
+            font-size: var(--fs-h3);
+            line-height: 1.25;
+            overflow-wrap: anywhere;
+        }
+        .body {
+            padding: var(--s-4);
+            gap: var(--s-4);
+        }
+        .body > * {
+            flex-shrink: 0;
+        }
+        .grid {
+            grid-template-columns: 1fr;
+        }
+        .intro {
+            font-size: var(--fs-body);
+        }
+        .intro > summary {
+            display: flex;
+            align-items: center;
+            min-height: 40px;
+            cursor: pointer;
+            color: var(--accent);
+        }
+        input, textarea {
+            min-height: 44px;
+            padding: var(--s-2) var(--s-3);
+        }
+        /* The country picker's input lives in a child component. */
+        .body :global(input:not([type='checkbox'])) {
+            min-height: 44px;
+        }
+        label span {
+            font-size: var(--fs-meta);
+        }
+        .auto-claim {
+            align-items: center;
+            min-height: 44px;
+        }
+        .auto-claim input[type='checkbox'] {
+            width: 20px;
+            height: 20px;
+            min-height: 0;
+            margin: 0;
+        }
+        .auto-claim-label {
+            font-size: var(--fs-body);
+        }
+        .auto-claim-hint {
+            font-size: var(--fs-meta);
+        }
+        footer {
+            margin: 0;
+            flex-wrap: wrap;
+            padding: var(--s-2) var(--s-3) calc(var(--s-2) + env(safe-area-inset-bottom, 0px));
+            border-top: 1px solid var(--border-quiet);
+        }
+        footer button {
+            height: 40px;
+            padding: 0 var(--s-4);
+            font-size: var(--fs-body);
+        }
+        footer .primary {
+            flex: 1;
+        }
     }
 </style>
