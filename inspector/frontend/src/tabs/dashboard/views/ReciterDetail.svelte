@@ -914,6 +914,14 @@
            footer — stay clear of where the player sits. */
         padding-bottom: calc(var(--s-6) + var(--player-h, 72px));
     }
+    /* Phone: the request form is a full-screen page above the reciter page. */
+    @media (max-width: 640px) {
+        .form-backdrop {
+            padding: 0;
+            align-items: stretch;
+            background: var(--canvas);
+        }
+    }
 
     /* ---------- Phone: full-screen page, combination cards ---------- */
     .ph-head {

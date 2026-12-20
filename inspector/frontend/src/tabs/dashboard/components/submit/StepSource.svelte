@@ -22,6 +22,7 @@
     import * as m from '$lib/paraglide/messages';
     import { isPlausibleUrl } from '../../../../lib/utils/url';
     import { type LinkRow, submitWizard } from '../../stores/submit-wizard';
+    import { isPhone } from '../../../../lib/stores/viewport';
 
     $: state = $submitWizard;
     $: method = state.sourceMethod ?? 'links';
@@ -177,7 +178,9 @@
 
     {#key method}
         <div class="body-pane" in:fly={{ y: 4, duration: 180 }}>
-            {#if method === 'links'}
+            {#if method === 'links' && $isPhone}
+                <p class="phone-unsupported" role="status">{tr(lang, m.dashboard_phone_submit_links_unsupported())}</p>
+            {:else if method === 'links'}
                 <div class="links-grid">
                     <div class="examples">
                         <div
@@ -484,5 +487,40 @@
         font-size: 10.5px;
         color: var(--text-faint);
         line-height: 1.5;
+    }
+    .phone-unsupported {
+        margin: 0;
+        padding: var(--s-3) var(--s-4);
+        font-size: var(--fs-body);
+        line-height: var(--lh-normal);
+        color: var(--state-requested-fg);
+        background: var(--state-requested-bg);
+        border-radius: var(--r-2);
+    }
+    @media (max-width: 640px) {
+        .mode-toggle {
+            display: flex;
+            flex-direction: column;
+        }
+        .mode-btn {
+            min-height: 56px;
+            text-align: start;
+        }
+        .mode-track {
+            display: none;
+        }
+        .mode-btn.active {
+            background: var(--accent-tint-soft);
+            box-shadow: inset 3px 0 0 var(--accent);
+        }
+        :global([dir='rtl']) .mode-btn.active {
+            box-shadow: inset -3px 0 0 var(--accent);
+        }
+        .mode-label {
+            font-size: var(--fs-row);
+        }
+        .mode-hint {
+            font-size: var(--fs-meta);
+        }
     }
 </style>

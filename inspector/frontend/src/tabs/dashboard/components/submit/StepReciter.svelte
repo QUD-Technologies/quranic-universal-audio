@@ -29,6 +29,7 @@
     import { catalogData } from '../../stores/catalog-data';
     import { openDetail } from '../../stores/dashboard-state';
     import { closeSubmitWizard, submitWizard } from '../../stores/submit-wizard';
+    import { isPhone } from '../../../../lib/stores/viewport';
 
     const queryStore = writable('');
 
@@ -317,6 +318,8 @@
                 </ul>
             {/if}
         </div>
+    {:else if $isPhone}
+        <p class="phone-unsupported" role="status">{tr(lang, m.dashboard_phone_submit_new_unsupported())}</p>
     {:else}
         <div class="pane new" in:fly={{ y: 4, duration: 180 }}>
             <p class="dup-hint">{newDupHint}</p>
@@ -776,4 +779,60 @@
         font-family: var(--font-mono);
     }
 
+    .phone-unsupported {
+        margin: 0;
+        padding: var(--s-3) var(--s-4);
+        font-size: var(--fs-body);
+        line-height: var(--lh-normal);
+        color: var(--state-requested-fg);
+        background: var(--state-requested-bg);
+        border-radius: var(--r-2);
+    }
+    /* Phone: the three modes stack as full-width rows. */
+    @media (max-width: 640px) {
+        .mode-toggle {
+            display: flex;
+            flex-direction: column;
+        }
+        .mode-btn {
+            min-height: 56px;
+            text-align: start;
+        }
+        .mode-track {
+            display: none;
+        }
+        .mode-btn.active {
+            background: var(--accent-tint-soft);
+            box-shadow: inset 3px 0 0 var(--accent);
+        }
+        :global([dir='rtl']) .mode-btn.active {
+            box-shadow: inset -3px 0 0 var(--accent);
+        }
+        .mode-label {
+            font-size: var(--fs-row);
+        }
+        .mode-hint {
+            font-size: var(--fs-meta);
+        }
+        .picker :global(input) {
+            min-height: 44px;
+        }
+        .result,
+        .combo-row {
+            min-height: 44px;
+        }
+        /* Picked reciter: names on their own line, the two actions share one
+           40px row under them. */
+        .picked-row {
+            flex-wrap: wrap;
+        }
+        .picked-actions {
+            gap: var(--s-2);
+        }
+        .picked-action {
+            height: 40px;
+            padding: 0 var(--s-3);
+            font-size: var(--fs-body);
+        }
+    }
 </style>
