@@ -6,7 +6,9 @@
      * here so the sheets read the same: `.sheet-section` (ruled group),
      * `.sheet-label` (small caps heading), `.sheet-row` (48px row: icon ·
      * `.row-label` · trailing control), `.switch` + `.knob` (toggle, add `.on`),
-     * `.sheet-actions` + `.sheet-btn` (wrapping button group).
+     * `.sheet-actions` + `.sheet-btn` (wrapping button group), `.row-value`
+     * (muted trailing value), `.sheet-sub` + `.sheet-sub-label` (a labelled
+     * free-form block, e.g. an inline picker).
      */
     import type { Snippet } from 'svelte';
 
@@ -177,6 +179,20 @@
     }
     .sheet :global(.row-label) {
         flex: 1;
+    }
+    .sheet :global(.row-value) {
+        color: var(--text-muted);
+        font-size: var(--fs-meta);
+    }
+    .sheet :global(.sheet-sub) {
+        display: flex;
+        flex-direction: column;
+        gap: var(--s-2);
+        padding: var(--s-2) 4px var(--s-1);
+    }
+    .sheet :global(.sheet-sub-label) {
+        font-size: 0.95rem;
+        color: var(--text-primary);
     }
     .sheet :global(.switch) {
         position: relative;

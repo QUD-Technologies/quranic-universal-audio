@@ -14,6 +14,7 @@
     import LocaleSwitcher from './lib/components/LocaleSwitcher.svelte';
     import BottomPlayer from './lib/components/player/BottomPlayer.svelte';
     import DashboardPhoneActions from './lib/components/player/DashboardPhoneActions.svelte';
+    import DashboardPhoneMore from './lib/components/player/DashboardPhoneMore.svelte';
     import NowReciting from './lib/components/player/NowReciting.svelte';
     import PlayerMetaChip from './lib/components/player/PlayerMetaChip.svelte';
     import SignInModal from './lib/components/SignInModal.svelte';
@@ -210,6 +211,8 @@
             <svelte:fragment slot="phone-more" let:download let:canDownload>
                 {#if activeTab === TAB_NAMES.TIMESTAMPS}
                     <TimestampsPhoneMore {download} {canDownload} />
+                {:else}
+                    <DashboardPhoneMore {download} {canDownload} />
                 {/if}
             </svelte:fragment>
             <svelte:fragment slot="phone-actions">

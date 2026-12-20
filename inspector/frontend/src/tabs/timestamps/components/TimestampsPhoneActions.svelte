@@ -8,6 +8,7 @@
      * as a badge), full screen, and the view switch. Shuffle drops out — the
      * Mushaf reads on in order.
      */
+    import { localizeDigits } from '../../../lib/i18n/format';
     import { i18n } from '../../../lib/i18n/locale.svelte';
     import * as m from '../../../lib/paraglide/messages';
     import MobileIcon from '../../../lib/components/mobile/MobileIcon.svelte';
@@ -30,14 +31,14 @@
         ][$shuffleMode]!,
         mushaf: $mushafActive ? m.ts_mushaf_toggle_off_title() : m.ts_mushaf_toggle_on_title(),
         repeat: m.ts_mushaf_repeat_title(),
-        full: mushafFullscreen.on ? m.ts_mushaf_fullscreen_exit() : m.ts_mushaf_fullscreen_enter(),
+        full: mushafFullscreen.on ? m.ts_phone_fullscreen_exit() : m.ts_phone_fullscreen_enter(),
     }));
 </script>
 
 {#if $mushafActive}
     <PhoneIconButton label={t.repeat} pressed={mushafRepeat.running} onclick={() => (repeatOpen = true)}>
         <MobileIcon name="repeat" />
-        {#if mushafRepeat.at}<span class="badge">{mushafRepeat.at.n + 1}</span>{/if}
+        {#if mushafRepeat.at}<span class="badge">{localizeDigits(mushafRepeat.at.n + 1, i18n.locale)}</span>{/if}
     </PhoneIconButton>
     <PhoneIconButton label={t.full} pressed={mushafFullscreen.on} onclick={() => mushafFullscreen.toggle()}>
         <MobileIcon name={mushafFullscreen.on ? 'fullscreen-exit' : 'fullscreen'} />

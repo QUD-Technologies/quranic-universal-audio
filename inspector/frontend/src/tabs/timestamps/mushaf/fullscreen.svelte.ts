@@ -9,9 +9,10 @@
  * the bottom and the book grows into its space. A small handle pinned at the
  * bottom brings it back, overlaid on the book (`html.mushaf-dock-open`); it
  * slides away again once the pointer has left it for a moment and nothing in
- * it is in use (focus, an open drop-up, a verse being picked). Touch devices
- * have no handle: a tap on the page wakes the footer (MushafView), and it
- * slides away a few seconds after the last touch on it.
+ * it is in use (focus, an open drop-up, a verse being picked). Phones have
+ * no handle: a tap on the page wakes the footer (MushafView). On a touch-only
+ * device the footer slides away a few seconds after the last touch on it,
+ * unless a picker, sheet or dialog is open.
  *
  * Leaving the browser's full screen (Esc) leaves the mode too.
  *
@@ -125,9 +126,10 @@ class MushafFullscreen {
         const p = this.player;
         if (!p) return false;
         // Touch: `:hover` and focus stick to the last tapped button, so only an
-        // open picker or sheet keeps the footer up; each touch re-arms the timer.
+        // open picker, sheet or dialog keeps the footer up; each touch re-arms the timer.
         if (this.touchOnly()) {
-            return !!p.querySelector('[aria-expanded="true"]') || !!document.querySelector('.sheet-backdrop');
+            return !!p.querySelector('[aria-expanded="true"]')
+                || !!document.querySelector('[role="dialog"][aria-modal="true"]');
         }
         const active = document.activeElement;
         return p.matches(':hover')

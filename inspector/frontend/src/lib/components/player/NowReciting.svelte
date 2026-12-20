@@ -46,6 +46,7 @@
         granIconName,
         motionIconName,
         recitationAvailable,
+        recitationCharsAvailable,
         recitationAyahAt,
         recitationAyahs,
         recitationConfigStore,
@@ -287,6 +288,7 @@
     // Publish availability so the footer controls show exactly when shown.
     $effect(() => {
         recitationAvailable.set(shown);
+        recitationCharsAvailable.set(charsAvailable);
     });
 
     // Progress-bar drag release while paused. The bar seeks straight through

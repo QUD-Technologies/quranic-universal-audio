@@ -646,7 +646,7 @@
     class:phone={$isPhone}
     class:has-reciter={$playerContext.reciter !== null}
     style={accentVarText($recitationConfigStore.highlightColor, $theme$)}
-    bind:clientHeight={playerH}
+    bind:offsetHeight={playerH}
 >
     {#if $isPhone}
         {#if !$recitationAvailable}
@@ -961,6 +961,7 @@
         cursor: pointer;
     }
     .pplay:disabled { opacity: 0.35; cursor: not-allowed; }
+    .pplay[aria-busy='true']:disabled { opacity: 1; cursor: progress; }
     .psurah {
         flex: 1 1 auto;
         min-width: 0;

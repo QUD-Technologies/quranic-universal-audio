@@ -184,6 +184,23 @@
             ? window.innerHeight - ($isPhone ? 0 : DOCK_HANDLE_PX)
             : player ? player.getBoundingClientRect().top : window.innerHeight - playerH;
         boxHeight = Math.max(0, bottom - root.getBoundingClientRect().top);
+        centrePage();
+    }
+
+    // Phone full screen: the single page is width-bound, so the book (which
+    // top-aligns it) would leave the spare height below — pad the box by half
+    // of it to centre the page. Read after the book's own re-layout (two
+    // frames) and from the page's height only, which a shift doesn't change.
+    let centreTop = $state(0);
+    function centrePage(): void {
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+            if (!$isPhone || !mushafFullscreen.on) {
+                centreTop = 0;
+                return;
+            }
+            const book = element?.shadowRoot?.querySelector<HTMLElement>('.qm-view[data-slot="current"] .qm-book');
+            if (book) centreTop = Math.max(0, Math.floor((boxHeight - book.getBoundingClientRect().height) / 2));
+        }));
     }
 
     // ---- which pages are open ----
@@ -387,7 +404,6 @@
     /** The surah of a word (`s:a:w`) or ayah-end (`s:a`) anchor. */
     const surahOf = (anchor: string): number => Number(anchor.split(':')[0]) || 0;
 
-    /** A tap on a word (`loc`) or a verse marker (`verse`). */
     // ---- phone full screen: the footer is gone; any tap on the page wakes it ----
     let tapStart: { x: number; y: number; t: number } | null = null;
     let wokeAt = -Infinity;
@@ -406,6 +422,7 @@
         mushafFullscreen.reveal();
     }
 
+    /** A tap on a word (`loc`) or a verse marker (`verse`). */
     function onTap(detail: HitPayload, kind: 'loc' | 'verse'): void {
         // The tap that woke the footer only wakes it — it does not seek.
         if (performance.now() - wokeAt < WAKE_SWALLOW_MS) return;
@@ -534,7 +551,7 @@
     class="mv"
     class:mv-letters={$mushafLetters}
     bind:this={root}
-    style="{accentStyle}; height: {boxHeight}px"
+    style="{accentStyle}; height: {boxHeight}px; padding-top: {centreTop}px"
     onpointerdowncapture={onBookPointerDown}
     onpointerupcapture={onBookPointerUp}
 >
@@ -561,7 +578,7 @@
             {labels}
             navButtons={!$isPhone}
             {canNavigate}
-            onReady={() => { ready = true; keepSpread(element?.state?.current ?? []); }}
+            onReady={() => { ready = true; keepSpread(element?.state?.current ?? []); centrePage(); }}
             onPageChange={onPageChange}
             onWordTap={(d) => onTap(d, 'loc')}
             onAyahTap={(d) => onTap(d, 'verse')}
@@ -596,6 +613,7 @@
 <style>
     .mv {
         position: relative;
+        box-sizing: border-box;
         display: flex;
         overflow: hidden;
     }

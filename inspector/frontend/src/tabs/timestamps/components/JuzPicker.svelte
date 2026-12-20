@@ -101,7 +101,7 @@
             </button>
         {/each}
     </div>
-    <p class="hint">{m.ts_footer_juz_hint()}</p>
+    <p class="hint">{inline ? m.ts_phone_juz_hint() : m.ts_footer_juz_hint()}</p>
 {/snippet}
 
 {#if inline}
@@ -282,6 +282,6 @@
     /* The sheet already titles it; five columns keep surah names whole. */
     .juz-inline .title { display: none; }
     .juz-inline .head { justify-content: flex-start; }
-    .juz-inline .chip { min-height: 36px; }
+    .juz-inline .chip { min-height: 40px; padding-inline: var(--s-3); }
     .juz-inline .grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 </style>

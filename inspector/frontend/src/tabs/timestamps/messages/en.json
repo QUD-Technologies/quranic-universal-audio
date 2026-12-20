@@ -394,13 +394,11 @@
   "ts_profile_ghunnah_title": "Ghunnah",
   "ts_profile_pauses_title": "Pauses",
   "ts_profile_average": "Average length",
-  "ts_phone_more_title": "More",
   "ts_phone_section_display": "Display",
-  "ts_phone_section_line": "Reading line",
-  "ts_phone_section_playback": "Playback",
   "ts_phone_section_reciter": "Reciter",
   "ts_phone_wipe": "Karaoke wipe",
-  "ts_phone_show_line": "Show reading line",
-  "ts_phone_upcoming": "Upcoming text",
-  "ts_phone_mushaf_tajweed": "Tajweed colours"
+  "ts_phone_mushaf_tajweed": "Tajweed colours",
+  "ts_phone_fullscreen_enter": "Full screen",
+  "ts_phone_fullscreen_exit": "Exit full screen",
+  "ts_phone_juz_hint": "Random jumps only land in the selected juz. Tap any juz to build a custom range."
 }

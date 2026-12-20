@@ -240,7 +240,8 @@
     }
     /* Inline (phone sheet): full-width sliders, finger-sized swatches. */
     .hl-inline { display: flex; flex-direction: column; gap: var(--s-3); padding: var(--s-1) 0; }
-    .hl-inline .sw-row { justify-content: space-between; }
-    .hl-inline .sw { width: 32px; height: 32px; }
-    .hl-inline .ax input[type='range'] { height: 32px; }
+    /* Inline (phone sheet): 40px targets — two rows of four tiles. */
+    .hl-inline .sw-row { grid-template-columns: repeat(4, 1fr); gap: var(--s-2); }
+    .hl-inline .sw { aspect-ratio: auto; height: 40px; }
+    .hl-inline .ax input[type='range'] { height: 40px; }
 </style>

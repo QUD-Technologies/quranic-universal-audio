@@ -27,6 +27,7 @@
     import Modal from '../../../lib/components/Modal.svelte';
     import ReciterChip from '../../../lib/components/ReciterChip.svelte';
     import SearchInput from '../../../lib/components/SearchInput.svelte';
+    import { localizeDigits } from '../../../lib/i18n/format';
     import { i18n } from '../../../lib/i18n/locale.svelte';
     import * as m from '../../../lib/paraglide/messages';
     import { isHafs } from '../../../lib/riwayat';
@@ -214,7 +215,7 @@
                                 onclick={() => { pickerRiwayah = pickerRiwayah === c.slug ? '' : c.slug; }}
                             >
                                 {c.label}
-                                <span class="chip-n">{c.count}</span>
+                                <span class="chip-n">{localizeDigits(c.count, i18n.locale)}</span>
                             </button>
                         {/each}
                     </div>
@@ -270,7 +271,7 @@
                             onclick={() => (filterOpen = true)}
                         >
                             <MobileIcon name="filter" />
-                            {#if pickerRiwayah}<span class="ph-badge">1</span>{/if}
+                            {#if pickerRiwayah}<span class="ph-badge">{localizeDigits(1, i18n.locale)}</span>{/if}
                         </button>
                     {/if}
                 </div>
@@ -305,7 +306,7 @@
                         onclick={() => { pickerRiwayah = c.slug; filterOpen = false; }}
                     >
                         <span class="row-label">{c.label}</span>
-                        <span class="chip-n">{c.count}</span>
+                        <span class="chip-n">{localizeDigits(c.count, i18n.locale)}</span>
                     </button>
                 {/each}
             </section>

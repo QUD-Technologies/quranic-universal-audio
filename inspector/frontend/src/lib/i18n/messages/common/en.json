@@ -400,5 +400,10 @@
   "common_picker_reset": "Reset",
   "common_picker_show_results": "Show results ({count})",
   "common_picker_search_placeholder_short": "Search reciters",
-  "common_player_open_in_timestamps": "Open in Timestamps"
+  "common_player_open_in_timestamps": "Open in Timestamps",
+  "common_player_more_title": "More",
+  "common_player_section_line": "Reading line",
+  "common_player_section_playback": "Playback",
+  "common_player_show_line": "Show reading line",
+  "common_player_upcoming": "Upcoming text"
 }
