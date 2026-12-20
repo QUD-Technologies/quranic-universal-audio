@@ -728,9 +728,6 @@
         font-size: var(--seg-font-size-phone, 1.6rem);
         line-height: 1.7;
     }
-    .seg-row.seg-edit-target canvas {
-        height: 112px;
-    }
     .seg-silence-raw {
         display: none;
     }
