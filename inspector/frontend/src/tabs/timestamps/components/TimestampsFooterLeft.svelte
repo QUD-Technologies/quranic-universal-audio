@@ -32,6 +32,7 @@
     import * as m from '../../../lib/paraglide/messages';
     import { isHafs } from '../../../lib/riwayat';
     import { playerContext } from '../../../lib/stores/player-context';
+    import { playerFit, playerIdentityWidths } from '../../../lib/stores/player-fit';
     import { hasFinePointer } from '../../../lib/stores/viewport';
     import { LS_KEYS } from '../../../lib/utils/constants';
     import { combinationCompact, vocabLabel } from '../../../lib/utils/delivery-label';
@@ -108,6 +109,9 @@
     );
     const curSlug = $derived($playerContext.delivery?.slug ?? '');
     const curEntry = $derived(findTsEntryBySlug($catalogData.reciters, manifestSlugs, curSlug));
+    // The phone identity's riwayah / style corner (dropped when the name needs the room).
+    const curRiwayah = $derived(curEntry ? (i18n.locale, vocabLabel('riwayah', curEntry.delivery.riwayah)) : '');
+    const curStyle = $derived(curEntry ? (i18n.locale, vocabLabel('style', curEntry.delivery.style)) : '');
     const hasMany = $derived(entries.length > 1);
     const showReadings = $derived(!!curEntry && isHafs(curEntry.delivery.riwayah));
 
@@ -168,7 +172,12 @@
                 <PhoneReciterIdentity
                     nameEn={curEntry.reciter.name}
                     nameAr={curEntry.reciter.name_ar}
+                    riwayah={curRiwayah}
+                    style={curStyle}
                     switchable={hasMany}
+                    showTags={$playerFit.showTags}
+                    oneName={$playerFit.oneName}
+                    onMeasure={(w) => playerIdentityWidths.set(w)}
                 />
             {:else if curEntry}
                 <ReciterChip

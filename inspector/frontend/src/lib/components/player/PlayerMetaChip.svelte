@@ -18,6 +18,7 @@
     import { isPhone } from '../../stores/viewport';
     import { combinationCompact, vocabLabel } from '../../utils/delivery-label';
     import { compareDeliveries } from '../../utils/delivery-sort';
+    import { playerFit, playerIdentityWidths } from '../../stores/player-fit';
     import PhoneReciterIdentity from '../mobile/PhoneReciterIdentity.svelte';
     import ReciterChip from '../ReciterChip.svelte';
     import StatePill from '../StatePill.svelte';
@@ -93,6 +94,9 @@
                 style={liveDelivery ? tr(lang, vocabLabel('style', liveDelivery.style)) : ''}
                 bucket={liveDelivery?.bucket ?? null}
                 switchable={hasMany}
+                showTags={$playerFit.showTags}
+                oneName={$playerFit.oneName}
+                onMeasure={(w) => playerIdentityWidths.set(w)}
             />
         {:else if liveReciter}
             <ReciterChip
