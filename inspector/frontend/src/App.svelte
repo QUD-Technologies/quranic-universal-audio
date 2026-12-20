@@ -368,6 +368,10 @@
             flex-wrap: nowrap;
             align-items: center;
             gap: var(--s-1);
+            /* Never widen the page: an overflowing row would make the phone
+               browser zoom the whole layout out. scrollWidth still reports the
+               content, so header-fit keeps measuring the real overflow. */
+            overflow-x: clip;
         }
         header > :global(*) { flex: none; }
         .tab-bar {

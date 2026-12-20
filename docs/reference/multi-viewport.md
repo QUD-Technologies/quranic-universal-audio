@@ -72,7 +72,7 @@ When a second tab needs a piece that lives under `tabs/segments/`, **promote it 
 - **Short choices:** centred custom selectors (surah, ayah); a small enum cycles on tap (speed).
 - **Detail pages:** a desktop table becomes cards — one card per row, every field kept (wrapping, never truncated); tapping the card's text expands its history as a vertical timeline; its actions share one 40px row.
 - **Forms:** full-screen with a back arrow; custom selects (`PhoneSelect`) instead of native pickers; 44px fields at 16px text; long intros collapse into a `<details>`. Flows a phone can't do well say so in place (the submit wizard takes only an existing reciter + playlist).
-- **Admin (phone):** only Requests, Reviews and Releases; tabs sit in the body under the back-arrow title; each list is search + filter page + wrapping cards. Admin chrome stays English and its RTL mirroring is deferred (see `i18n.md`).
+- **Admin (phone):** only Users, Requests, Reviews and Releases (Users as `UsersPhoneList` cards, role + sort behind the filter page, the user detail full screen); tabs sit in the body under the back-arrow title; each list is search + filter page + wrapping cards. Admin chrome stays English and its RTL mirroring is deferred (see `i18n.md`).
 - **Onboarding:** phone-only guides (`PHONE_GUIDE_KEYS` in `guides/registry.ts`) gate the first phone edit even when every desktop guide is read.
 
 ## Verifying a change

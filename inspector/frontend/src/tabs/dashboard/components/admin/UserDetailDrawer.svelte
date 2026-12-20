@@ -257,6 +257,7 @@
 
     .drawer-scroll { flex: 1; min-height: 0; overflow: auto; padding: var(--s-5); }
 
+
     .stat-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--s-3); margin-bottom: var(--s-6); }
     .stat { padding: var(--s-3) var(--s-4); background: var(--panel); border: 1px solid var(--border-quiet); border-radius: var(--r-2); }
     .stat .v { font-family: var(--font-mono); font-size: 20px; font-variant-numeric: tabular-nums; color: var(--text-primary); line-height: 1.1; }
@@ -272,4 +273,22 @@
     }
     .d-section > h3 .n { font-family: var(--font-mono); color: var(--text-faint); text-transform: none; letter-spacing: 0; }
     .none { margin: 0; color: var(--text-faint); font-size: var(--fs-meta); }
+    /* Phone: a full-screen page; Back is a 40px target, the stats a 2×2 grid. */
+    @media (max-width: 640px) {
+        .drawer {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            min-width: 0;
+            border-left: 0;
+            box-shadow: none;
+            z-index: 140;
+        }
+        .drawer-head { padding: var(--s-3) var(--s-4); }
+        .drawer-back { width: 40px; height: 40px; font-size: 20px; }
+        .who .login { font-size: var(--fs-row); overflow-wrap: anywhere; }
+        .meta { overflow-wrap: anywhere; }
+        .drawer-scroll { padding: var(--s-4); }
+        .stat-strip { grid-template-columns: repeat(2, 1fr); gap: var(--s-2); margin-bottom: var(--s-5); }
+    }
 </style>
