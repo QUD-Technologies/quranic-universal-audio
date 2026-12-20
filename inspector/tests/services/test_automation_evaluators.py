@@ -568,7 +568,7 @@ def test_stale_ts_regen_reruns_a_data_failure_once_the_reviewer_edited(monkeypat
     )
 
     evaluators.eval_stale_ts_regen(
-        AutomationConfig(stale_ts_regen=StaleTsRegenConfig(enabled=True)), _now()
+        AutomationConfig(stale_ts_regen=StaleTsRegenConfig(enabled=True, guard_minutes=30)), _now()
     )
 
     assert launched == ["rec_a"]
