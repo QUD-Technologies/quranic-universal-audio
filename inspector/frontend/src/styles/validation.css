@@ -412,14 +412,18 @@
 .val-action-btn-muted { background: var(--btn-slate-bg); color: var(--text-primary); }
 .val-action-btn-muted:hover { background: var(--btn-slate-bg-hover); }
 
-/* ---- Phone (≤ 640px): finger-sized accordion controls + one action row ---- */
-@media (max-width: 640px) {
+/* ---- Touch screens of any width (tablets too): finger-sized guide button ---- */
+@media (pointer: coarse) {
     .val-guide-btn {
         width: 32px;
         height: 32px;
         flex-basis: 32px;
         font-size: 0.9rem;
     }
+}
+
+/* ---- Phone (≤ 640px): finger-sized accordion controls + one action row ---- */
+@media (max-width: 640px) {
     .val-btn {
         min-height: 36px;
         padding: 4px 10px;

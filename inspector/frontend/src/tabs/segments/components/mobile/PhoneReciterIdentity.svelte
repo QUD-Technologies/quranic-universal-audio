@@ -35,22 +35,32 @@
 
     const narrator = $derived(riwayah ? shortRiwayah(riwayah) : '');
 
-    // Full riwayah when it fits the corner, narrator otherwise. Measured
-    // against an offscreen copy of the full line, re-checked on resize.
-    let lineEl: HTMLElement | undefined = $state();
-    let fullEl: HTMLElement | undefined = $state();
+    // Full riwayah only when it fits beside the names on one line each;
+    // otherwise the narrator alone, so the names keep the room before they
+    // ever wrap. Measured from offscreen unwrapped copies, re-checked on resize.
+    const GAP_PX = 8;
+    let rootEl: HTMLElement | undefined = $state();
+    let measureEl: HTMLElement | undefined = $state();
+    let switchEl: HTMLElement | undefined = $state();
     let fitsFull = $state(true);
     $effect(() => {
-        if (!lineEl || !fullEl) return;
+        if (!rootEl || !measureEl || !switchEl) return;
         void riwayah;
-        const line = lineEl;
-        const full = fullEl;
+        void nameAr;
+        void nameEn;
+        const root = rootEl;
+        const m = measureEl;
+        const sw = switchEl;
         const measure = (): void => {
-            fitsFull = full.offsetWidth <= line.clientWidth;
+            const widths = (sel: string): number =>
+                Math.max(0, ...[...m.querySelectorAll<HTMLElement>(sel)].map((e) => e.offsetWidth));
+            const names = widths('.m-name');
+            const corner = Math.max(widths('.m-full'), widths('.m-style'));
+            fitsFull = names + corner + sw.offsetWidth + 2 * GAP_PX <= root.clientWidth;
         };
         measure();
         const ro = new ResizeObserver(measure);
-        ro.observe(line);
+        ro.observe(root);
         return () => ro.disconnect();
     });
 </script>
@@ -60,25 +70,31 @@
     {#if label}<span>{label}</span>{/if}
 {/snippet}
 
-<span class="pri">
+<span class="pri" bind:this={rootEl}>
     <span class="names">
         {#if nameAr}<span class="name-ar" dir="rtl">{nameAr}</span>{/if}
         <span class="name-en" dir="ltr">{nameEn}</span>
     </span>
     <span class="tags">
         {#if bucket || riwayah}
-            <span class="tag" bind:this={lineEl} title={riwayah}>
+            <span class="tag" title={riwayah}>
                 {@render riwayahLine(fitsFull ? riwayah : narrator)}
             </span>
-            <span class="tag measure" bind:this={fullEl} aria-hidden="true">{@render riwayahLine(riwayah)}</span>
         {/if}
         {#if style}<span class="tag">{style}</span>{/if}
     </span>
-    <span class="switch" aria-hidden="true">⇄</span>
+    <span class="switch" bind:this={switchEl} aria-hidden="true">⇄</span>
+    <span class="measure" bind:this={measureEl} aria-hidden="true">
+        {#if nameAr}<span class="m-name name-ar">{nameAr}</span>{/if}
+        <span class="m-name name-en">{nameEn}</span>
+        <span class="m-full tag">{@render riwayahLine(riwayah)}</span>
+        {#if style}<span class="m-style tag">{style}</span>{/if}
+    </span>
 </span>
 
 <style>
     .pri {
+        position: relative;
         display: flex;
         align-items: flex-start;
         gap: 8px;
@@ -92,12 +108,17 @@
         min-width: 0;
         line-height: 1.25;
     }
+    /* The Arabic name sits flush with the English one: left on an LTR
+       page, right on an RTL page (its own dir is rtl either way). */
     .name-ar {
         font-family: var(--font-arabic, inherit);
         font-size: var(--fs-body);
         font-weight: 500;
         color: var(--text-primary);
-        text-align: start;
+        text-align: left;
+    }
+    :global([dir='rtl']) .name-ar {
+        text-align: right;
     }
     .name-en {
         font-size: var(--fs-meta);
@@ -127,11 +148,22 @@
         width: 100%;
         white-space: nowrap;
     }
-    .tag.measure {
+    .measure {
         position: absolute;
-        width: auto;
         visibility: hidden;
         pointer-events: none;
+        font-size: 11px;
+    }
+    .measure > span {
+        position: absolute;
+        width: max-content;
+        white-space: nowrap;
+    }
+    .measure .name-ar {
+        font-size: var(--fs-body);
+    }
+    .measure .name-en {
+        font-size: var(--fs-meta);
     }
     .tag :global(.pill.sm) {
         padding: 0;

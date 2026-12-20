@@ -754,9 +754,12 @@
     }
     /* Phone: the guide entry is an icon (+ unread dot); its label stays as
        the accessible name. */
-    @media (max-width: 640px) {
+    @media (pointer: coarse) {
         .seg-subtabs { height: 40px; }
         .seg-subtab { padding: 0 var(--s-4); }
+        .seg-guide-entry { min-height: 40px; }
+    }
+    @media (max-width: 640px) {
         .seg-guide-entry {
             min-width: 44px;
             min-height: 44px;
