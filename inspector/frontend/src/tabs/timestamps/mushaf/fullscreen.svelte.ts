@@ -9,7 +9,10 @@
  * the bottom and the book grows into its space. A small handle pinned at the
  * bottom brings it back, overlaid on the book (`html.mushaf-dock-open`); it
  * slides away again once the pointer has left it for a moment and nothing in
- * it is in use (focus, an open drop-up, a verse being picked).
+ * it is in use (focus, an open drop-up, a verse being picked). Phones have
+ * no handle: a tap on the page wakes the footer (MushafView). On a touch-only
+ * device the footer slides away a few seconds after the last touch on it,
+ * unless a picker, sheet or dialog is open.
  *
  * Leaving the browser's full screen (Esc) leaves the mode too.
  *
@@ -27,7 +30,10 @@ const PLAYER_SELECTOR = '.player';
 const DOCK_DELAY_MS = 1200;
 /** Revealed footer hides this long after the pointer leaves it. */
 const HIDE_DELAY_MS = 1200;
+/** Touch has no "pointer left": the woken footer stays this long after the last touch on it. */
+const TOUCH_HIDE_DELAY_MS = 3000;
 const DISPLAY_FULL_QUERY = '(display-mode: fullscreen)';
+const FINE_POINTER_QUERY = '(any-pointer: fine)';
 
 class MushafFullscreen {
     on = $state(false);
@@ -104,7 +110,7 @@ class MushafFullscreen {
                 this.revealed = false;
                 document.documentElement.classList.remove(OPEN_CLASS);
             }
-        }, HIDE_DELAY_MS);
+        }, this.touchOnly() ? TOUCH_HIDE_DELAY_MS : HIDE_DELAY_MS);
     }
 
     private dock(): void {
@@ -119,10 +125,20 @@ class MushafFullscreen {
     private footerBusy(): boolean {
         const p = this.player;
         if (!p) return false;
+        // Touch: `:hover` and focus stick to the last tapped button, so only an
+        // open picker, sheet or dialog keeps the footer up; each touch re-arms the timer.
+        if (this.touchOnly()) {
+            return !!p.querySelector('[aria-expanded="true"]')
+                || !!document.querySelector('[role="dialog"][aria-modal="true"]');
+        }
         const active = document.activeElement;
         return p.matches(':hover')
             || (!!active && active !== document.body && p.contains(active))
             || !!p.querySelector('[aria-expanded="true"]');
+    }
+
+    private touchOnly(): boolean {
+        return !window.matchMedia?.(FINE_POINTER_QUERY).matches;
     }
 
     private readonly onEnter = (): void => this.reveal();
@@ -133,12 +149,14 @@ class MushafFullscreen {
         this.player?.addEventListener('mouseenter', this.onEnter);
         this.player?.addEventListener('mouseleave', this.onLeave);
         this.player?.addEventListener('focusout', this.onLeave);
+        this.player?.addEventListener('pointerdown', this.onEnter);
     }
 
     private detachPlayer(): void {
         this.player?.removeEventListener('mouseenter', this.onEnter);
         this.player?.removeEventListener('mouseleave', this.onLeave);
         this.player?.removeEventListener('focusout', this.onLeave);
+        this.player?.removeEventListener('pointerdown', this.onEnter);
         this.player = null;
     }
 
@@ -167,6 +185,9 @@ class MushafFullscreen {
     windowFull(): boolean {
         if (document.fullscreenElement) return false;
         if (this.displayQuery?.matches) return true;
+        // The size test only means "F11 / OS full screen" with a mouse: a
+        // touch device's window commonly fills its screen already.
+        if (!window.matchMedia?.(FINE_POINTER_QUERY).matches) return false;
         return window.innerWidth >= screen.width && window.innerHeight >= screen.height;
     }
 

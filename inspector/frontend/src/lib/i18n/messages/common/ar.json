@@ -447,5 +447,10 @@
   "common_picker_filter_button_active": "التصفية والترتيب، {count} نشطة",
   "common_picker_reset": "إعادة الضبط",
   "common_picker_show_results": "عرض النتائج ({count})",
-  "common_picker_search_placeholder_short": "ابحث عن قارئ"
+  "common_picker_search_placeholder_short": "ابحث عن قارئ",
+  "common_player_open_in_timestamps": "افتح في الطوابع الزمنية",
+  "common_player_more_title": "المزيد",
+  "common_player_section_line": "سطر التلاوة",
+  "common_player_section_playback": "التشغيل",
+  "common_player_upcoming": "النص القادم"
 }

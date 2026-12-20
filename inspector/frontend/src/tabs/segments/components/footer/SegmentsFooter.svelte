@@ -32,7 +32,7 @@
     import LoadingSpinner from '../../../../lib/components/player/LoadingSpinner.svelte';
     import SurahPicker from '../../../../lib/components/player/SurahPicker.svelte';
     import ReciterChip from '../../../../lib/components/ReciterChip.svelte';
-    import PhoneReciterIdentity from '../mobile/PhoneReciterIdentity.svelte';
+    import PhoneReciterIdentity from '../../../../lib/components/mobile/PhoneReciterIdentity.svelte';
     import Icon from '../../../../lib/icons/Icon.svelte';
     import type { IconName } from '../../../../lib/icons/index';
     import { editingMode } from '../../../../lib/stores/editing-mode';

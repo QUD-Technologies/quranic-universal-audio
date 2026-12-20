@@ -9,6 +9,8 @@
  *   - `recitationOpen`        — line collapse state (persisted)
  *   - `recitationAvailable`   — true while the section is actually shown
  *     (published reciter + timestamps loaded); the footer controls gate on it.
+ *   - `recitationCharsAvailable` — the loaded timings carry letter spans, so
+ *     letter-by-letter has something to animate (false for word-level-only).
  *
  * Mutations go through the exported helpers so the footer stays declarative.
  */
@@ -26,6 +28,7 @@ export const recitationOpacityByGranularity = writable<Record<Granularity, numbe
 );
 export const recitationOpen = writable<boolean>(initial.collapsed === null ? true : !initial.collapsed);
 export const recitationAvailable = writable<boolean>(false);
+export const recitationCharsAvailable = writable<boolean>(false);
 /** Persistent paint policy: true leaves silent timing borrowers visible without
  * giving them the active highlight. It only changes letter-mode paint. */
 export const recitationSilentOmit = writable<boolean>(initial.silentOmit);

@@ -1587,7 +1587,7 @@ import type { Segment } from '../../../../lib/types/view-models';
         white-space: pre-wrap;
         overflow-wrap: anywhere;
     }
-    .seg-flag-note :global(.phone-icon) {
+    .seg-flag-note :global(.mobile-icon) {
         margin-top: 2px;
         color: var(--state-warn-fg);
     }

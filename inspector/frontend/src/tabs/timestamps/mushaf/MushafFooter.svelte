@@ -7,11 +7,12 @@
     import { i18n } from '$lib/i18n/locale.svelte';
     import * as m from '$lib/paraglide/messages';
     import { clickOutside } from '../../../lib/actions/click-outside';
-    import { mushafActive, mushafAvailable, mushafLetters, mushafMode, mushafTajweed } from '../stores/mushaf';
+    import { mushafActive, mushafAvailable, mushafLetters, mushafTajweed } from '../stores/mushaf';
     import MushafRepeatPanel from './MushafRepeatPanel.svelte';
     import MushafSettings from './MushafSettings.svelte';
     import { mushafFullscreen } from './fullscreen.svelte';
     import { mushafRepeat } from './repeat.svelte';
+    import { toggleMushafView } from './view-toggle';
 
     let open = $state<'repeat' | 'settings' | null>(null);
 
@@ -48,9 +49,7 @@
     );
 
     function toggleView(): void {
-        mushafFullscreen.exit();
-        mushafMode.update((v) => !v);
-        mushafRepeat.stop();
+        toggleMushafView();
         open = null;
     }
 

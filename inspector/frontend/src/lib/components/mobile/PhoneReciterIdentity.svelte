@@ -8,7 +8,8 @@
 
 <script lang="ts">
     /**
-     * PhoneReciterIdentity — the phone footer's reciter button body.
+     * PhoneReciterIdentity — the phone footers' reciter button body (Segments
+     * footer, shell player).
      *
      * Both names in full (Arabic over English, wrapping only when a name is
      * longer than the row). The delivery sits in the opposite corner as two
@@ -16,8 +17,8 @@
      * alone ("Hafs") — and the recitation style. The review state rides as the
      * StatePill's dot; its label stays for assistive tech.
      */
-    import StatePill from '../../../../lib/components/StatePill.svelte';
-    import type { PublicBucket } from '../../../../lib/types/public-bucket';
+    import StatePill from '../StatePill.svelte';
+    import type { PublicBucket } from '../../types/public-bucket';
 
     let {
         nameEn,
@@ -25,12 +26,15 @@
         riwayah = '',
         style = '',
         bucket = null,
+        switchable = true,
     }: {
         nameEn: string;
         nameAr?: string | null;
         riwayah?: string;
         style?: string;
         bucket?: PublicBucket | null;
+        /** Show the ⇄ hint — false when tapping has nothing to switch to. */
+        switchable?: boolean;
     } = $props();
 
     const narrator = $derived(riwayah ? shortRiwayah(riwayah) : '');
@@ -44,19 +48,20 @@
     let switchEl: HTMLElement | undefined = $state();
     let fitsFull = $state(true);
     $effect(() => {
-        if (!rootEl || !measureEl || !switchEl) return;
+        if (!rootEl || !measureEl) return;
         void riwayah;
         void nameAr;
         void nameEn;
         const root = rootEl;
         const m = measureEl;
         const sw = switchEl;
+        const switchW = (): number => sw?.offsetWidth ?? 0;
         const measure = (): void => {
             const widths = (sel: string): number =>
                 Math.max(0, ...[...m.querySelectorAll<HTMLElement>(sel)].map((e) => e.offsetWidth));
             const names = widths('.m-name');
             const corner = Math.max(widths('.m-full'), widths('.m-style'));
-            fitsFull = names + corner + sw.offsetWidth + 2 * GAP_PX <= root.clientWidth;
+            fitsFull = names + corner + switchW() + 2 * GAP_PX <= root.clientWidth;
         };
         measure();
         const ro = new ResizeObserver(measure);
@@ -83,7 +88,7 @@
         {/if}
         {#if style}<span class="tag">{style}</span>{/if}
     </span>
-    <span class="switch" bind:this={switchEl} aria-hidden="true">⇄</span>
+    {#if switchable}<span class="switch" bind:this={switchEl} aria-hidden="true">⇄</span>{/if}
     <span class="measure" bind:this={measureEl} aria-hidden="true">
         {#if nameAr}<span class="m-name name-ar">{nameAr}</span>{/if}
         <span class="m-name name-en">{nameEn}</span>

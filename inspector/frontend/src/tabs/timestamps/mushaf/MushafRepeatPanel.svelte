@@ -244,4 +244,15 @@
     .mr-go:disabled { opacity: 0.4; cursor: default; }
     .mr-ghost { color: var(--text-secondary); background: transparent; box-shadow: inset 0 0 0 1px var(--border-strong); }
     .mr-actions button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    /* Phones: the panel fills its bottom sheet with finger-sized choices — each
+       segmented row spans the width, selects and the action are 40px+. */
+    @media (max-width: 640px) {
+        .mr { width: 100%; max-width: none; font-size: var(--fs-body); }
+        .mr :global(.seg) { display: flex; }
+        .mr :global(.seg-btn) { flex: 1 1 0; min-height: 40px; padding: 0 4px; white-space: normal; }
+        .mr-fields { grid-template-columns: auto minmax(0, 1fr) 5em; }
+        .mr-fields select { min-height: 40px; font-size: 16px; }
+        .mr-actions button { flex: 1 1 auto; min-height: 44px; }
+    }
 </style>

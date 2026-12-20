@@ -31,6 +31,7 @@
     import { ensureDashCovering } from '../../../lib/playback/dash-covering';
     import { recitationConfigStore } from '../../../lib/recitation-animation/recitation-settings';
     import { themeStore, THEME_CHANGE_EVENT } from '../../../lib/stores/theme.svelte';
+    import { isPhone } from '../../../lib/stores/viewport';
     import type { AudioPeaks, PeakBucket, SegmentPeaks } from '../../../lib/types/peaks-transport';
     import type { TsVerseData } from '../../../lib/types/ts-client';
     import { themeColor } from '../../../lib/utils/canvas-theme';
@@ -61,6 +62,9 @@
     // ---- Local layout constants ----
     const TS_WAVEFORM_DEFAULT_WIDTH = 1200;
     const TS_WAVEFORM_HEIGHT = 200;
+    // Phones: a thin pinned strip — peaks, playhead and the current-word
+    // band only (boundary strokes are noise at this height).
+    const TS_WAVEFORM_PHONE_HEIGHT = 40;
 
     // Pixel tolerance for "same boundary" deduplication across tiers.
     const BOUNDARY_DEDUP_EPS = 1;
@@ -96,7 +100,14 @@
     let containerEl: HTMLDivElement;
     let waveformRef: WaveformCanvas;
     let canvasWidth = TS_WAVEFORM_DEFAULT_WIDTH;
-    const canvasHeight = TS_WAVEFORM_HEIGHT;
+    $: canvasHeight = $isPhone ? TS_WAVEFORM_PHONE_HEIGHT : TS_WAVEFORM_HEIGHT;
+    // A height change (tier switch) invalidates the peaks snapshot, same as a
+    // width change does.
+    let _drawnHeight = TS_WAVEFORM_HEIGHT;
+    $: if (canvasHeight !== _drawnHeight) {
+        _drawnHeight = canvasHeight;
+        recaptureBase();
+    }
 
     // ---- Peaks ----
 
@@ -685,13 +696,15 @@
         // minimum threshold — lines become unreadable noise when too dense.
         const avgPhSpacing = phonemeXs.length > 1 ? width / phonemeXs.length : Infinity;
         const avgLtSpacing = letterXs.length  > 1 ? width / letterXs.length  : Infinity;
-        _strokeLines(ctx,
+        if (!$isPhone) _strokeLines(ctx,
             avgPhSpacing >= MIN_PHONEME_LINE_SPACING_PX ? phonemeXs : [],
             height, phonemeColor, PHONEME_LINE_WIDTH);
-        _strokeLines(ctx,
-            avgLtSpacing >= MIN_LETTER_LINE_SPACING_PX ? letterXs : [],
-            height, letterColor, LETTER_LINE_WIDTH);
-        _strokeLines(ctx, wordXs, height, wordColor, WORD_LINE_WIDTH);
+        if (!$isPhone) {
+            _strokeLines(ctx,
+                avgLtSpacing >= MIN_LETTER_LINE_SPACING_PX ? letterXs : [],
+                height, letterColor, LETTER_LINE_WIDTH);
+            _strokeLines(ctx, wordXs, height, wordColor, WORD_LINE_WIDTH);
+        }
 
         // 4. Playhead. Zoom-aware via `tToX` — playback outside the visible
         // window gets `px` past [0, width], clipped by canvas (i.e. no visible
@@ -948,6 +961,10 @@
         const w = Math.max(1, Math.floor(rect.width));
         if (w === canvasWidth) return;
         canvasWidth = w;
+        recaptureBase();
+    }
+
+    function recaptureBase(): void {
         const key = _baseCacheKey ?? '';
         _baseImageData = null;
         if (peaks) {

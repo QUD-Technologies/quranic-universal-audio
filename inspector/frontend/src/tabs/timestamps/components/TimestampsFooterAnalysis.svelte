@@ -10,22 +10,17 @@
      * All operate on the shared player (dashPort) + timestamps display stores.
      * The help button opens the shortcuts/guide drop-up.
      */
-    import { get } from 'svelte/store';
-
     import { i18n } from '$lib/i18n/locale.svelte';
     import * as m from '$lib/paraglide/messages';
     import { clickOutside } from '../../../lib/actions/click-outside';
-    import { dashPort } from '../../../lib/playback/dash-port';
     import { ControlIcon } from '../../../lib/recitation-animation';
-    import { LS_KEYS } from '../../../lib/utils/constants';
     import { highlightWipe, showLetters, showPhonemes, wordProfile } from '../stores/display';
     import { loopTarget } from '../stores/playback';
     import { reportMode, reportModeActive } from '../stores/report-mode';
-    import { loadedVerse } from '../stores/verse';
-    import { findWordAt } from '../utils/loop-target';
     import MushafFooter from '../mushaf/MushafFooter.svelte';
     import { mushafActive } from '../stores/mushaf';
     import TajweedSettingsPanel from './TajweedSettingsPanel.svelte';
+    import { toggleLetters, toggleLoop, togglePhonemes, toggleWipe } from '../utils/display-actions';
 
     let guideOpen = $state(false);
     let tajweedOpen = $state(false);
@@ -60,29 +55,6 @@
     );
     /** Why an analysis control is inert right now, or '' when it isn't. */
     const inertTitle = $derived($wordProfile ? wordProfileTitle : '');
-
-    function persist(key: string, v: boolean): void {
-        try { localStorage.setItem(key, String(v)); } catch { /* ignore */ }
-    }
-    function toggleLetters(): void {
-        showLetters.update((v) => { persist(LS_KEYS.TS_SHOW_LETTERS, !v); return !v; });
-    }
-    function togglePhonemes(): void {
-        showPhonemes.update((v) => { persist(LS_KEYS.TS_SHOW_PHONEMES, !v); return !v; });
-    }
-    function toggleWipe(): void {
-        highlightWipe.update((v) => !v); // self-persists (see stores/display)
-    }
-    function toggleLoop(): void {
-        if (get(loopTarget)) { loopTarget.set(null); return; }
-        const lv = get(loadedVerse);
-        if (!lv) return;
-        const t = dashPort.currentTimeMs() / 1000 - lv.tsSegOffset;
-        const words = lv.data.words;
-        const w = findWordAt(t, words, false) ?? words[0];
-        if (!w) return;
-        loopTarget.set({ kind: 'word', startSec: w.start, endSec: w.end, wordIndex: words.indexOf(w) });
-    }
 
     type GuideRow = {
         icon?: 'letters' | 'phonemes';

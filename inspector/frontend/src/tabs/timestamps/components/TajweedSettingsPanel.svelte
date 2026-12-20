@@ -701,4 +701,33 @@
     .waqf-cap {
         flex: 1 1 auto;
     }
+
+    /* Phones: the panel fills a full-screen modal in one column, at finger size:
+       40px rows whose colour chip and switch are both 40px targets (the switch
+       draws the sheets' 40×24 track inside its 40px box). The modal header
+       carries the title and Reset (TimestampsPhoneMore), so the head goes. */
+    @media (max-width: 640px) {
+        .tjs { min-width: 0; max-width: none; padding: 0 var(--s-3) var(--s-4); }
+        .tjs-cols { grid-template-columns: minmax(0, 1fr); }
+        .tjs-head { display: none; }
+        .tjs-row { min-height: 40px; margin-bottom: 0; font-size: var(--fs-body); white-space: normal; }
+        .tjs-control { gap: var(--s-2); }
+        .tjs-swatch { width: 40px; height: 40px; }
+        .tjs-toggle,
+        .tjs-toggle.on { position: relative; width: 44px; height: 40px; background: transparent; border: 0; }
+        .tjs-toggle::before {
+            content: '';
+            position: absolute;
+            inset: 8px 2px;
+            background: var(--panel);
+            border: 1px solid var(--border-default);
+            border-radius: 999px;
+            transition: background var(--t-fast), border-color var(--t-fast);
+        }
+        .tjs-toggle.on::before { background: var(--accent-tint); border-color: var(--accent); }
+        .tjs-toggle .knob { position: absolute; top: 11px; inset-inline-start: 5px; width: 18px; height: 18px; margin: 0; }
+        .tjs-toggle.on .knob { transform: translateX(16px); }
+        :global([dir='rtl']) .tjs-toggle.on .knob { transform: translateX(-16px); }
+        .tjs-h4 { min-height: 40px; }
+    }
 </style>
