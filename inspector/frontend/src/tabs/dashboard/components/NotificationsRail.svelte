@@ -83,9 +83,17 @@
     });
 
 
+    // Ids that were still unopened when the phone page last opened. The server
+    // marks the list seen on every poll, so on a phone `seen_at` alone can't
+    // say what is new by the time the page is opened.
+    let openedFresh = $state<number[]>([]);
+
     // Reading i18n.locale re-derives card labels/badges/bodies on locale switch.
     const updateCards = $derived((i18n.locale, announcements.active.map(announcementCard)));
-    const yourCards = $derived((i18n.locale, notifications.active.map((n) => notificationCard(n, $canSeeReporter))));
+    const yourCards = $derived((i18n.locale, notifications.active.map((n) => {
+        const card = notificationCard(n, $canSeeReporter);
+        return openedFresh.includes(n.id) ? { ...card, unseen: true } : card;
+    })));
     const archivedCards = $derived(
         (i18n.locale, notifications.archived.map((n) => notificationCard(n, $canSeeReporter, true))),
     );
@@ -95,9 +103,14 @@
     // Whatever is on screen counts as opened: always on desktop, while the page
     // is open on a phone. Clears the phone bell's sticky badge.
     $effect(() => {
-        if ((!$isPhone || phonePanels.notifs) && notifications.unopenedIds.length > 0) {
-            notifications.acknowledge();
+        const pending = notifications.unopenedIds;
+        if ($isPhone && !phonePanels.notifs) {
+            openedFresh = [];
+            return;
         }
+        if (pending.length === 0) return;
+        if ($isPhone) openedFresh = [...pending];
+        notifications.acknowledge();
     });
 
     const badge = $derived(announcements.unread + notifications.unread);
