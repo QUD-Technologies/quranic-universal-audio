@@ -399,5 +399,6 @@
   "common_picker_filter_button_active": "Filter & sort, {count} active",
   "common_picker_reset": "Reset",
   "common_picker_show_results": "Show results ({count})",
-  "common_picker_search_placeholder_short": "Search reciters"
+  "common_picker_search_placeholder_short": "Search reciters",
+  "common_player_open_in_timestamps": "Open in Timestamps"
 }

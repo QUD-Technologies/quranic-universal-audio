@@ -32,7 +32,7 @@
     import LoadingSpinner from '../../../../lib/components/player/LoadingSpinner.svelte';
     import SurahPicker from '../../../../lib/components/player/SurahPicker.svelte';
     import ReciterChip from '../../../../lib/components/ReciterChip.svelte';
-    import PhoneReciterIdentity from '../mobile/PhoneReciterIdentity.svelte';
+    import PhoneReciterIdentity from '../../../../lib/components/mobile/PhoneReciterIdentity.svelte';
     import Icon from '../../../../lib/icons/Icon.svelte';
     import type { IconName } from '../../../../lib/icons/index';
     import { editingMode } from '../../../../lib/stores/editing-mode';
@@ -89,7 +89,7 @@
     import ShortcutsGuide from './ShortcutsGuide.svelte';
     import { hasFinePointer, isPhone } from '../../../../lib/stores/viewport';
     import PhoneMoreSheet from '../mobile/PhoneMoreSheet.svelte';
-    import SegIcon from '../mobile/SegIcon.svelte';
+    import MobileIcon from '../../../../lib/components/mobile/MobileIcon.svelte';
 
     export let reciterTask: ReciterTask | null = null;
     export let chipActionBusy: '' | 'unclaim' | 'mark' = '';
@@ -716,7 +716,7 @@
                                 aria-label={moreLabel}
                                 title={moreLabel}
                                 on:click={() => (moreOpen = true)}
-                            ><SegIcon name="more" /></button>
+                            ><MobileIcon name="more" /></button>
                         {:else}
                         <button
                             type="button"

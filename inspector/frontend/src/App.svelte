@@ -13,6 +13,7 @@
     import InfoModal from './lib/components/info/InfoModal.svelte';
     import LocaleSwitcher from './lib/components/LocaleSwitcher.svelte';
     import BottomPlayer from './lib/components/player/BottomPlayer.svelte';
+    import DashboardPhoneActions from './lib/components/player/DashboardPhoneActions.svelte';
     import NowReciting from './lib/components/player/NowReciting.svelte';
     import PlayerMetaChip from './lib/components/player/PlayerMetaChip.svelte';
     import SignInModal from './lib/components/SignInModal.svelte';
@@ -32,6 +33,7 @@
     import TimestampsFooterLeft from './tabs/timestamps/components/TimestampsFooterLeft.svelte';
     import TimestampsFooterOpenSegments from './tabs/timestamps/components/TimestampsFooterOpenSegments.svelte';
     import TimestampsFooterReport from './tabs/timestamps/components/TimestampsFooterReport.svelte';
+    import TimestampsPhoneActions from './tabs/timestamps/components/TimestampsPhoneActions.svelte';
     import TimestampsTab from './tabs/timestamps/TimestampsTab.svelte';
 
     // `activeTab` follows the shared store so external navigation (e.g. the
@@ -190,6 +192,25 @@
             <svelte:fragment slot="download-lead">
                 {#if activeTab === TAB_NAMES.TIMESTAMPS}
                     <TimestampsFooterOpenSegments />
+                {/if}
+            </svelte:fragment>
+            <!-- Phone rows (BottomPlayer renders these instead of the slots above). -->
+            <svelte:fragment slot="phone-identity">
+                {#if activeTab === TAB_NAMES.TIMESTAMPS}
+                    <TimestampsFooterLeft phone />
+                {:else}
+                    <PlayerMetaChip
+                        reciter={$playerContext.reciter}
+                        delivery={$playerContext.delivery}
+                        on:select={onCombinationSelect}
+                    />
+                {/if}
+            </svelte:fragment>
+            <svelte:fragment slot="phone-actions">
+                {#if activeTab === TAB_NAMES.TIMESTAMPS}
+                    <TimestampsPhoneActions />
+                {:else}
+                    <DashboardPhoneActions />
                 {/if}
             </svelte:fragment>
         </BottomPlayer>

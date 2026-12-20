@@ -1,18 +1,18 @@
 <script lang="ts" module>
-    /** Stroke icons for the phone layout's icon-only controls. 24×24 grid,
-     *  `currentColor`, so every icon follows its button's token colour. */
-    export type SegIconName =
+    /** Stroke icons for the phone layout's icon-only controls (every tab).
+     *  24×24 grid, `currentColor`, so every icon follows its button's token colour. */
+    export type MobileIconName =
         | 'play' | 'pause' | 'adjust' | 'split' | 'merge-up' | 'merge-down'
         | 'delete' | 'flag' | 'edit' | 'more' | 'check' | 'ignore' | 'context'
         | 'fill' | 'fill-up' | 'fill-down' | 'close' | 'minus' | 'plus' | 'history'
-        | 'no-match' | 'auto' | 'goto' | 'timing' | 'merge';
+        | 'no-match' | 'auto' | 'goto' | 'timing' | 'merge' | 'mushaf';
 </script>
 
 <script lang="ts">
-    let { name, size = 20 }: { name: SegIconName; size?: number } = $props();
+    let { name, size = 20 }: { name: MobileIconName; size?: number } = $props();
 </script>
 
-<svg class="seg-icon" viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" focusable="false">
+<svg class="mobile-icon" viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" focusable="false">
     {#if name === 'play'}
         <path class="fill" d="M8 5.5v13l10.5-6.5z" />
     {:else if name === 'pause'}
@@ -63,11 +63,13 @@
         <path d="M3 18h18M7 18v-4M12 18V8M17 18v-6M5 5h4M15 5h4" />
     {:else if name === 'auto'}
         <rect x="3" y="7" width="18" height="10" rx="2" /><path d="M12 3v4M12 17v4M9.5 14.5l2.5-5 2.5 5M10.3 13h3.4" />
+    {:else if name === 'mushaf'}
+        <path d="M12 6.5C10 5 7.5 4.6 4 5v13c3.5-.4 6 0 8 1.5 2-1.5 4.5-1.9 8-1.5V5c-3.5-.4-6 0-8 1.5zM12 6.5v13" />
     {/if}
 </svg>
 
 <style>
-    .seg-icon {
+    .mobile-icon {
         display: block;
         flex: none;
         fill: none;
@@ -76,7 +78,7 @@
         stroke-linecap: round;
         stroke-linejoin: round;
     }
-    .seg-icon .fill {
+    .mobile-icon .fill {
         fill: currentColor;
         stroke: none;
     }

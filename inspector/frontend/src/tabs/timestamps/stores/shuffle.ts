@@ -14,6 +14,7 @@
  */
 import { derived, get, writable } from 'svelte/store';
 
+import { dashPort } from '../../../lib/playback/dash-port';
 import { exitLoop } from '../../../lib/playback/loop';
 
 const LS_SHUFFLE_RECITER = 'ts_shuffle_reciter';
@@ -78,4 +79,12 @@ export function cycleShuffle(): void {
         shuffleReciter.set(false);
         shuffleAyah.set(false);
     }
+}
+
+/** The shuffle button tap (desktop + phone footers): cycle the mode, and when
+ *  shuffle turns on while paused, jump to a random ayah straight away. */
+export function tapShuffle(): void {
+    const wasPaused = dashPort.paused;
+    cycleShuffle();
+    if (wasPaused && get(shuffleMode) !== 0) requestManualShuffle();
 }

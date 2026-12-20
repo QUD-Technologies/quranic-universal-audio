@@ -125,7 +125,7 @@ import type { Segment } from '../../../../lib/types/view-models';
     import { isPhone } from '../../../../lib/stores/viewport';
     import PhoneRefEditor from '../mobile/PhoneRefEditor.svelte';
     import PhoneRowActions, { type PhoneAction } from '../mobile/PhoneRowActions.svelte';
-    import SegIcon from '../mobile/SegIcon.svelte';
+    import MobileIcon from '../../../../lib/components/mobile/MobileIcon.svelte';
 
     // ---- Required ----
     export let seg: Segment;
@@ -1324,7 +1324,7 @@ import type { Segment } from '../../../../lib/types/view-models';
             {/if}
             {#if isFlagged && !flagEditing}
                 <div class="seg-flag-note">
-                    <SegIcon name="flag" size={14} />
+                    <MobileIcon name="flag" size={14} />
                     <span>{seg.flag?.comment}</span>
                 </div>
             {/if}
@@ -1453,7 +1453,7 @@ import type { Segment } from '../../../../lib/types/view-models';
                     <span class="seg-text-ref" class:seg-history-changed={changedRef} use:editGate on:click={onRefTextClick}>{formatRef(seg.matched_ref, $quranRefs?.verse_word_counts)}</span>
                     {#if $isPhone && !readOnly && !isContext}
                         <button type="button" class="seg-meta-btn seg-ref-edit-btn" aria-label={editRefButtonLabel}
-                            title={editRefButtonLabel} use:editGate on:click={onEditRefClick}><SegIcon name="edit" size={16} /></button>
+                            title={editRefButtonLabel} use:editGate on:click={onEditRefClick}><MobileIcon name="edit" size={16} /></button>
                     {/if}
                     {#if isEditingThisRow && $editMode === 'reference' && $isPhone}
                         <PhoneRefEditor {seg} chapter={rowChapter} />
@@ -1468,12 +1468,12 @@ import type { Segment } from '../../../../lib/types/view-models';
                     <span class="seg-meta-trail">
                         {#if showGotoBtn && !isContext}
                             <button type="button" class="seg-meta-btn seg-meta-goto" aria-label={gotoButtonLabel}
-                                title={gotoButtonLabel} on:click={onGotoClick}><SegIcon name="goto" size={18} /></button>
+                                title={gotoButtonLabel} on:click={onGotoClick}><MobileIcon name="goto" size={18} /></button>
                         {/if}
                         {#if showPlayBtn}
                             <button type="button" class="seg-meta-btn seg-meta-play" class:is-playing={playActive}
                                 aria-label={playButtonTitle} title={playButtonTitle} on:click={onPlayClick}>
-                                <SegIcon name={playActive ? 'pause' : 'play'} size={18} />
+                                <MobileIcon name={playActive ? 'pause' : 'play'} size={18} />
                             </button>
                         {/if}
                     </span>
@@ -1587,7 +1587,7 @@ import type { Segment } from '../../../../lib/types/view-models';
         white-space: pre-wrap;
         overflow-wrap: anywhere;
     }
-    .seg-flag-note :global(.seg-icon) {
+    .seg-flag-note :global(.mobile-icon) {
         margin-top: 2px;
         color: var(--state-warn-fg);
     }

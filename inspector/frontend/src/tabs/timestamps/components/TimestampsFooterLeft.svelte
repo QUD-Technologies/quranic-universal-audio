@@ -11,16 +11,18 @@
      * recitation the open drop-up carries the readings side panel
      * (ReadingProfile) at its side, at the drop-up's height. The
      * bookmark + panel buttons live on the now-reciting filmstrip.
+     *
+     * `phone` renders the picker trigger alone (names only, filling the
+     * player's first row); shuffle moves to TimestampsPhoneActions.
      */
     import { onMount, tick } from 'svelte';
-    import { get } from 'svelte/store';
 
     import { clickOutside } from '../../../lib/actions/click-outside';
+    import PhoneReciterIdentity from '../../../lib/components/mobile/PhoneReciterIdentity.svelte';
     import ReciterChip from '../../../lib/components/ReciterChip.svelte';
     import SearchInput from '../../../lib/components/SearchInput.svelte';
     import { i18n } from '../../../lib/i18n/locale.svelte';
     import * as m from '../../../lib/paraglide/messages';
-    import { dashPort } from '../../../lib/playback/dash-port';
     import { isHafs } from '../../../lib/riwayat';
     import { playerContext } from '../../../lib/stores/player-context';
     import { LS_KEYS } from '../../../lib/utils/constants';
@@ -34,7 +36,7 @@
         type TsPublishedEntry,
     } from '../services/ts-published';
     import { mushafActive } from '../stores/mushaf';
-    import { cycleShuffle, requestManualShuffle, shuffleMode } from '../stores/shuffle';
+    import { shuffleMode, tapShuffle } from '../stores/shuffle';
     import JuzPicker from './JuzPicker.svelte';
     import ReadingProfile from './ReadingProfile.svelte';
 
@@ -49,6 +51,8 @@
             m.ts_footer_shuffle_both_label(),
         ]),
     );
+
+    let { phone = false }: { phone?: boolean } = $props();
 
     let manifestSlugs = $state(new Set<string>());
     let pickerOpen = $state(false);
@@ -137,14 +141,9 @@
         juzOpen = !juzOpen;
     }
 
-    function onShuffleClick(): void {
-        const wasPaused = dashPort.paused;
-        cycleShuffle();
-        if (wasPaused && get(shuffleMode) !== 0) requestManualShuffle();
-    }
 </script>
 
-<div class="tfl">
+<div class="tfl" class:phone>
     <!-- Reciter picker (published only, no state pill) -->
     <div class="picker-wrap" use:clickOutside={closePicker}>
         <button
@@ -154,7 +153,13 @@
             aria-haspopup={hasMany ? 'listbox' : undefined}
             aria-expanded={hasMany ? pickerOpen : undefined}
         >
-            {#if curEntry}
+            {#if curEntry && phone}
+                <PhoneReciterIdentity
+                    nameEn={curEntry.reciter.name}
+                    nameAr={curEntry.reciter.name_ar}
+                    switchable={hasMany}
+                />
+            {:else if curEntry}
                 <ReciterChip
                     name={curEntry.reciter.name}
                     nameAr={curEntry.reciter.name_ar}
@@ -234,11 +239,11 @@
 
     <!-- Tri-state shuffle cycle (double-height, right of the picker). The
          Mushaf view reads on in order, so shuffle is off there. -->
-    {#if !$mushafActive}
+    {#if !$mushafActive && !phone}
     <button
         type="button" class="shuffle-btn" class:on={$shuffleMode !== 0}
         aria-label={SHUFFLE_LABEL[$shuffleMode]} title={SHUFFLE_LABEL[$shuffleMode]}
-        onclick={onShuffleClick}
+        onclick={tapShuffle}
     ><span class="shuffle-imgs">
             <!-- Both glyphs render once (decoded at mount); the cycle only flips
                  which is visible via CSS — no src swap, so no per-toggle decode. -->
@@ -429,4 +434,16 @@
     }
     .opt:hover { background: var(--accent-tint-soft); }
     .opt.active { background: var(--accent-tint); }
+
+    /* Phone: the trigger fills the player's identity cell at row height. */
+    .tfl.phone { flex: 1 1 auto; display: flex; }
+    .tfl.phone .picker-wrap { flex: 1 1 auto; display: flex; }
+    .tfl.phone .picker-trigger {
+        flex: 1 1 auto;
+        min-height: 40px;
+        padding: 2px 10px;
+        border-radius: var(--r-2);
+    }
+    .tfl.phone .picker-trigger:disabled { opacity: 1; }
+    .tfl.phone .muted { padding-inline: 0; overflow-wrap: anywhere; }
 </style>

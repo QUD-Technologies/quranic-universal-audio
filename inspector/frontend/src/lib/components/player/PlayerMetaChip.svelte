@@ -4,6 +4,8 @@
      * Shows current reciter + combination meta. When the reciter has more
      * than one combination, clicking opens a dropup to switch combination
      * (delivery). With a single combination, the chip is non-interactive.
+     * On phones the chip body is the shared PhoneReciterIdentity (names in
+     * full, riwayah + style in the corner) filling the player's first row.
      */
     import { createEventDispatcher } from 'svelte';
 
@@ -13,8 +15,10 @@
     import { catalogData } from '../../../tabs/dashboard/stores/catalog-data';
     import { clickOutside } from '../../actions/click-outside';
     import type { PublicDelivery, PublicReciter } from '../../types/generated/schemas';
-    import { combinationCompact } from '../../utils/delivery-label';
+    import { isPhone } from '../../stores/viewport';
+    import { combinationCompact, vocabLabel } from '../../utils/delivery-label';
     import { compareDeliveries } from '../../utils/delivery-sort';
+    import PhoneReciterIdentity from '../mobile/PhoneReciterIdentity.svelte';
     import ReciterChip from '../ReciterChip.svelte';
     import StatePill from '../StatePill.svelte';
 
@@ -81,7 +85,16 @@
         aria-expanded={hasMany ? open : undefined}
         aria-haspopup={hasMany ? 'listbox' : undefined}
     >
-        {#if liveReciter}
+        {#if liveReciter && $isPhone}
+            <PhoneReciterIdentity
+                nameEn={liveReciter.name}
+                nameAr={liveReciter.name_ar}
+                riwayah={liveDelivery ? tr(lang, vocabLabel('riwayah', liveDelivery.riwayah)) : ''}
+                style={liveDelivery ? tr(lang, vocabLabel('style', liveDelivery.style)) : ''}
+                bucket={liveDelivery?.bucket ?? null}
+                switchable={hasMany}
+            />
+        {:else if liveReciter}
             <ReciterChip
                 name={liveReciter.name}
                 nameAr={liveReciter.name_ar}
@@ -218,4 +231,26 @@
     }
     .opt:hover { background: var(--accent-tint-soft); }
     .opt.active { background: var(--accent-tint); }
+
+    @media (max-width: 640px) {
+        .wrap { flex: 1 1 auto; display: flex; }
+        .meta {
+            flex: 1 1 auto;
+            min-height: 40px;
+            padding: 2px 10px;
+            border-radius: var(--r-2);
+        }
+        .meta:disabled { opacity: 1; }
+        .name {
+            white-space: normal;
+            overflow-wrap: anywhere;
+            padding-inline: 0;
+            font-size: var(--fs-meta);
+        }
+        .dropup {
+            min-width: 0;
+            max-width: none;
+            width: calc(100vw - 2 * var(--s-3));
+        }
+    }
 </style>

@@ -43,7 +43,9 @@ Touch sizing follows the **pointer**, not the width: `@media (pointer: coarse)` 
 | Filter & sort bottom sheet | `lib/components/picker/PickerFilterSheet.svelte` | Every sort/filter/state tab of a list behind one filter button with an active-count badge. |
 | Stacked reciter chip | `lib/components/ReciterChip.svelte` (`stacked`, `wrap`) | Arabic over English name, no flag. |
 | Phone icon row | `tabs/segments/components/mobile/PhoneRowActions.svelte` | One row of 44px icon actions; `choices` turns one icon into a small menu (Merge ↑/↓). |
-| Icon set | `tabs/segments/components/mobile/SegIcon.svelte` | Stroke icons in `currentColor`. |
+| Icon set | `lib/components/mobile/MobileIcon.svelte` | Stroke icons in `currentColor`. |
+| 40px icon button | `lib/components/mobile/PhoneIconButton.svelte` | One square icon action (`pressed` = accent on-state); stretches with its row. |
+| Reciter identity | `lib/components/mobile/PhoneReciterIdentity.svelte` | Names in full (Arabic over English) + optional riwayah/style corner, `switchable` ⇄. Footer identity cells. |
 | Icon + short word label | `tabs/segments/components/mobile/CardActionLabel.svelte` | Full label on desktop, icon + one word on phone. |
 | ⋯ sheet | `tabs/segments/components/mobile/PhoneMoreSheet.svelte` | Rare actions and preferences behind one tap. |
 | Stepper | `tabs/segments/components/mobile/Stepper.svelte` | − value + input without a keyboard. |
@@ -58,6 +60,7 @@ When a second tab needs a piece that lives under `tabs/segments/`, **promote it 
 - **App chrome (phone):** two header rows — QUD³ mark + language · theme · profile, then the tabs. The Hugging Face Space pill (`lib/utils/space-header.ts`) and the profile's role badge are hidden; the project links live in a Dashboard-only strip pinned under the player (`ExternalLinks variant="strip"`), whose height lifts the player stack through `--shell-links-h` (0 elsewhere). Anything new fixed to the bottom adds that var to its offset.
 
 - **Lists:** cards stacked meta → content → one icon row. Focused/selected state reveals extra actions (Flag) instead of showing them on every card.
+- **Shell player (Dashboard + Timestamps):** `BottomPlayer` on phones is two rows — identity (`phone-identity` slot) + tab actions (`phone-actions`), then ▶ · surah · speed · `phone-more`. Every trailing control is a 40px column with the same gap in both rows, so the icons line up from the inline-end edge. The progress rail shows only when there is no filmstrip. The player publishes its measured height as `--player-h` on phones (the static token stays the desktop value), so NowReciting and tab paddings stack on the real height.
 - **Footers:** at most two rows — identity/state + primary action, then transport. Everything else goes in the ⋯ sheet. A mode that takes over (save preview) fills the whole row with equal-width buttons.
 - **Pickers / search pages:** two chrome rows max — back-arrow title, then search + filter icon. Options with zero results are hidden, not dimmed.
 - **Categories / tabs inside a view:** a pill strip that sets the same store the desktop control sets; tapping the active pill returns to the base view.
