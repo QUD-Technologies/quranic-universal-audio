@@ -499,11 +499,14 @@
                                     nameAr={c.reciter.name_ar}
                                     country={c.reciter.country}
                                     subline={deliveryMeta(c.delivery)}
-                                    bucket={c.delivery.bucket}
+                                    bucket={$isPhone ? null : c.delivery.bucket}
                                     variant="compact"
                                     wrap={$isPhone}
                                     stacked={$isPhone}
                                 />
+                                {#if $isPhone && c.delivery.bucket}
+                                    <StatePill state={c.delivery.bucket} size="sm" />
+                                {/if}
                                 {#if st}
                                     <PickerReviewStatus login={st.login} markedReady={st.markedReady} />
                                 {/if}

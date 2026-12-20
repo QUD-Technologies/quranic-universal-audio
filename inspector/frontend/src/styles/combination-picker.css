@@ -209,8 +209,17 @@
         flex: 1 1 0;
         min-width: 0;
     }
+    /* Coverage · hours on one line, aligned date below: two lines, so the
+       figures never outgrow a one-name chip and push the pills down. */
     .combo-row .row-figures {
         order: 1;
+        display: grid;
+        grid-template-columns: auto auto;
+        column-gap: var(--s-2);
+        justify-items: end;
+    }
+    .combo-row .row-figures .aligned {
+        grid-column: 1 / -1;
     }
     .combo-row::after {
         content: '';
