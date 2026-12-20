@@ -270,6 +270,7 @@
     }
   ],
   "dashboard_phone_count_filtered": "{count} of {total}",
+  "dashboard_phone_detail_review_button": "Review request",
   "dashboard_phone_notifs_open": "Notifications",
   "dashboard_phone_notifs_tab_updates": "Updates",
   "dashboard_phone_notifs_tab_yours": "Yours",

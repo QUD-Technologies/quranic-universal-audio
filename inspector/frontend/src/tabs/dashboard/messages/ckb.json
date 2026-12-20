@@ -270,6 +270,7 @@
     }
   ],
   "dashboard_phone_count_filtered": "{count} لە {total}",
+  "dashboard_phone_detail_review_button": "پێداچوونەوەی داواکاری",
   "dashboard_phone_notifs_open": "ئاگادارکردنەوەکان",
   "dashboard_phone_notifs_tab_updates": "نوێکارییەکان",
   "dashboard_phone_notifs_tab_yours": "هی تۆ",

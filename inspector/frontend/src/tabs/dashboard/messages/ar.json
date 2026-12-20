@@ -286,6 +286,7 @@
     }
   ],
   "dashboard_phone_count_filtered": "{count} من {total}",
+  "dashboard_phone_detail_review_button": "مراجعة الطلب",
   "dashboard_phone_notifs_open": "الإشعارات",
   "dashboard_phone_notifs_tab_updates": "المستجدات",
   "dashboard_phone_notifs_tab_yours": "إشعاراتك",

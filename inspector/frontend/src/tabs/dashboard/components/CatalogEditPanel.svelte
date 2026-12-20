@@ -4,6 +4,8 @@
 
     import { editDeliveryCatalog, editReciterCatalog } from '../../../lib/api/admin-catalog';
     import CountryPicker from '../../../lib/components/CountryPicker.svelte';
+    import PhoneSelect, { type PhoneSelectOption } from '../../../lib/components/mobile/PhoneSelect.svelte';
+    import { isPhone } from '../../../lib/stores/viewport';
     import { localeStore } from '../../../lib/i18n/locale-store';
     import * as m from '../../../lib/paraglide/messages';
     import type { AdminDelivery, AdminViewReciter } from '../../../lib/types/generated/schemas';
@@ -64,6 +66,11 @@
     let bitrateMode = $state(untrack(() => delivery?.bitrate_mode ?? 'unknown'));
     let bitrate = $state(untrack(() => numberText(delivery?.bitrate_kbps_nominal)));
     let duration = $state(untrack(() => numberText(delivery?.total_duration_sec)));
+
+    const slugOptions = (items: Array<{ slug: string; name: string }>): PhoneSelectOption[] =>
+        items.map((item) => ({ value: item.slug, label: item.name }));
+    const rawOptions = (values: string[]): PhoneSelectOption[] => values.map((v) => ({ value: v, label: v }));
+    const NONE: PhoneSelectOption = { value: '', label: '—' };
 
     function numberText(value: number | null | undefined): string {
         return value == null ? '' : String(value);
@@ -151,6 +158,19 @@
     }
 </script>
 
+<!-- A choice field: the native select on desktop, the centered PhoneSelect
+     card on phones (no native picker). -->
+{#snippet choice(label: string, value: string, options: PhoneSelectOption[], set: (_v: string) => void)}
+    {#if $isPhone}
+        <div class="field">
+            <span>{label}</span>
+            <PhoneSelect {value} {options} {label} onChange={set} />
+        </div>
+    {:else}
+        <label>{label}<select {value} onchange={(e) => set(e.currentTarget.value)}>{#each options as o (o.value)}<option value={o.value}>{o.label}</option>{/each}</select></label>
+    {/if}
+{/snippet}
+
 <section class="editor" aria-label={mode === 'reciter' ? m.dashboard_catalog_edit_title_reciter() : m.dashboard_catalog_edit_title_delivery()}>
     <div class="editor-head">
         <h3>{mode === 'reciter' ? m.dashboard_catalog_edit_title_reciter() : m.dashboard_catalog_edit_title_delivery()}</h3>
@@ -187,21 +207,21 @@
             </div>
         {:else if delivery}
             <div class="fields">
-                <label>{m.dashboard_catalog_edit_riwayah()}<select bind:value={riwayah}>{#each vocab.riwayat as item}<option value={item.slug}>{item.name}</option>{/each}</select></label>
-                <label>{m.dashboard_catalog_edit_style()}<select bind:value={style}>{#each vocab.styles as item}<option value={item.slug}>{item.name}</option>{/each}</select></label>
-                <label>{m.dashboard_catalog_edit_context()}<select bind:value={context}><option value="">—</option>{#each vocab.recording_contexts as item}<option value={item.slug}>{item.name}</option>{/each}</select></label>
+                {@render choice(m.dashboard_catalog_edit_riwayah(), riwayah, slugOptions(vocab.riwayat), (v) => (riwayah = v))}
+                {@render choice(m.dashboard_catalog_edit_style(), style, slugOptions(vocab.styles), (v) => (style = v))}
+                {@render choice(m.dashboard_catalog_edit_context(), context, [NONE, ...slugOptions(vocab.recording_contexts)], (v) => (context = v))}
                 <label>{m.dashboard_catalog_edit_year()}<input bind:value={recordingYear} inputmode="numeric" /></label>
                 <label>{m.dashboard_catalog_edit_variant()}<input bind:value={variantLabel} /></label>
-                <label>{m.dashboard_catalog_edit_source()}<select bind:value={source}>{#each vocab.sources as item}<option value={item.slug}>{item.name}</option>{/each}</select></label>
-                <label>{m.dashboard_catalog_edit_channel()}<select bind:value={channel}>{#each vocab.channels as item}<option value={item.slug}>{item.name}</option>{/each}</select></label>
+                {@render choice(m.dashboard_catalog_edit_source(), source, slugOptions(vocab.sources), (v) => (source = v))}
+                {@render choice(m.dashboard_catalog_edit_channel(), channel, slugOptions(vocab.channels), (v) => (channel = v))}
                 <label class="wide">{m.dashboard_catalog_edit_source_url()}<input bind:value={sourceUrl} type="url" /></label>
-                <label>{m.dashboard_catalog_edit_audio_category()}<select bind:value={audioCategory}><option value="by_surah">by_surah</option><option value="by_ayah">by_ayah</option></select></label>
+                {@render choice(m.dashboard_catalog_edit_audio_category(), audioCategory, rawOptions(['by_surah', 'by_ayah']), (v) => (audioCategory = v as typeof audioCategory))}
                 <label>{m.dashboard_catalog_edit_chapter_count()}<input bind:value={chapterCount} inputmode="numeric" required /></label>
                 <label>{m.dashboard_catalog_edit_codec()}<input bind:value={codec} required /></label>
                 <label>{m.dashboard_catalog_edit_container()}<input bind:value={container} required /></label>
                 <label>{m.dashboard_catalog_edit_sample_rate()}<input bind:value={sampleRate} inputmode="numeric" /></label>
                 <label>{m.dashboard_catalog_edit_channels()}<input bind:value={channels} inputmode="numeric" /></label>
-                <label>{m.dashboard_catalog_edit_bitrate_mode()}<select bind:value={bitrateMode}><option value="unknown">unknown</option><option value="cbr">cbr</option><option value="vbr">vbr</option><option value="mixed">mixed</option></select></label>
+                {@render choice(m.dashboard_catalog_edit_bitrate_mode(), bitrateMode, rawOptions(['unknown', 'cbr', 'vbr', 'mixed']), (v) => (bitrateMode = v as typeof bitrateMode))}
                 <label>{m.dashboard_catalog_edit_bitrate()}<input bind:value={bitrate} inputmode="numeric" /></label>
                 <label>{m.dashboard_catalog_edit_duration()}<input bind:value={duration} inputmode="numeric" /></label>
             </div>
@@ -226,7 +246,7 @@
     h3 { margin: 0; color: var(--text-primary); font-size: var(--fs-body); font-weight: 500; }
     .fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-3); }
     .identity-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    label { display: flex; flex-direction: column; gap: var(--s-1); color: var(--text-muted); font-size: var(--fs-meta); }
+    label, .field { display: flex; flex-direction: column; gap: var(--s-1); color: var(--text-muted); font-size: var(--fs-meta); }
     .wide { grid-column: 1 / -1; }
     .country-field > span { display: inline-flex; align-items: baseline; gap: var(--s-1); }
     .label-meta { color: var(--text-faint); font-family: var(--font-mono); font-size: var(--fs-meta); }
@@ -241,4 +261,10 @@
     .error { color: var(--state-error-fg); margin: 0 0 var(--s-3); font-size: var(--fs-meta); }
     .loading { color: var(--text-muted); font-size: var(--fs-meta); }
     @media (max-width: 720px) { .fields, .identity-fields { grid-template-columns: 1fr; } }
+    /* Phone: 44px fields, 40px buttons on one row height (head Cancel, footer pair). */
+    @media (max-width: 640px) {
+        .editor { padding: var(--s-3); }
+        input { min-height: 44px; }
+        .quiet, .primary { min-height: 40px; padding-block: 0; }
+    }
 </style>

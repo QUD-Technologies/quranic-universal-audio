@@ -24,7 +24,11 @@
     import type { PublicDelivery } from '../../../lib/types/generated/schemas';
     import { PUBLIC_BUCKET_LABELS, type PublicBucket } from '../../../lib/types/public-bucket';
 
-    let { delivery = null }: { delivery?: PublicDelivery | null } = $props();
+    let { delivery = null, vertical = false }: {
+        delivery?: PublicDelivery | null;
+        /** Phone: one node per line, every visit date written out (no hover). */
+        vertical?: boolean;
+    } = $props();
 
     const AXIS: readonly PublicBucket[] = [
         'requested',
@@ -73,6 +77,8 @@
         date: string;
         visits: number;
         tooltip: string;
+        /** Every entry date, oldest first (shown inline by the vertical layout). */
+        allDates: string[];
     }
 
     const items = $derived.by<TimelineItem[]>(() => {
@@ -97,7 +103,8 @@
                       dates: entries.map(fmtDateTime).join('\n'),
                   })
                 : '';
-            return { id: b, label: PUBLIC_BUCKET_LABELS[b](), reached, current: i === currentIdx, date, visits, tooltip };
+            const allDates = visits > 1 ? entries.map(fmtDate) : date ? [date] : [];
+            return { id: b, label: PUBLIC_BUCKET_LABELS[b](), reached, current: i === currentIdx, date, visits, tooltip, allDates };
         });
 
         // Conditional 5th node — timestamp regenerations (every TS generation
@@ -112,6 +119,7 @@
                 current: false,
                 date: fmtDate(latest),
                 visits,
+                allDates: visits > 1 ? tsRefreshDates.map(fmtDate) : [fmtDateTime(latest)],
                 tooltip: visits > 1
                     ? m.dashboard_timeline_tooltip_ts_refreshed_count({
                           count: visits,
@@ -124,6 +132,21 @@
     });
 </script>
 
+{#if vertical}
+<ol class="vtl" aria-label={m.dashboard_timeline_aria_label()}>
+    {#each items as item (item.id)}
+        <li class="vnode" class:reached={item.reached} class:current={item.current}>
+            <span class="vdot" aria-hidden="true"></span>
+            <span class="vlabel">{item.label}</span>
+            {#if item.allDates.length > 0}
+                <span class="vdates">
+                    {#if item.visits > 1}<bdi class="repeat">×{item.visits}</bdi>{/if}{#each item.allDates as date, i (i)}{#if i > 0}{' · '}{/if}<bdi>{date}</bdi>{/each}
+                </span>
+            {/if}
+        </li>
+    {/each}
+</ol>
+{:else}
 <!-- dir="ltr" island: nodes are laid out chronologically left→right (requested →
      published) with connectors offset by physical left/right; the axis must not
      mirror under RTL. -->
@@ -156,6 +179,7 @@
         {/each}
     </ol>
 </div>
+{/if}
 
 <style>
     .timeline {
@@ -237,4 +261,62 @@
         vertical-align: top;
     }
     .node[title] { cursor: help; }
+
+    /* Vertical (phone): a rail down the start edge, one line per node; it
+       reads top → bottom in either direction, so no LTR island. */
+    .vtl {
+        position: relative;
+        list-style: none;
+        margin: 0;
+        padding: 0;
+    }
+    .vtl::before {
+        content: '';
+        position: absolute;
+        inset-block: 10px;
+        inset-inline-start: 5px;
+        width: 1px;
+        background: var(--border-quiet);
+    }
+    .vnode {
+        position: relative;
+        display: grid;
+        grid-template-columns: 11px minmax(0, 1fr);
+        column-gap: var(--s-3);
+        align-items: baseline;
+        padding-block: 4px;
+        opacity: 0.55;
+    }
+    .vnode.reached { opacity: 1; }
+    .vdot {
+        align-self: center;
+        width: 11px;
+        height: 11px;
+        border-radius: 50%;
+        box-sizing: border-box;
+        background: var(--border-default);
+        border: 2px solid var(--panel);
+    }
+    .vnode.reached .vdot { background: var(--accent); }
+    .vnode.current .vdot { box-shadow: 0 0 0 3px var(--accent-tint-soft); }
+    .vlabel {
+        font-size: var(--fs-body);
+        color: var(--text-secondary);
+    }
+    .vnode.current .vlabel {
+        color: var(--text-primary);
+        font-weight: 500;
+    }
+    .vdates {
+        grid-column: 2;
+        font-family: var(--font-mono);
+        font-size: var(--fs-meta);
+        color: var(--text-muted);
+        font-variant-numeric: tabular-nums;
+        overflow-wrap: anywhere;
+    }
+    .vdates .repeat {
+        margin-inline-end: 6px;
+        vertical-align: baseline;
+    }
 </style>
