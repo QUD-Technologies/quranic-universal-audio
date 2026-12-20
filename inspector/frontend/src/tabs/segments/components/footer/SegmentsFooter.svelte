@@ -32,6 +32,7 @@
     import LoadingSpinner from '../../../../lib/components/player/LoadingSpinner.svelte';
     import SurahPicker from '../../../../lib/components/player/SurahPicker.svelte';
     import ReciterChip from '../../../../lib/components/ReciterChip.svelte';
+    import PhoneReciterIdentity from '../mobile/PhoneReciterIdentity.svelte';
     import Icon from '../../../../lib/icons/Icon.svelte';
     import type { IconName } from '../../../../lib/icons/index';
     import { editingMode } from '../../../../lib/stores/editing-mode';
@@ -596,7 +597,7 @@
         <span class="time dur">{fmt(totalMs)}</span>
     </div>
 
-    <div class="row">
+    <div class="row" class:previewing={showSavePreview}>
         <!-- Left zone: reciter identity + actions + playback prefs -->
         <div class="zone zone-left">
             <button
@@ -612,6 +613,14 @@
                         <span class="sample-tag">{sampleTag}</span>
                         <span class="sample-name">{$activeSample?.name ?? $selectedReciter}</span>
                     </span>
+                {:else if hasReciter && contextName && $isPhone}
+                    <PhoneReciterIdentity
+                        nameEn={contextName}
+                        nameAr={contextNameAr}
+                        riwayah={tr($localeStore, vocabLabel('riwayah', contextRiwayah))}
+                        style={tr($localeStore, vocabLabel('style', contextStyle))}
+                        bucket={contextBucket}
+                    />
                 {:else if hasReciter && contextName}
                     <ReciterChip
                         name={contextName}
@@ -620,7 +629,6 @@
                         subline={chipMeta || null}
                         bucket={contextBucket}
                         switchable={true}
-                        wrap={$isPhone}
                     />
                 {:else}
                     <span class="identity-placeholder-label">{pickReciterLabel}</span>
@@ -1526,11 +1534,39 @@
             grid-area: save;
             align-self: start;
         }
+        /* Save preview: Cancel / Confirm take the whole first row; the
+           reciter is already named in the preview's own heads. */
+        .row.previewing {
+            grid-template-areas:
+                'save save'
+                'transport transport';
+        }
+        .row.previewing .zone-left {
+            display: none;
+        }
+        .row.previewing .zone-right {
+            justify-self: stretch;
+        }
+        .row.previewing .save-cluster {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            width: 100%;
+        }
+        .row.previewing .save-cluster .action {
+            justify-content: center;
+            min-height: 44px;
+        }
         .controls {
             grid-area: transport;
         }
+        /* The identity spans the whole row up to Save (PhoneReciterIdentity). */
         .identity {
+            flex: 1 1 100%;
             min-width: 0;
+            padding: 6px var(--s-3);
+            border-radius: var(--r-3);
             text-align: start;
         }
         .reciter-actions {
