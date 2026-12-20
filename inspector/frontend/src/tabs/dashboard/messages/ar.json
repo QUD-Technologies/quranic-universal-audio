@@ -473,5 +473,6 @@
   "dashboard_admin_align_limits_hint": "يتشاركها جميع المشرفين، ولا يخضع المالك لأي حد. تُحسب تشغيلات GPU لكل نافذة 24 ساعة، وتشغيلات CPU أثناء عملها.",
   "dashboard_admin_align_limits_gpu": "تشغيلات GPU لكل 24 ساعة",
   "dashboard_admin_align_limits_cpu": "تشغيلات CPU في الوقت نفسه",
+  "dashboard_admin_align_limits_batch": "عدد القرّاء في دفعة المعالج",
   "dashboard_admin_align_limits_save": "حفظ"
 }

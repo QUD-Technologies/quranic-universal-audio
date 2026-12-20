@@ -445,5 +445,6 @@
   "dashboard_admin_align_limits_hint": "هەموو سەرپەرشتیاران بەشی دەکەن؛ خاوەن هیچ سنوورێکی نییە. کارەکانی GPU بۆ هەر ٢٤ کاتژمێرێک دەژمێردرێن، کارەکانی CPU لە کاتی کارکردندا.",
   "dashboard_admin_align_limits_gpu": "کارەکانی GPU لە ٢٤ کاتژمێردا",
   "dashboard_admin_align_limits_cpu": "کارەکانی CPU لە یەک کاتدا",
+  "dashboard_admin_align_limits_batch": "ژمارەی قورئانخوێنان لە هەر کۆمەڵێکی CPU",
   "dashboard_admin_align_limits_save": "پاشەکەوت"
 }

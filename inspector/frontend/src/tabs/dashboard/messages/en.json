@@ -445,5 +445,6 @@
   "dashboard_admin_align_limits_hint": "Shared by every maintainer; the owner is never limited. GPU runs are counted per 24 h window, CPU runs while they run.",
   "dashboard_admin_align_limits_gpu": "GPU runs per 24 h",
   "dashboard_admin_align_limits_cpu": "CPU runs at once",
+  "dashboard_admin_align_limits_batch": "Reciters per CPU batch",
   "dashboard_admin_align_limits_save": "Save"
 }

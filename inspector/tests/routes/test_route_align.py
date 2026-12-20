@@ -7,6 +7,7 @@ import json
 import pytest
 
 from qua_shared.schemas import AlignRunStatus
+from services.admin.align_pipeline import limits as align_limits
 
 _HEADERS = {"Origin": "http://localhost", "Content-Type": "application/json"}
 
@@ -136,7 +137,7 @@ def test_cookie_post_without_origin_is_rejected(signed_in_client, stub_runs):
     assert res.status_code == 403
 
 
-def test_batch_queues_up_to_ten_slugs(signed_in_client, monkeypatch):
+def test_batch_queues_up_to_the_owner_set_cap(signed_in_client, monkeypatch):
     from qua_shared.schemas import AlignBatchRefusal, AlignBatchResponse
     from services.admin.align_pipeline import runs
 
@@ -159,8 +160,12 @@ def test_batch_queues_up_to_ten_slugs(signed_in_client, monkeypatch):
     assert body["queued"][0]["status"] == "queued" and body["refused"][0]["slug"] == "b"
     assert calls == [(["a", "b"], "Large", False, False)]
 
-    too_many = json.dumps({"slugs": [f"s{i}" for i in range(11)]})
-    assert client.post("/api/admin/align/batch", headers=_HEADERS, data=too_many).status_code == 400
+    over_default = json.dumps({"slugs": [f"s{i}" for i in range(11)]})
+    assert client.post("/api/admin/align/batch", headers=_HEADERS, data=over_default).status_code == 429
+    monkeypatch.setattr(
+        align_limits.repo_permissions, "get_align_limits", lambda: {"cpu_batch_max": 12}
+    )
+    assert client.post("/api/admin/align/batch", headers=_HEADERS, data=over_default).status_code == 202
     assert client.post("/api/admin/align/batch", headers=_HEADERS, data="{}").status_code == 400
 
 

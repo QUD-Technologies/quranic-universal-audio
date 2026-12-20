@@ -1,23 +1,24 @@
 <script lang="ts">
     /**
      * Bar for the Requests queue's batch CPU align: shows how many slug
-     * rows are ticked (max ``ALIGN_BATCH_MAX``) and queues them in one call.
+     * rows are ticked (max ``max``, the owner-set batch cap) and queues them in one call.
      * The server runs them one at a time on the CPU lane, starting the next
      * when one ends. The parent owns the selection; this only reports intent.
      */
-    import { ALIGN_BATCH_MAX } from '../../../../../lib/api/admin-requests';
     import { i18n } from '../../../../../lib/i18n/locale.svelte';
     import * as m from '../../../../../lib/paraglide/messages';
 
     interface Props {
         count: number;
+        /** Most rows one batch may queue. */
+        max: number;
         busy: boolean;
         /** Refusals / errors from the last batch call, one line each. */
         notes: string[];
         onQueue: () => void;
         onClear: () => void;
     }
-    let { count, busy, notes, onQueue, onClear }: Props = $props();
+    let { count, max, busy, notes, onQueue, onClear }: Props = $props();
     const goLabel = $derived((i18n.locale, m.dashboard_align_batch_go()));
 </script>
 
@@ -26,7 +27,7 @@
         {#if count > 0}
             <div class="batch-row">
                 <span class="batch-count">
-                    {(i18n.locale, m.dashboard_align_batch_selected({ count, max: ALIGN_BATCH_MAX }))}
+                    {(i18n.locale, m.dashboard_align_batch_selected({ count, max }))}
                 </span>
                 <span class="batch-hint">{(i18n.locale, m.dashboard_align_batch_hint())}</span>
                 <span class="batch-spacer"></span>

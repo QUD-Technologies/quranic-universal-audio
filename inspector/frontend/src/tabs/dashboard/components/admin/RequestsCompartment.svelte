@@ -7,7 +7,6 @@
      * Notifications rail, so this tab carries no unviewed badge.
      */
     import {
-        ALIGN_BATCH_MAX,
         batchAlign,
         cancelAlign,
         discardRequest,
@@ -108,9 +107,10 @@
             : 'The aligner Space CPU worker pool — slower, no GPU quota';
     }
 
-    // Batch CPU align: tick up to ALIGN_BATCH_MAX slug rows, queue them in one
+    // Batch CPU align: tick up to the batch cap (owner-set) slug rows, queue them in one
     // call; the server runs them one at a time on the CPU lane.
     let selected = $state<string[]>([]);
+    const batchMax = $derived(quota?.cpu_batch_max ?? 0);
     const pickLabel = $derived((i18n.locale, m.dashboard_align_batch_select()));
     let batchBusy = $state(false);
     let batchNotes = $state<string[]>([]);
@@ -124,7 +124,7 @@
     );
     function toggleSelect(slug: string): void {
         if (selected.includes(slug)) selected = selected.filter((s) => s !== slug);
-        else if (selectedLive.length < ALIGN_BATCH_MAX) selected = [...selectedLive, slug];
+        else if (selectedLive.length < batchMax) selected = [...selectedLive, slug];
     }
     async function queueBatch(): Promise<void> {
         if (batchBusy || selectedLive.length === 0) return;
@@ -402,6 +402,7 @@
     {#if $canAlign && status === 'open'}
         <AlignBatchBar
             count={selectedLive.length}
+            max={batchMax}
             busy={batchBusy}
             notes={batchNotes}
             onQueue={queueBatch}
@@ -441,7 +442,7 @@
                             <input
                                 type="checkbox"
                                 checked={ticked}
-                                disabled={!ticked && selectedLive.length >= ALIGN_BATCH_MAX}
+                                disabled={!ticked && selectedLive.length >= batchMax}
                                 aria-label={pickLabel}
                                 onchange={() => toggleSelect(row.slug!)}
                             />

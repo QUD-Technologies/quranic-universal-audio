@@ -93,11 +93,8 @@ export async function startAlign(
     return json as unknown as AlignRunStatus;
 }
 
-/** Most slugs one batch may queue (mirrors ``ALIGN_BATCH_MAX``). */
-export const ALIGN_BATCH_MAX = 10;
-
 /**
- * Queue up to ``ALIGN_BATCH_MAX`` slugs on the CPU lane. They run one at a
+ * Queue up to ``align_quota.cpu_batch_max`` slugs on the CPU lane. They run one at a
  * time; the next starts when the previous ends. Slugs the server would not
  * start come back in ``refused`` with the reason.
  */

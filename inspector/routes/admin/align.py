@@ -119,6 +119,10 @@ def batch_align():
         body = AlignBatchRequest.model_validate(request.get_json(silent=True) or {})
     except ValidationError as exc:
         return jsonify({"error": "invalid body", "detail": exc.errors()}), 400
+    try:
+        align_limits.check_batch(len(set(body.slugs)), exempt=exempt)
+    except align_limits.AlignLimitReached as exc:
+        return jsonify({"error": str(exc)}), exc.status
     result = align_runs.queue_batch(
         body.slugs,
         actor,
