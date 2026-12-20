@@ -27,7 +27,10 @@
     import * as m from '../../../../lib/paraglide/messages';
     import IntakePlanPanel from './intake/IntakePlanPanel.svelte';
     import RequestsFilters from './requests/RequestsFilters.svelte';
+    import AdminPhoneFilters, { type AdminFacetGroup } from './AdminPhoneFilters.svelte';
+    import { isPhone } from '../../../../lib/stores/viewport';
     import {
+        REQUEST_FACETS,
         filterRequests,
         toggleFilter,
         type RequestFilters as RequestFilterMap,
@@ -356,6 +359,20 @@
     const rows = $derived(resp?.rows ?? []);
     const filtered = $derived(filterRequests(rows, filters, search));
     const hasFilters = $derived(Object.keys(filters).length > 0 || search.trim() !== '');
+    /** The same facet pills, shaped for the phone filter page. */
+    const phoneGroups = $derived<AdminFacetGroup[]>(
+        REQUEST_FACETS.map((f) => {
+            const pills = filtered.pills[f.key] ?? [];
+            return {
+                key: f.key,
+                label: f.label,
+                values: pills.map((p): [string, number] => [p.tag, p.count]),
+                isActive: (tag) => pills.some((p) => p.tag === tag && p.active),
+                labelOf: (tag) => pills.find((p) => p.tag === tag)?.label ?? tag,
+                onToggle: (tag) => (filters = toggleFilter(filters, f.key, tag)),
+            };
+        }),
+    );
     const counts = $derived(
         resp?.counts ?? { open: 0, accepted: 0, returned: 0, discarded: 0 },
     );
@@ -380,12 +397,25 @@
             {/each}
         </div>
         <span class="toolbar-spacer"></span>
-        <span class="toolbar-total">
+        <span class="toolbar-total" class:filtered={hasFilters}>
             {#if hasFilters}{filtered.rows.length} of {/if}{rows.length} {status === 'open' ? 'open' : 'shown'}
         </span>
     </div>
 
-    {#if !loading && !error && rows.length > 0}
+    {#if !loading && !error && rows.length > 0 && $isPhone}
+        <div class="phone-filters">
+            <AdminPhoneFilters
+                q={search}
+                onQ={(v) => (search = v)}
+                placeholder="Search name, slug or channel"
+                groups={phoneGroups}
+                onClear={() => {
+                    filters = {};
+                    search = '';
+                }}
+            />
+        </div>
+    {:else if !loading && !error && rows.length > 0}
         <RequestsFilters
             pills={filtered.pills}
             {search}
@@ -960,6 +990,106 @@
     .resolution { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-2); padding: var(--s-3); background: var(--canvas-inset); border: 1px solid var(--border-quiet); border-radius: var(--r-2); font-size: var(--fs-meta); color: var(--text-muted); line-height: var(--lh-normal); }
     .resolution strong { color: var(--text-secondary); font-weight: 500; }
     .resolution .res-reason { color: var(--text-secondary); }
+
+    /* Phone: no horizontal scroll anywhere. Status tabs become a 2×2 grid of
+     * 40px chips; the facet rail collapses to search + filter page; each
+     * request is a stacked card (names wrap, meta wraps under them); the
+     * review panel goes single-column with 40px controls. */
+    @media (max-width: 640px) {
+        .reqs-toolbar {
+            flex-direction: column;
+            align-items: stretch;
+            gap: var(--s-2);
+            padding: var(--s-3);
+        }
+        .status-filters {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .chip {
+            justify-content: space-between;
+            height: 40px;
+            padding: 0 var(--s-4);
+            font-size: var(--fs-body);
+        }
+        .chip .c-count { font-size: var(--fs-meta); }
+        .toolbar-spacer { display: none; }
+        .toolbar-total:not(.filtered) { display: none; }
+        .phone-filters {
+            padding: var(--s-2) var(--s-3) var(--s-3);
+            border-bottom: 1px solid var(--border-quiet);
+        }
+        .req-pick {
+            width: 40px;
+            padding-inline-start: var(--s-2);
+            align-items: flex-start;
+            padding-top: var(--s-3);
+        }
+        .req-pick input { width: 20px; height: 20px; margin: 10px 0 0; }
+        .req-head {
+            flex-direction: column;
+            align-items: stretch;
+            gap: var(--s-2);
+            padding: var(--s-3);
+        }
+        .id-name,
+        .id-sub { flex-wrap: wrap; row-gap: 2px; }
+        /* Running text, so the · separators wrap with their words. */
+        .id-meta { display: block; }
+        .name-en,
+        .name-ar,
+        .id-meta .combo,
+        .id-meta .changes,
+        .id-meta .src-sum,
+        .id-sub .slug {
+            white-space: normal;
+            overflow: visible;
+            overflow-wrap: anywhere;
+        }
+        .req-meta {
+            flex-wrap: wrap;
+            justify-content: flex-start;
+            row-gap: var(--s-1);
+            white-space: normal;
+        }
+        .chev { margin-inline-start: auto; }
+        .review { padding: var(--s-2) var(--s-3) var(--s-4); }
+        .review-grid {
+            grid-template-columns: minmax(0, 1fr);
+            gap: var(--s-4);
+        }
+        .diff-row {
+            grid-template-columns: minmax(0, 1fr);
+            gap: 2px;
+        }
+        .diff-row dd { overflow-wrap: anywhere; }
+        .links li { grid-template-columns: 30px minmax(0, 1fr) 16px; min-height: 40px; }
+        .ln-url { white-space: normal; overflow-wrap: anywhere; }
+        .align-cta {
+            flex-direction: column;
+            align-items: stretch;
+        }
+        .align-go { justify-content: space-between; }
+        /* 38px + the lane's 1px borders = the Align button's 40px. */
+        .lane-opt {
+            min-width: 56px;
+            height: 38px;
+            font-size: var(--fs-body);
+        }
+        .btn,
+        .btn.tiny {
+            min-height: 40px;
+            padding: 0 var(--s-4);
+            font-size: var(--fs-body);
+        }
+        .resolve textarea { font-size: 16px; }
+        .resolve-foot {
+            flex-direction: column;
+            align-items: stretch;
+        }
+        .resolve-actions { display: flex; }
+        .resolve-actions .btn { flex: 1; }
+    }
 
     @media (prefers-reduced-motion: reduce) {
         .review { animation: none; }

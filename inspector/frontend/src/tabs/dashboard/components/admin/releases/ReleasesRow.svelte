@@ -351,4 +351,55 @@
     @media (prefers-reduced-motion: reduce) {
         .flight-dot { animation: none; }
     }
+
+    /* Phone: a card that never truncates or overlaps.
+     *   [☐] name (wraps) / arabic name / riwayah · style · channel
+     *       TS · HF · GH chips (wrap)
+     *       action buttons (wrap, one 40px height per row) */
+    @media (max-width: 640px) {
+        .row {
+            grid-template-columns: 40px minmax(0, 1fr);
+            align-items: start;
+            row-gap: var(--s-2);
+            padding: var(--s-3) var(--s-2);
+        }
+        .select,
+        .select-spacer {
+            width: 40px;
+            height: 40px;
+            grid-row: span 2;
+        }
+        .select input {
+            width: 20px;
+            height: 20px;
+        }
+        .identity { grid-column: 2; }
+        .id-name,
+        .id-meta { flex-wrap: wrap; row-gap: 2px; }
+        .name-en,
+        .name-ar { white-space: normal; overflow-wrap: anywhere; }
+        .name-en { font-size: var(--fs-row); }
+        .row-meta {
+            grid-column: 2;
+            flex-wrap: wrap;
+            white-space: normal;
+            row-gap: var(--s-2);
+        }
+        .actions,
+        .flight {
+            display: flex;
+            flex-basis: 100%;
+            flex-wrap: wrap;
+            gap: var(--s-2);
+        }
+        .btn,
+        .cancel-job {
+            height: 40px;
+            padding: 0 var(--s-3);
+            font-size: var(--fs-body);
+        }
+        /* Buttons grow to fill each wrapped line, so every line starts and
+         * ends on the card's edges. */
+        .actions .btn { flex: 1 0 auto; }
+    }
 </style>

@@ -42,6 +42,8 @@
     import ReleasesRow, { type ReleasesBucket } from './ReleasesRow.svelte';
     import type { RowExpandMode } from './ReleasesRowExpansion.svelte';
     import ReleasesSummaryCard from './ReleasesSummaryCard.svelte';
+    import { isPhone } from '../../../../../lib/stores/viewport';
+    import AdminPhoneFilters from '../AdminPhoneFilters.svelte';
 
     let resp = $state<ReleasesStatusResponse | null>(null);
     let loading = $state(true);
@@ -469,6 +471,23 @@
     const canManageAutomation = can('release.manage_automation');
 </script>
 
+{#snippet phoneFilters()}
+    <AdminPhoneFilters
+        q={releasesStore.filters.q}
+        onQ={(v) => releasesStore.setQ(v)}
+        placeholder="Search reciter (Arabic or Latin)"
+        groups={[
+            { key: 'riwayah', label: 'Riwayah', values: riwayahValues, active: releasesStore.filters.riwayah, onToggle: (v) => releasesStore.toggleFacet('riwayah', v) },
+            { key: 'style', label: 'Style', values: styleValues, active: releasesStore.filters.style, onToggle: (v) => releasesStore.toggleFacet('style', v) },
+            { key: 'channel', label: 'Channel', values: channelValues, active: releasesStore.filters.channel, onToggle: (v) => releasesStore.toggleFacet('channel', v) },
+        ]}
+        sortValue={releasesStore.sortBy}
+        sortOptions={[{ value: 'stalest', label: 'Stalest first' }, { value: 'name', label: 'Name' }]}
+        onSort={(v) => releasesStore.setSort(v as 'stalest' | 'name')}
+        onClear={() => releasesStore.clearFilters()}
+    />
+{/snippet}
+
 <div class="releases">
     {#if loading}
         <div class="state">Loading…</div>
@@ -523,6 +542,9 @@
         <div class="list-area" bind:this={listAreaEl}>
             {#if $canManageAutomation}<AutomationSection />{/if}
             <!-- Filter bar -->
+        {#if $isPhone}
+            <div class="phone-filters">{@render phoneFilters()}</div>
+        {:else}
         <div class="filter-bar">
             <span class="search">
                 <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
@@ -586,6 +608,7 @@
                 {/if}
             </div>
         </div>
+        {/if}
 
             {#if narrowedToZero}
                 <div class="narrowed">
@@ -1005,4 +1028,27 @@
     }
     .zero-state strong { color: var(--text-primary); font-weight: 500; }
     .zero-state em { font-style: normal; color: var(--accent); }
+    /* Phone: narrower gutters; the filter row sits between the automation
+     * card and the buckets; 44px bucket heads. */
+    @media (max-width: 640px) {
+        .releases {
+            padding: var(--s-3) var(--s-3) 0;
+        }
+        .phone-filters {
+            padding-bottom: var(--s-2);
+        }
+        .state-head {
+            min-height: 44px;
+        }
+        .head-select,
+        .head-select-spacer {
+            width: 40px;
+            flex-basis: 40px;
+            padding-left: 0;
+        }
+        .head-select input {
+            width: 20px;
+            height: 20px;
+        }
+    }
 </style>

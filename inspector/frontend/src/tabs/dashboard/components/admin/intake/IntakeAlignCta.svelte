@@ -118,4 +118,11 @@
     .btn:disabled { opacity: 0.45; cursor: not-allowed; }
     .btn.primary { color: var(--accent); border-color: var(--accent); }
     .btn.primary:hover:not(:disabled) { background: var(--accent-tint); }
+    /* Phone: 40px controls; the lane's border sits inside the 40px. */
+    @media (max-width: 640px) {
+        .align-cta { flex-direction: column; align-items: stretch; }
+        .align-go { justify-content: space-between; }
+        .lane-opt { min-width: 56px; height: 38px; font-size: var(--fs-body); }
+        .btn { min-height: 40px; padding: 0 var(--s-4); font-size: var(--fs-body); }
+    }
 </style>

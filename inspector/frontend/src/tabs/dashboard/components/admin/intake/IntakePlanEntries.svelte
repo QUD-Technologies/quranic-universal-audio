@@ -130,4 +130,15 @@
     .title a:hover { color: var(--accent); }
 
     .empty { padding: var(--s-4); text-align: center; color: var(--text-faint); font-style: italic; }
+    /* Phone: titles wrap instead of truncating; 40px include targets. */
+    @media (max-width: 640px) {
+        .dur { width: 52px; }
+        .chs { width: 64px; white-space: normal; overflow-wrap: anywhere; }
+        .inc { width: 48px; }
+        .inc input { width: 20px; height: 20px; }
+        td { height: 40px; }
+        .title a { white-space: normal; overflow-wrap: anywhere; }
+        .filter { min-height: 40px; }
+        .filter input { width: 20px; height: 20px; }
+    }
 </style>
