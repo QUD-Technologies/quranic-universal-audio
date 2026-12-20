@@ -10,6 +10,10 @@
     import ClaimConfirmModal from './lib/components/ClaimConfirmModal.svelte';
     import EditAffordancePopover from './lib/components/EditAffordancePopover.svelte';
     import ExternalLinks from './lib/components/ExternalLinks.svelte';
+    import HeaderPrefs from './lib/components/HeaderPrefs.svelte';
+    import MobileIcon, { type MobileIconName } from './lib/components/mobile/MobileIcon.svelte';
+    import { headerFit } from './lib/actions/header-fit';
+    import { isPhone } from './lib/stores/viewport';
     import InfoModal from './lib/components/info/InfoModal.svelte';
     import LocaleSwitcher from './lib/components/LocaleSwitcher.svelte';
     import BottomPlayer from './lib/components/player/BottomPlayer.svelte';
@@ -46,6 +50,19 @@
     // state (loaded reciter, scroll position, edits) survives tab switches.
     // Dashboard-only visitors avoid the cold-load shard prefetch, segment-peaks
     // POST, quran-refs.json, etc.
+    // A tapped tab lights up first and its content swaps in on the next frame,
+    // so the tap paints at once even when showing the tab takes a while.
+    let pendingTab: string | null = null;
+    $: shownTab = pendingTab ?? activeTab;
+    function pickTab(id: string): void {
+        if (id === shownTab) return;
+        pendingTab = id;
+        requestAnimationFrame(() => setTimeout(() => {
+            if (pendingTab !== id) return;
+            setActiveTab(id);
+            pendingTab = null;
+        }));
+    }
     let mountedTabs = new Set<string>([activeTab]);
     $: if (activeTab && !mountedTabs.has(activeTab)) {
         mountedTabs = new Set([...mountedTabs, activeTab]);
@@ -62,6 +79,11 @@
     $: dashboardTabLabel = tr($localeStore, common_nav_tab_dashboard());
     $: timestampsTabLabel = tr($localeStore, common_nav_tab_timestamps());
     $: segmentsTabLabel = tr($localeStore, common_nav_tab_segments());
+    $: tabs = [
+        { id: TAB_NAMES.DASHBOARD, label: dashboardTabLabel, icon: 'grid' },
+        { id: TAB_NAMES.TIMESTAMPS, label: timestampsTabLabel, icon: 'timestamps' },
+        { id: TAB_NAMES.SEGMENTS, label: segmentsTabLabel, icon: 'segments' },
+    ] satisfies { id: string; label: string; icon: MobileIconName }[];
 
     function applyTabSideEffects(tab: string): void {
         if (!tab) return;
@@ -124,37 +146,44 @@
 </script>
 
 <div class="container">
-    <header class:rail-aligned={activeTab === TAB_NAMES.DASHBOARD}>
+    <!-- Phones: one row; `headerFit` picks how much each part shows (data-fit). -->
+    <header class:rail-aligned={activeTab === TAB_NAMES.DASHBOARD}
+        use:headerFit={{ enabled: $isPhone, key: `${shownTab}|${$localeStore}` }}>
         <ExternalLinks />
         <div class="tab-bar">
-            <button class="tab-btn" class:active={activeTab === TAB_NAMES.DASHBOARD} data-tab={TAB_NAMES.DASHBOARD} on:click={() => setActiveTab(TAB_NAMES.DASHBOARD)}>{dashboardTabLabel}</button>
-            <button class="tab-btn" class:active={activeTab === TAB_NAMES.TIMESTAMPS} data-tab={TAB_NAMES.TIMESTAMPS} on:click={() => setActiveTab(TAB_NAMES.TIMESTAMPS)}>{timestampsTabLabel}</button>
-            <button class="tab-btn" class:active={activeTab === TAB_NAMES.SEGMENTS} data-tab={TAB_NAMES.SEGMENTS} on:click={() => setActiveTab(TAB_NAMES.SEGMENTS)}>{segmentsTabLabel}</button>
+            {#each tabs as tab (tab.id)}
+                <button class="tab-btn" class:active={shownTab === tab.id} data-tab={tab.id}
+                    aria-label={tab.label} title={tab.label} on:click={() => pickTab(tab.id)}
+                ><span class="tab-icon"><MobileIcon name={tab.icon} size={22} /></span><span class="tab-name">{tab.label}</span></button>
+            {/each}
         </div>
         <div class="auth-controls">
-            <LocaleSwitcher />
-            <ThemeToggle />
+            <span class="prefs-split">
+                <LocaleSwitcher />
+                <ThemeToggle />
+            </span>
+            <span class="prefs-combined"><HeaderPrefs /></span>
             <AuthControls />
         </div>
     </header>
 
     <!-- ============ Dashboard Tab ============ -->
     {#if mountedTabs.has(TAB_NAMES.DASHBOARD)}
-        <div hidden={activeTab !== TAB_NAMES.DASHBOARD}>
+        <div class="tab-pane" class:parked={activeTab !== TAB_NAMES.DASHBOARD}>
             <DashboardTab />
         </div>
     {/if}
 
     <!-- ============ Timestamps Tab ============ -->
     {#if mountedTabs.has(TAB_NAMES.TIMESTAMPS)}
-        <div hidden={activeTab !== TAB_NAMES.TIMESTAMPS}>
+        <div class="tab-pane" class:parked={activeTab !== TAB_NAMES.TIMESTAMPS}>
             <TimestampsTab />
         </div>
     {/if}
 
     <!-- ============ Segments Tab ============ -->
     {#if mountedTabs.has(TAB_NAMES.SEGMENTS)}
-        <div hidden={activeTab !== TAB_NAMES.SEGMENTS}>
+        <div class="tab-pane" class:parked={activeTab !== TAB_NAMES.SEGMENTS}>
             <SegmentsTab />
         </div>
     {/if}
@@ -166,7 +195,7 @@
          its own footer/transport. The Timestamps tab fills the player's
          `meta` (shuffle cycle + published-only reciter picker) and
          `center-trail` (analysis row) slots; Dashboard uses the default chip. -->
-    <div hidden={activeTab === TAB_NAMES.SEGMENTS}>
+    <div class="tab-pane" class:parked={activeTab === TAB_NAMES.SEGMENTS}>
         <NowReciting />
         <BottomPlayer>
             <svelte:fragment slot="meta">
@@ -306,6 +335,13 @@
             min-width: 0;
         }
     }
+    /* An inactive tab is parked, not display:none: content-visibility keeps its
+       computed style and layout, so switching back skips restyling thousands of
+       nodes. It is still unpainted, unfocusable and out of the a11y tree. */
+    .tab-pane.parked { content-visibility: hidden; }
+    .tab-icon,
+    .prefs-combined { display: none; }
+    .prefs-split { display: contents; }
     .shell-links { display: none; }
     /* Phone: the brand link icons drop out (the QUD³ mark stays) and the
        controls tighten up. The links move to a pinned strip under the
@@ -325,12 +361,62 @@
         header :global(.link-rail .link:not([data-brand='qud'])) { display: none; }
         header :global(.link-rail .link[data-brand='qud']::after) { display: none; }
         header.rail-aligned :global(.link-rail) { padding-inline-start: 0; }
-        header { column-gap: var(--s-2); }
-        .auth-controls { gap: var(--s-1); }
+        /* One row: logo · tabs · controls, nothing shrinks — header-fit.ts
+           measures the overflow and steps down (data-fit 0–4). */
+        header {
+            display: flex;
+            flex-wrap: nowrap;
+            align-items: center;
+            gap: var(--s-1);
+        }
+        header > :global(*) { flex: none; }
+        .tab-bar {
+            gap: var(--s-1);
+            margin: 0;
+        }
+        .auth-controls {
+            flex-wrap: nowrap;
+            gap: var(--s-1);
+            margin-inline-start: auto;
+        }
         header.rail-aligned .auth-controls { padding-inline-end: 0; }
-        .tab-bar :global(.tab-btn) {
-            padding: 10px var(--s-1);
+        .tab-bar .tab-btn {
+            box-sizing: border-box;
+            flex: none;
+            height: 40px;
+            min-width: 40px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 0 10px;
             font-size: var(--fs-row);
+            white-space: nowrap;
+            border-radius: var(--r-2);
+        }
+        .tab-bar .tab-btn.active {
+            color: var(--accent);
+            background: var(--accent-tint);
+            border-color: var(--accent);
+        }
+        .tab-icon { display: inline-flex; }
+        .tab-name { display: none; }
+        /* Steps 0–1 name the active tab; the others are always icons. */
+        :global(header:is([data-fit='0'], [data-fit='1'])) .tab-btn.active .tab-name { display: inline; }
+        .tab-bar .tab-btn:not(.active),
+        header:not(:global([data-fit='0'])):not(:global([data-fit='1'])) .tab-bar .tab-btn {
+            width: 40px;
+            padding: 0;
+        }
+        :global(header:is([data-fit='1'], [data-fit='4'])) .prefs-split { display: none; }
+        :global(header:is([data-fit='1'], [data-fit='4'])) .prefs-combined { display: contents; }
+        :global(header:is([data-fit='3'], [data-fit='4']) .identity .name),
+        :global(header:is([data-fit='3'], [data-fit='4']) .signin-short) { display: none; }
+        /* Avatar alone: a 40px square like its row-mates. */
+        :global(header:is([data-fit='3'], [data-fit='4']) .identity) {
+            width: 40px;
+            justify-content: center;
+            padding: 0;
         }
         /* Touch targets ≥ 40px (the locale switch sizes itself). */
         header :global(.link-rail .link),

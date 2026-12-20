@@ -8,7 +8,7 @@
         | 'no-match' | 'auto' | 'goto' | 'timing' | 'merge' | 'mushaf'
         | 'repeat' | 'fullscreen' | 'fullscreen-exit' | 'settings' | 'filter'
         | 'search' | 'bell' | 'info' | 'grid' | 'mail' | 'chevron-down' | 'link'
-        | 'claim' | 'unclaim';
+        | 'claim' | 'unclaim' | 'segments' | 'timestamps';
 </script>
 
 <script lang="ts">
@@ -90,6 +90,16 @@
         <rect x="3.5" y="5.5" width="17" height="13" rx="2" /><path d="m4 7 8 6 8-6" />
     {:else if name === 'chevron-down'}
         <path d="m6 9 6 6 6-6" />
+    {:else if name === 'segments'}
+        <!-- A stretch of waveform held between segment brackets, a pen in the corner. -->
+        <path d="M5 2.5H3v12h2M13 2.5h2v12h-2" /><path d="M6.5 7v3M9 4.8v7.4M11.5 6.5v4" />
+        <path d="M12.8 21.2l.8-3 6.4-6.4a1.55 1.55 0 0 1 2.2 2.2l-6.4 6.4zM18.6 13.1l2.2 2.2" />
+    {:else if name === 'timestamps'}
+        <!-- A thin waveform over two word cells: a phoneme (ðˤ) and a letter (ب). -->
+        <path d="M5 4v1.5M8 3v3.5M11 3.6v2.3M14 2.5v4.5M17 3.2v3M20 4v1.5" />
+        <rect x="2" y="9.5" width="9.4" height="12" rx="1.8" /><rect x="12.6" y="9.5" width="9.4" height="12" rx="1.8" />
+        <text class="fill glyph" x="6.8" y="18.9" text-anchor="middle">ðˤ</text>
+        <path d="M14.6 14.2v1.6a1.4 1.4 0 0 0 1.4 1.4h3a1.4 1.4 0 0 0 1.4-1.4v-1.6" /><circle class="fill" cx="17.5" cy="19.4" r="1" />
     {:else if name === 'claim'}
         <circle cx="10" cy="8" r="3.5" /><path d="M3.5 19.5a6.5 6.5 0 0 1 13 0M19 8v6M16 11h6" />
     {:else if name === 'unclaim'}
@@ -108,6 +118,9 @@
         stroke-width: 1.8;
         stroke-linecap: round;
         stroke-linejoin: round;
+    }
+    .mobile-icon .glyph {
+        font: 600 9px/1 system-ui, sans-serif;
     }
     .mobile-icon .fill {
         fill: currentColor;

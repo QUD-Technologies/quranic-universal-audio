@@ -119,8 +119,8 @@
         const watch = (): void => {
             ro.disconnect();
             ro.observe(row);
+            // observe() reports once after layout — no forced layout here.
             for (const el of row.children) if (el !== rootEl) ro.observe(el);
-            measureRoom();
         };
         watch();
         const mo = new MutationObserver(watch);
