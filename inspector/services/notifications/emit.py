@@ -431,27 +431,12 @@ def emit_for_event(
                     source_key=source_key,
                 )
 
-        # Auto-archive the "new request" alerts once the reciter reaches review:
-        # the request has been fully handled, so its card is stale for everyone.
-        if record.event == "reciter.alignment_completed" and record.slug:
-            _archive_request_alerts(record.slug)
     except Exception:  # noqa: BLE001 — best-effort; never break the transition
         logger.exception(
             "notifications.emit_for_event failed for event=%s slug=%s",
             getattr(record, "event", "?"),
             getattr(record, "slug", "?"),
         )
-
-
-def _archive_request_alerts(slug: str) -> None:
-    """Dismiss every owner's ``request.received`` card for ``slug``. Each request
-    row for the slug shares one ``source_key`` across all recipients, so one
-    ``dismiss_by_source_key`` per request clears the whole fan-out. Runs in the
-    caller's live transaction."""
-    from services.db import repo_requests
-
-    for rid in repo_requests.ids_for_slug(slug):
-        repo_notifications.dismiss_by_source_key(f"request:{rid}")
 
 
 def notify_flag_reply(
@@ -501,44 +486,17 @@ def notify_owners_new_request(
     body: str | None,
     reciter_name: str | None = None,
 ) -> None:
-    """Fan a just-submitted request out to the review-alert recipients.
+    """Email the opted-in subscribers about a just-submitted request.
 
     Called from BOTH request-creation paths (the slug-based edit-request route
-    and the slugless intake submit) — deliberately NOT a ``reciter.requested``
-    resolver, since that event re-fires on intake ingest and would double-notify.
-    ``reciter_name`` is resolved from the catalog when omitted (slug-based);
-    slugless intake passes the proposed/looked-up name explicitly. Opens its own
-    ``durable_transaction``; self-suppressed for the requester. Best-effort. The
-    card is informational (no click-through) and auto-archives when the reciter
-    reaches review (see ``_archive_request_alerts``)."""
+    and the slugless intake submit). New requests no longer get an in-app card:
+    the Requests tab is the queue. ``reciter_name`` is resolved from the catalog
+    when omitted (slug-based). Best-effort."""
     try:
         if reciter_name is None:
             from services.state import catalog
 
             reciter_name = (catalog.display_name(slug) if slug else None) or "a new request"
-        from services.db import sync as _sync
-
-        with _sync.durable_transaction():
-            for uid in _review_alert_recipients():
-                if uid == requester.hf_user_id:
-                    continue
-                repo_notifications.create(
-                    hf_user_id=uid,
-                    event="request.received",
-                    slug=slug,
-                    title=copy.request_received(reciter_name),
-                    body=body,
-                    payload={"kind": kind, "request_id": request_id},
-                    source_key=f"request:{request_id}",
-                )
-    except Exception:  # noqa: BLE001 — best-effort; never break the submission
-        logger.exception(
-            "notifications.notify_owners_new_request failed for request=%s", request_id
-        )
-
-    # Separate try: the in-app rail fan-out above must not be skipped or rolled
-    # back by an email failure, and vice versa.
-    try:
         from services.email import emit as email_emit
 
         email_emit.emit_owners_new_request(

@@ -5,7 +5,7 @@
  * are codegen'd in ``lib/types/generated/schemas.ts``.
  */
 
-import type { AdminPermissionsResponse } from '../types/generated/schemas';
+import type { AdminPermissionsResponse, AlignLimits } from '../types/generated/schemas';
 
 export type PermissionTier = 'anonymous' | 'contributor' | 'maintainer';
 
@@ -58,4 +58,18 @@ export function resetCapabilityGrant(
     tier: PermissionTier,
 ): Promise<void> {
     return postGrant(capabilityId, tier, { reset: true });
+}
+
+/** Set the shared align budget maintainers run under (GPU runs per 24 h, CPU runs
+ *  at once). Owner-only; audited server-side. Returns the stored values. */
+export async function setAlignLimits(limits: AlignLimits): Promise<AlignLimits> {
+    const resp = await fetch('/api/admin/permissions/align-limits', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(limits),
+    });
+    const body = (await resp.json().catch(() => ({}))) as AlignLimits & { error?: string };
+    if (!resp.ok) throw new Error(body?.error ?? `HTTP ${resp.status}`);
+    return body;
 }

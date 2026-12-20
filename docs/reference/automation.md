@@ -173,7 +173,13 @@ owner-only under `ReleasesSummaryCard`); API in `lib/api/admin-releases.ts`.
   and by read timeouts classed as data failures. An admitted slug also bypasses the
   relaunch watermark below (its failed job started after the mark). Retries still go
   one at a time through the single-flight launch. A data failure (any other error,
-  e.g. `aligner 422`, failed segments, untimed words) waits for a human.
+  e.g. `aligner 422`, failed segments, untimed words) waits for a human: once a
+  reviewer saves an edit after the failed run started and it has settled
+  (`stale_ts_regen`'s guard-minutes, `FIX_SETTLE` = 10 min for `auto_gen_ts`), the slug
+  is admitted again (`evaluators._fixed_since_failure`, edit-history time vs the failed
+  run's start) — one rerun per fix, since the rerun's start then passes the edit. The
+  failed segments reach the reviewer as `ts.segment_failed` cards
+  ([notifications.md](notifications.md)).
 - **A slug's align run comes first.** Both TS evaluators skip a slug with a pending
   or running align run (`repo_align_runs.active_slugs`): a Katana-seeded delivery can
   reach `under_review` while its assemble stage is still storing segment times, and a

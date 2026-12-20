@@ -70,3 +70,22 @@ def clear_override(*, capability_id: str, tier: str) -> None:
         "DELETE FROM permission_overrides WHERE capability_id = ? AND tier = ?",
         (capability_id, tier),
     )
+
+
+#: ``db_meta`` key holding the owner-set align budget (JSON), absent = code defaults.
+ALIGN_LIMITS_KEY = "align_limits"
+
+
+def get_align_limits() -> dict | None:
+    """The owner-set align budget ``{"gpu_runs_per_day", "cpu_concurrent"}``, or None."""
+    row = get_conn().execute("SELECT value FROM db_meta WHERE key = ?", (ALIGN_LIMITS_KEY,)).fetchone()
+    return _serde.json_loads(row[0]) if row else None
+
+
+def set_align_limits(limits: dict) -> None:
+    """Store the align budget (inside the caller's durable transaction)."""
+    get_conn().execute(
+        "INSERT INTO db_meta(key, value) VALUES (?, ?) "
+        "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+        (ALIGN_LIMITS_KEY, _serde.json_dumps(limits)),
+    )

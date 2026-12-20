@@ -2,6 +2,8 @@
 
 - ``GET  /api/admin/permissions``               → grouped capability matrix
   (registry ⊕ overrides) for the Permissions compartment.
+- ``POST /api/admin/permissions/align-limits`` → set the shared align budget
+  (``{"gpu_runs_per_day", "cpu_concurrent"}``), audited.
 - ``POST /api/admin/permissions/<cap>/<tier>``  → toggle one cell. Body is
   ``{"allowed": true|false}`` or ``{"reset": true}`` (back to default).
   Instant + audited (``access.permission_changed``).
@@ -15,7 +17,9 @@ from __future__ import annotations
 
 from flask import Blueprint, jsonify, request
 
+from qua_shared.schemas import AlignLimits, ErrorEnvelope
 from routes._admin_helpers import actor_for
+from services.admin.align_pipeline import limits as align_limits
 from services.admin import permissions as permissions_service
 from utils.decorators import require_capability, require_same_origin
 
@@ -28,6 +32,22 @@ def get_permissions(user):
     resp = jsonify(permissions_service.build_matrix().model_dump(mode="json"))
     resp.headers["Cache-Control"] = "no-store"
     return resp
+
+
+@admin_permissions_bp.route("/permissions/align-limits", methods=["POST"])
+@require_same_origin
+@require_capability("manage_permissions")
+def set_align_limits(user):
+    body = request.get_json(silent=True) or {}
+    try:
+        gpu, cpu = align_limits.set_limits(
+            gpu_runs_per_day=body.get("gpu_runs_per_day"),
+            cpu_concurrent=body.get("cpu_concurrent"),
+            actor=actor_for(user),
+        )
+    except align_limits.AlignLimitsError as e:
+        return jsonify(ErrorEnvelope(error=str(e)).model_dump(mode="json")), 400
+    return jsonify(AlignLimits(gpu_runs_per_day=gpu, cpu_concurrent=cpu).model_dump(mode="json"))
 
 
 @admin_permissions_bp.route("/permissions/<capability>/<tier>", methods=["POST"])

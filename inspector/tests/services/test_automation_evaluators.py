@@ -548,3 +548,27 @@ def test_stale_ts_regen_leaves_a_non_retryable_failure(monkeypatch):
     )
 
     assert launched == []
+
+
+def test_stale_ts_regen_reruns_a_data_failure_once_the_reviewer_edited(monkeypatch):
+    """A segment too short to time fails the run; the reviewer's fix (an edit after
+    the failed run started, settled past the guard) earns a fresh run."""
+    launched: list[str] = []
+    started = datetime(2026, 6, 9, 11, 0, tzinfo=UTC)
+    _seed_stale_slug(monkeypatch, last_edit="2026-06-09T10:00:00Z", watermark={"rec_a": started})
+    monkeypatch.setattr(
+        evaluators.timestamps_jobs, "latest_terminal_failed_slugs", lambda: {"rec_a"}
+    )
+    monkeypatch.setattr(
+        evaluators.timestamps_jobs, "auto_retryable_slugs", lambda slugs, now: set()
+    )
+    monkeypatch.setattr(evaluators, "_slug_last_edit_at", lambda slug: started + timedelta(minutes=5))
+    monkeypatch.setattr(
+        evaluators.timestamps_jobs, "launch", lambda slug, **k: launched.append(slug)
+    )
+
+    evaluators.eval_stale_ts_regen(
+        AutomationConfig(stale_ts_regen=StaleTsRegenConfig(enabled=True)), _now()
+    )
+
+    assert launched == ["rec_a"]

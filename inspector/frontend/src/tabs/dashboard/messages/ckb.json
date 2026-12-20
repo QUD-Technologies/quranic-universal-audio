@@ -220,6 +220,11 @@
   "dashboard_notifs_empty": "هیچ ئاگادارکردنەوەیەک نییە.",
   "dashboard_notifs_loading": "بار دەکرێت…",
   "dashboard_notifs_nav_open_flagged_segment": "کردنەوەی بەشی نیشانکراو",
+  "dashboard_notifs_nav_open_failed_segment": "کردنەوەی بەشەکە بۆ چاککردن",
+  "dashboard_notifs_badge_ts_too_short": "نیشانەکات · بەش زۆر کورتە",
+  "dashboard_notifs_badge_ts_words_dont_fit": "نیشانەکات · وشەکان لەگەڵ دەنگ ناگونجێن",
+  "dashboard_notifs_badge_ts_bad_reference": "نیشانەکات · ئاماژەی هەڵە",
+  "dashboard_notifs_badge_ts_failed_other": "نیشانەکات · کاتدانان سەرنەکەوت",
   "dashboard_notifs_nav_review_in_segments": "پێداچوونەوە لە بەشەکان",
   "dashboard_notifs_nav_review_submission": "پێداچوونەوەی نێردراوە",
   "dashboard_notifs_nav_view_flagged_verse": "بینینی ئایەتی ڕاپۆرتکراو",
@@ -435,5 +440,10 @@
   "dashboard_align_cancel_queued": "لابردن لە ڕیز",
   "dashboard_release_foreign_title": "بڵاوکردنەوە ڕاگیرا: {count} فایلی سورەت بەشی سورەتێکی تری تێدایە",
   "dashboard_release_foreign_body": "کاری بڵاوکردنەوە ئەم فایلانە تەنها دوای دروستکردنی هەموو خوێندنەوەکان ڕەت دەکاتەوە، کە چەند کاتژمێرێک دەخایەنێت. بەشە نامۆکان لە تابی بەشەکان بسڕەوە، کاتەکانی ئەو خوێندنەوەیە دووبارە دروست بکەرەوە، پاشان ئەم پێشبینینە دووبارە بکەرەوە.",
-  "dashboard_release_foreign_row": "سورەتی {chapter}: {segments} بەش لە سورەتی {surahs} لە {start}–{end}"
+  "dashboard_release_foreign_row": "سورەتی {chapter}: {segments} بەش لە سورەتی {surahs} لە {start}–{end}",
+  "dashboard_admin_align_limits_title": "سنووری ڕێکخستن بۆ سەرپەرشتیاران",
+  "dashboard_admin_align_limits_hint": "هەموو سەرپەرشتیاران بەشی دەکەن؛ خاوەن هیچ سنوورێکی نییە. کارەکانی GPU بۆ هەر ٢٤ کاتژمێرێک دەژمێردرێن، کارەکانی CPU لە کاتی کارکردندا.",
+  "dashboard_admin_align_limits_gpu": "کارەکانی GPU لە ٢٤ کاتژمێردا",
+  "dashboard_admin_align_limits_cpu": "کارەکانی CPU لە یەک کاتدا",
+  "dashboard_admin_align_limits_save": "پاشەکەوت"
 }

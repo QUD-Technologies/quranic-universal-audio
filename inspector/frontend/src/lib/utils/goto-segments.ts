@@ -23,7 +23,7 @@ import { LS_KEYS, TAB_NAMES } from './constants';
  *  segments load. Cross-tab handoff: set by a navigating surface (e.g. the
  *  notifications rail, or the Timestamps footer "open in Segments" redirect),
  *  consumed exactly once by `ValidationPanel` (flag intents) or `SegmentsTab`
- *  (`focusVerse` / `openMarkReadyReview`). */
+ *  (`focusVerse` / `focusSegment` / `openMarkReadyReview`). */
 export interface SegmentsDeepLink {
     /** Open the "Flagged Issues" accordion once flagged segments are present. */
     openFlagged?: boolean;
@@ -36,6 +36,9 @@ export interface SegmentsDeepLink {
      *  `slug` guards the consumer against firing while the previous reciter's
      *  corpus is still resident during a switch. Consumed by `SegmentsTab`. */
     focusVerse?: { slug: string; chapter: number; verse: number };
+    /** Switch to this chapter, then scroll to and flash the segment with this uid
+     *  (a timestamps-failure notification). Consumed by `SegmentsTab`. */
+    focusSegment?: { slug: string; chapter: number; uid: string };
 }
 
 export const pendingSegmentsDeepLink = writable<SegmentsDeepLink | null>(null);

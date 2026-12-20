@@ -24,7 +24,9 @@ releases and the automations read; a run
 the process died under is stamped ``failed`` at the next boot
 (:func:`services.admin.timestamps_jobs.close_interrupted_runs`). A
 chapter with a failed segment keeps its previous shards and fails the run; a record marked
-``canceled`` stops the run before its next chapter and stays canceled. Whatever the outcome,
+``canceled`` stops the run before its next chapter and stays canceled. Each failed segment
+gets a card for the reviewer (:mod:`services.notifications.ts_failures`), and the cards of
+segments the run timed are archived. Whatever the outcome,
 the delivery's readings summary (:mod:`services.reference.readings`) is rebuilt from the shards
 now in the bucket before the record is closed.
 """
@@ -42,6 +44,7 @@ import uuid
 from qua_shared.riwayat import DEFAULT_SDK_RIWAYAH
 from qua_shared.schemas import RecitationProfileDoc, TsJobRecord, TsJobSettings
 from services.admin import bucket_flush
+from services.notifications import ts_failures
 from services.reference import readings, recitation_profile
 from services.storage import storage_paths
 from services.storage.hf_bucket import StorageNotFound, get_backend
@@ -122,6 +125,9 @@ def _run(record: TsJobRecord, riwayah: str, full: bool) -> None:
     try:
         out = _time_chapters(record, riwayah, full, emit)
         _write_validation(record.slug, out.failed, record.settings.chapters, out.model)
+        ts_failures.notify_run_outcome(
+            record.slug, out.failed, record.settings.chapters, record.job_id
+        )
         if out.untimed:
             raise RuntimeError(
                 f"untimed words, sounds or sakt: {_counts(out.untimed)}; no shards were written"

@@ -128,11 +128,16 @@ so every GPU run spends the **owner's** ZeroGPU quota whoever clicks Align. All
 maintainers therefore share one budget, checked under the write lock in
 `runs.start` / `runs.retry` and refused with **429**:
 
-- **GPU** — `GPU_RUNS_PER_WINDOW = 3` starts per 24 h window. The window is
+The owner sets both numbers in **Admin → Permissions** ("Align limits for
+maintainers", `POST /api/admin/permissions/align-limits`, `manage_permissions`,
+audited `access.align_limits_changed`); they live in `db_meta['align_limits']` and
+`limits.current_limits()` reads them, falling back to the defaults below.
+
+- **GPU** — `GPU_RUNS_PER_WINDOW = 3` (default; 0–50) starts per 24 h window. The window is
   anchored: the first counted GPU start opens it and every slot frees together
   24 h after that start; the next GPU start opens a fresh window. Retrying a GPU
   run resumes the same start and is free.
-- **CPU** — unlimited per day, but `CPU_CONCURRENT = 1` counted CPU run
+- **CPU** — unlimited per day, but `CPU_CONCURRENT = 1` (default; 1–10) counted CPU run(s)
   pending/running at once (a failed run holds no slot; its retry needs one).
 - **Override** — holders of `intake.align_unlimited` (owner only by default; the
   owner can grant it to maintainers in the Permissions tab) bypass both. Their

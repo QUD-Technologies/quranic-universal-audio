@@ -328,15 +328,6 @@ def get_by_id(request_id: str):
     return get_conn().execute("SELECT * FROM requests WHERE id = ?", (request_id,)).fetchone()
 
 
-def ids_for_slug(slug: str) -> list[str]:
-    """Every request id ever linked to ``slug`` (any status). Drives the
-    auto-archive of the per-owner ``request.received`` alerts once the reciter
-    reaches review — an intake row's slug is back-filled at ingest, a slug-based
-    edit request carries it from creation, so both are reachable here."""
-    rows = get_conn().execute("SELECT id FROM requests WHERE slug = ?", (slug,)).fetchall()
-    return [r[0] for r in rows]
-
-
 def admin_list_rows(*, status: str) -> list:
     """Raw rows for the admin Requests tab. ``status`` is a DB status
     (``pending``/``accepted``/``returned``/``discarded``). Includes slugless

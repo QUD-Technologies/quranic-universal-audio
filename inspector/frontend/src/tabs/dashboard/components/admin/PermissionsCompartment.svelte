@@ -15,6 +15,7 @@
         setCapabilityGrant,
     } from '../../../../lib/api/admin-permissions';
     import Toggle from '../../../../lib/components/Toggle.svelte';
+    import AlignLimitsCard from './AlignLimitsCard.svelte';
     import type {
         AdminCapabilityRow,
         AdminCapabilityTierState,
@@ -117,6 +118,10 @@
                 next action.
             </p>
         </div>
+
+        {#if resp?.align_limits}
+            <AlignLimitsCard limits={resp.align_limits} />
+        {/if}
 
         {#if toggleError}
             <div class="role-error" role="alert">
