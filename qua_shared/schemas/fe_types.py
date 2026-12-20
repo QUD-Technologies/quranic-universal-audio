@@ -67,6 +67,7 @@ from .wire.admin_permissions import (
     AdminCapabilityTierState,
     AdminPermissionGroup,
     AdminPermissionsResponse,
+    AlignLimits,
 )
 from .wire.admin_requests import (
     AdminRequestCounts,
@@ -310,6 +311,7 @@ __all__ = [
     "AdminReleasesSummary",
     "AdminPermissionGroup",
     "AdminPermissionsResponse",
+    "AlignLimits",
     "AlignBatchRefusal",
     "AlignBatchRequest",
     "AlignBatchResponse",

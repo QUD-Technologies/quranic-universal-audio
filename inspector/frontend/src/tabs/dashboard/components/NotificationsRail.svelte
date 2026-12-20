@@ -129,6 +129,15 @@
                     go: () => gotoSegments(slug, { openFlagged: true, focusFlaggedUid: uid }),
                 };
             }
+            case 'ts.segment_failed': {
+                const uid = typeof n.payload?.segment_uid === 'string' ? n.payload.segment_uid : '';
+                const chapter = typeof n.payload?.chapter === 'number' ? n.payload.chapter : 0;
+                if (!slug || !uid || !chapter) return null;
+                return {
+                    label: m.dashboard_notifs_nav_open_failed_segment(),
+                    go: () => gotoSegments(slug, { focusSegment: { slug, chapter, uid } }),
+                };
+            }
             case 'ts_report.created':
             case 'ts_report.resolved':
             case 'ts_report.auto_resolved': {
@@ -162,6 +171,20 @@
         }
     }
 
+    /** The reason a timestamps run could not time a segment (`ts_failures.REASONS`). */
+    function tsFailureBadge(reason: unknown): string {
+        switch (reason) {
+            case 'too_short':
+                return m.dashboard_notifs_badge_ts_too_short();
+            case 'words_dont_fit':
+                return m.dashboard_notifs_badge_ts_words_dont_fit();
+            case 'bad_reference':
+                return m.dashboard_notifs_badge_ts_bad_reference();
+            default:
+                return m.dashboard_notifs_badge_ts_failed_other();
+        }
+    }
+
     function cardBadge(n: UserNotification): string | null {
         switch (n.event) {
             case 'request.received':
@@ -177,6 +200,8 @@
             case 'ts_report.resolved':
             case 'ts_report.auto_resolved':
                 return m.dashboard_notifs_badge_timestamps_resolved();
+            case 'ts.segment_failed':
+                return tsFailureBadge(n.payload?.reason);
             case 'shard.missing':
                 return m.dashboard_notifs_badge_shard_missing();
             case 'upstream.changed':

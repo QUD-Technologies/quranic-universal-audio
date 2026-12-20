@@ -100,6 +100,7 @@ HIDDEN_EVENTS: frozenset[str] = frozenset(
         "access.role_revoked",
         "access.role_updated",
         "access.permission_changed",
+        "access.align_limits_changed",
         "specials.voice_confirmed",
         # Owner-only public-feed tombstone (the only remaining mutation against
         # the activity sidecars).

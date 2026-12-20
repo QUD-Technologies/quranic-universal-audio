@@ -236,25 +236,17 @@ def test_marked_ready_self_suppressed_for_acting_owner(seed_role):
     assert len(repo_notifications.list_active("owner-2")) == 1
 
 
-def test_new_request_notifies_owners_self_suppressed(seed_role):
-    """notify_owners_new_request fans out to owners with the kind payload; the
-    requester (even if an owner) isn't notified about their own request."""
-    seed_role("owner-1", role="owner")
+def test_new_request_creates_no_card(seed_role):
+    """New requests no longer reach the notifications rail (the Requests tab is the queue)."""
     seed_role("owner-2", role="owner")
-    requester_owner = Actor(hf_user_id="owner-1", login_at_time="owner", role=Role.OWNER)
     emit.notify_owners_new_request(
         kind="existing_combo_edit",
-        requester=requester_owner,
+        requester=_REQUESTER,
         slug="r_test",
         request_id="rq_abc",
         body="please re-check surah 2",
     )
-    assert repo_notifications.list_active("owner-1") == []  # self-suppressed
-    rows = repo_notifications.list_active("owner-2")
-    assert len(rows) == 1
-    assert rows[0]["event"] == "request.received"
-    assert rows[0]["payload"]["kind"] == "existing_combo_edit"
-    assert rows[0]["body"] == "please re-check surah 2"
+    assert repo_notifications.list_active("owner-2") == []
 
 
 def test_flag_created_and_replied_notify_owners(seed_role):
@@ -295,25 +287,3 @@ def test_flag_activity_self_suppressed_for_acting_owner(seed_role):
     assert repo_notifications.list_active("owner-1") == []
 
 
-def test_alignment_completed_archives_request_alerts(seed_role, seed_state):
-    """When the reciter reaches review, the owners' request.received cards for
-    that slug auto-archive (dismissed)."""
-    seed_role("owner-2", role="owner")
-    seed_state("r_test", state="awaiting_alignment")  # delivery row for the requests FK
-    with _sync.durable_transaction():
-        rid = repo_requests.submit(slug="r_test", requester=_REQUESTER, kind="existing_combo_edit")
-    emit.notify_owners_new_request(
-        kind="existing_combo_edit",
-        requester=_REQUESTER,
-        slug="r_test",
-        request_id=rid,
-        body=None,
-    )
-    assert len(repo_notifications.list_active("owner-2")) == 1
-
-    _emit(_record("reciter.alignment_completed", actor=_SYSTEM), extra={})
-
-    assert repo_notifications.list_active("owner-2") == []
-    archived = repo_notifications.list_archived("owner-2")
-    assert len(archived) == 1
-    assert archived[0]["event"] == "request.received"

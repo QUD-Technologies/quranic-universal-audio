@@ -52,8 +52,20 @@ class AdminPermissionGroup(BaseModel):
     capabilities: list[AdminCapabilityRow] = Field(default_factory=list)
 
 
+class AlignLimits(BaseModel):
+    """The shared align budget maintainers run under (the owner is exempt):
+    GPU starts per 24 h window and CPU runs at once. Owner-set in the
+    Permissions tab (``POST /api/admin/permissions/align-limits``)."""
+
+    model_config = ConfigDict(extra="allow")
+
+    gpu_runs_per_day: int
+    cpu_concurrent: int
+
+
 class AdminPermissionsResponse(BaseModel):
     model_config = ConfigDict(extra="allow")
 
     groups: list[AdminPermissionGroup] = Field(default_factory=list)
     tiers: list[str] = Field(default_factory=list)
+    align_limits: AlignLimits | None = None

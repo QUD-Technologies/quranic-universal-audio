@@ -58,6 +58,7 @@
     import { closeGuideModal, guideModal } from './stores/guides';
     import { historyVisible } from './stores/history';
     import { savedFilterView, targetSegmentIndex } from './stores/navigation';
+    import { jumpToSegment } from './utils/data/navigation-actions';
     import { segAudioElement, segListElement, waveformContainer } from './stores/playback';
     import {
         canManageSamples,
@@ -197,9 +198,9 @@
         reciter: string,
         all: SegAllState | null,
     ): Promise<void> {
-        const fv = dl?.focusVerse;
+        const fv = dl?.focusVerse ?? dl?.focusSegment;
         if (!fv || !all || reciter !== fv.slug) return;
-        const key = `${fv.slug}:${fv.chapter}:${fv.verse}`;
+        const key = `${fv.slug}:${fv.chapter}:${'verse' in fv ? fv.verse : fv.uid}`;
         if (_verseDeepLinkDone === key) return;
         await tick();
         // Re-validate after the flush: only act when the fresh corpus for this
@@ -209,10 +210,21 @@
         if (get(pendingSegmentsDeepLink) !== dl) return;
         _verseDeepLinkDone = key;
         pendingSegmentsDeepLink.set(null);
-        await _focusVerse(fv.chapter, fv.verse);
+        if ('verse' in fv) await _focusVerse(fv.chapter, fv.verse);
+        else await _focusSegment(fv.chapter, fv.uid);
     }
 
-    async function _focusVerse(chapter: number, verse: number): Promise<void> {
+    /** Load the chapter, then scroll to and flash the segment `uid` (the
+     *  timestamps-failure notification's target). A segment since deleted or
+     *  merged away just leaves the chapter open. */
+    async function _focusSegment(chapter: number, uid: string): Promise<void> {
+        await _openChapter(chapter);
+        await tick();
+        const seg = getChapterSegments(chapter).find((s) => s.segment_uid === uid);
+        if (seg) await jumpToSegment(seg.chapter ?? chapter, seg.index);
+    }
+
+    async function _openChapter(chapter: number): Promise<void> {
         const chStr = String(chapter);
         if (get(selectedChapter) !== chStr) {
             // Mirror the manual Sura pick: collapse any open accordion + clear
@@ -223,6 +235,10 @@
             selectedChapter.set(chStr);
             await loadChapterData(get(selectedReciter), chStr);
         }
+    }
+
+    async function _focusVerse(chapter: number, verse: number): Promise<void> {
+        await _openChapter(chapter);
         await tick();
         // Find the verse's first segment and scroll its row into view — the same
         // path Go-To / verse-jump use (SegmentRow watches targetSegmentIndex).

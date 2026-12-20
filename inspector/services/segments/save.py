@@ -854,6 +854,9 @@ def _apply_and_persist(
     # rejected patch envelope, a ref that is not in the delivery's edition)
     # would otherwise leave those never-persisted edits visible to every later
     # request, so the cache is dropped on any exit that is not a persist.
+    from services.notifications import ts_failures
+
+    failed_before = ts_failures.snapshot(matching, ts_failures.active_uids(reciter))
     persisted = False
     try:
         if updates.get("full_replace"):
@@ -889,9 +892,13 @@ def _apply_and_persist(
             riwayah=riwayah,
         )
         persisted = not isinstance(result, tuple)
+        if persisted:
+            fixed = ts_failures.edited(failed_before, matching)
     finally:
         if not persisted:
             cache.invalidate_seg_caches(reciter)
+    if persisted:
+        ts_failures.dismiss_edited(reciter, fixed)
     return result, flag_replies, flag_owner_activity
 
 

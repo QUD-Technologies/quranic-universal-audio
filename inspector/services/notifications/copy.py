@@ -44,10 +44,6 @@ def flag_reply(name: str) -> str:
 # --- Owner-facing review alerts (gated by notifications.receive_review_alerts) ---
 
 
-def request_received(name: str) -> str:
-    return f"New request · {name}"
-
-
 def marked_ready_with_notes(name: str) -> str:
     return f"{name} marked ready — reviewer left notes"
 

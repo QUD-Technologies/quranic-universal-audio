@@ -20,7 +20,8 @@ the redirect is transparent on hover (`NotificationsRail.navTarget`):
 | `reciter.marked_ready` | "Review submission" | `gotoSegments(slug, {openMarkReadyReview})` — Segments tab + the read-only `MarkReadyReviewModal` (the reviewer's free-text notes, no checklist) |
 | `flag.reply`, `flag.created`, `flag.replied` | "Open flagged segment" | `gotoSegments(slug, {openFlagged, focusFlaggedUid})` — Segments tab + Flagged accordion open + scrolled to the flagged segment |
 | `ts_report.created`, `ts_report.resolved` | "View reported verse" | `gotoTimestamps(slug, payload.verse_key)` — Timestamps tab, that reciter loaded + playhead seeked to the verse (categorized report / its resolution) |
-| `request.received` | (none) | informational — no click-through; a type pill (`payload.kind`) names the request kind |
+| `ts.segment_failed` | "Open the segment to fix" | `gotoSegments(slug, {focusSegment: {slug, chapter, uid}})` — Segments tab, that chapter loaded, the segment scrolled to and flashed (`SegmentsTab._focusSegment`) |
+| `request.received` | (none) | legacy cards only (no longer emitted) — no click-through; a type pill (`payload.kind`) names the request kind |
 | `shard.missing` | "View reciter" | dashboard detail modal — the chapter's shard is gone, so there is nothing to open in Timestamps |
 | everything else | "View reciter" | dashboard detail modal (`openDetail`), when the reciter is still catalogued |
 
@@ -155,19 +156,37 @@ acting user (an owner's own request / mark-ready / flag never notifies them).
 
 | Event | Fired from | Copy |
 |---|---|---|
-| `request.received` | `notify_owners_new_request` — called from the slug-based edit-request route AND `intake.submit` (NOT a `reciter.requested` resolver, which re-fires on ingest) | "New request · X" + a body detail; `payload.kind` = `existing_combo_edit` / `existing_reciter_new_combo` / `new_reciter` |
 | `reciter.marked_ready` | `_r_marked_ready` resolver (only when `comment_checks` or `comment_issues` is non-empty) | "X marked ready — reviewer left notes" + the notes; `payload.openMarkReadyReview` |
 | `flag.created` / `flag.replied` | `notify_owners_flag_activity` — from the segment-save flow for `set` / `followup` flag ops | "New flag on X" / "New reply on a flag · X" + `surah:ayah — comment`; `payload.segment_uid` |
 | `ts_report.created` | `notify_owners_ts_report` — from the public Timestamps-tab report route, **once per new report** (re-submits of the same category+target don't re-notify) | "Timestamps issue reported · X" + `verse_key · category`; `payload.verse_key` + `category` + `report_id` + `author_id` / `author_login` (null for anonymous). `source_key=tsreport:<slug>:<report_id>` |
 | `ts_report.resolved` | `notify_reporter_ts_report_resolved` — from the resolve route, to the (signed-in) reporter only; anonymous reporters are skipped | "Your timestamps report for X was resolved" + a generic thank-you + the owner's optional comment; `payload.verse_key` + `report_id`. `source_key=tsreportresolved:<slug>:<report_id>` |
 
-**Auto-archive.** `request.received` cards are informational. When the reciter
-reaches `awaiting_review` (the `reciter.alignment_completed` event), the request
-has been handled, so `emit._archive_request_alerts(slug)` dismisses every
-owner's card for it — `repo_requests.ids_for_slug(slug)` →
-`repo_notifications.dismiss_by_source_key("request:<id>")` (one source_key shared
-across all recipients, so one call clears the whole fan-out). The intake row's
-slug is back-filled at ingest, so both request paths are reachable by slug.
+**New requests get no card.** The Requests tab is the queue; `notify_owners_new_request`
+only sends the opt-in owner email below. Rows of the retired `request.received` event
+still render (archived history) with their kind pill.
+
+### Timestamps failures (`services/notifications/ts_failures.py`)
+
+A timestamps run that cannot time a segment fails its chapter and lists the segment in
+`ts_validation.json → failed_segments`. `ts_aligner_runner._run` then calls
+`ts_failures.notify_run_outcome`:
+
+- **One card per failed segment**, event `ts.segment_failed`, `source_key=tsfail:<slug>:<uid>`
+  (a re-failure of the same segment doesn't re-notify). Title "Timestamps failed · X", body
+  `ref — aligner error`; payload `segment_uid`, `chapter`, `ref`, `reason`, `job_id`.
+- **`reason`** — a fixed code classified from the aligner's error text (`classify`):
+  `too_short` (the audio is shorter than its sounds), `words_dont_fit` (no forced alignment
+  path), `bad_reference` (no words for the reference), else `other`. The rail renders it as
+  the type pill.
+- **Recipient** — the actor of the last `reciter.marked_ready`, else the open claim's
+  assignee, else the review-alert recipients.
+- **Auto-archive** — a later run that times the segment (same chapter set) archives its card;
+  so does any save that changes the segment's `time_start` / `time_end` / `matched_ref` /
+  `matched_text` or removes it (merge, delete): `save._apply_and_persist` snapshots the
+  carded segments before applying and `ts_failures.dismiss_edited` archives the changed ones.
+
+Such an edit also lets the timestamps automations rerun the reciter on their own
+([automation.md](automation.md), `_fixed_since_failure`).
 
 The old per-admin **Requests-tab unviewed badge** (entry-button dot, tab count,
 per-row dot, `/api/admin/requests/unviewed-count`, the `request_views` writer)
@@ -280,8 +299,7 @@ to `False` for a non-holder rather than 403ing the whole save), and the emitter
 capability set, so a since-revoked delegate stops receiving it without anyone
 touching their subscription row. Fires immediately (not digested) from
 `services/notifications/emit.py::notify_owners_new_request` — the same call site
-that fans the in-app `request.received` rail card out to review-alert
-recipients — for both request-creation paths (slug-based edit request, slugless
+— for both request-creation paths (slug-based edit request, slugless
 intake submit). Self-suppressed for the requester. Template:
 `services/email/templates/owner_new_request.html`.
 

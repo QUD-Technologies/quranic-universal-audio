@@ -24,6 +24,7 @@ from qua_shared.schemas import (
     AdminCapabilityTierState,
     AdminPermissionGroup,
     AdminPermissionsResponse,
+    AlignLimits,
 )
 from qua_shared.schemas.config.capabilities import ANONYMOUS
 from services.auth import capabilities as _resolver
@@ -78,7 +79,14 @@ def build_matrix() -> AdminPermissionsResponse:
                 )
             )
         groups.append(AdminPermissionGroup(group=group_name, capabilities=rows))
-    return AdminPermissionsResponse(groups=groups, tiers=list(TIERS))
+    from services.admin.align_pipeline import limits as align_limits
+
+    gpu, cpu = align_limits.current_limits()
+    return AdminPermissionsResponse(
+        groups=groups,
+        tiers=list(TIERS),
+        align_limits=AlignLimits(gpu_runs_per_day=gpu, cpu_concurrent=cpu),
+    )
 
 
 # ---- Write ----

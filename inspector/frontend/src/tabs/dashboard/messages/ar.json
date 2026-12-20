@@ -228,6 +228,11 @@
   "dashboard_notifs_empty": "لا إشعارات.",
   "dashboard_notifs_loading": "جار التحميل…",
   "dashboard_notifs_nav_open_flagged_segment": "فتح المقطع المبلغ عنه",
+  "dashboard_notifs_nav_open_failed_segment": "فتح المقطع لإصلاحه",
+  "dashboard_notifs_badge_ts_too_short": "طوابع زمنية · مقطع قصير جدًا",
+  "dashboard_notifs_badge_ts_words_dont_fit": "طوابع زمنية · الكلمات لا تطابق الصوت",
+  "dashboard_notifs_badge_ts_bad_reference": "طوابع زمنية · مرجع غير صالح",
+  "dashboard_notifs_badge_ts_failed_other": "طوابع زمنية · فشل التوقيت",
   "dashboard_notifs_nav_review_in_segments": "المراجعة في التقطيعات",
   "dashboard_notifs_nav_review_submission": "مراجعة المقدم",
   "dashboard_notifs_nav_view_flagged_verse": "عرض الآية المبلغ عنها",
@@ -463,5 +468,10 @@
   "dashboard_align_cancel_queued": "إزالة من الطابور",
   "dashboard_release_foreign_title": "الإصدار متوقف: {count} من ملفات السور تحوي مقاطع من سورة أخرى",
   "dashboard_release_foreign_body": "لا ترفض مهمة الإصدار هذه الملفات إلا بعد بناء كل التلاوات، وهذا يستغرق ساعات. احذف المقاطع الدخيلة من تبويب المقاطع، وأعد توليد التوقيتات لتلك التلاوة، ثم افتح هذه المعاينة من جديد.",
-  "dashboard_release_foreign_row": "سورة {chapter}: {segments} مقطع من سورة {surahs} عند {start}–{end}"
+  "dashboard_release_foreign_row": "سورة {chapter}: {segments} مقطع من سورة {surahs} عند {start}–{end}",
+  "dashboard_admin_align_limits_title": "حدود المحاذاة للمشرفين",
+  "dashboard_admin_align_limits_hint": "يتشاركها جميع المشرفين، ولا يخضع المالك لأي حد. تُحسب تشغيلات GPU لكل نافذة 24 ساعة، وتشغيلات CPU أثناء عملها.",
+  "dashboard_admin_align_limits_gpu": "تشغيلات GPU لكل 24 ساعة",
+  "dashboard_admin_align_limits_cpu": "تشغيلات CPU في الوقت نفسه",
+  "dashboard_admin_align_limits_save": "حفظ"
 }

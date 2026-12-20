@@ -217,6 +217,17 @@ export interface AdminPermissionGroup {
 export interface AdminPermissionsResponse {
   groups?: AdminPermissionGroup[];
   tiers?: string[];
+  align_limits?: AlignLimits | null;
+  [k: string]: unknown;
+}
+/**
+ * The shared align budget maintainers run under (the owner is exempt):
+ * GPU starts per 24 h window and CPU runs at once. Owner-set in the
+ * Permissions tab (``POST /api/admin/permissions/align-limits``).
+ */
+export interface AlignLimits {
+  gpu_runs_per_day: number;
+  cpu_concurrent: number;
   [k: string]: unknown;
 }
 export interface AdminPublishBatchRequest {

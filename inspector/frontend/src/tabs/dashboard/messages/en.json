@@ -220,6 +220,11 @@
   "dashboard_notifs_empty": "No notifications.",
   "dashboard_notifs_loading": "Loading…",
   "dashboard_notifs_nav_open_flagged_segment": "Open flagged segment",
+  "dashboard_notifs_nav_open_failed_segment": "Open the segment to fix",
+  "dashboard_notifs_badge_ts_too_short": "Timestamps · segment too short",
+  "dashboard_notifs_badge_ts_words_dont_fit": "Timestamps · words don't fit the audio",
+  "dashboard_notifs_badge_ts_bad_reference": "Timestamps · bad reference",
+  "dashboard_notifs_badge_ts_failed_other": "Timestamps · timing failed",
   "dashboard_notifs_nav_review_in_segments": "Review in Segments",
   "dashboard_notifs_nav_review_submission": "Review submission",
   "dashboard_notifs_nav_view_flagged_verse": "View reported verse",
@@ -435,5 +440,10 @@
   "dashboard_align_cancel_queued": "Remove from queue",
   "dashboard_release_foreign_title": "Cut blocked: {count} chapter file(s) hold another surah's segments",
   "dashboard_release_foreign_body": "The cut job refuses these only after building every recitation, which takes hours. Remove the stray segments in Segments, regenerate that recitation's timestamps, then reopen this preview.",
-  "dashboard_release_foreign_row": "surah {chapter}: {segments} segment(s) of surah {surahs} at {start}–{end}"
+  "dashboard_release_foreign_row": "surah {chapter}: {segments} segment(s) of surah {surahs} at {start}–{end}",
+  "dashboard_admin_align_limits_title": "Align limits for maintainers",
+  "dashboard_admin_align_limits_hint": "Shared by every maintainer; the owner is never limited. GPU runs are counted per 24 h window, CPU runs while they run.",
+  "dashboard_admin_align_limits_gpu": "GPU runs per 24 h",
+  "dashboard_admin_align_limits_cpu": "CPU runs at once",
+  "dashboard_admin_align_limits_save": "Save"
 }

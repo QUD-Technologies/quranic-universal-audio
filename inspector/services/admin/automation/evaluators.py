@@ -2,7 +2,8 @@
 
 Every evaluator: (1) returns early if disabled; (2) derives candidates from live
 release state; (3) skips in-flight + failed-bucket rows (the timestamps evaluators retry
-infra failures only, see ``timestamps_jobs.auto_retryable_slugs``, and skip a
+infra failures on their own (``timestamps_jobs.auto_retryable_slugs``) and data
+failures once a reviewer has edited since (``_fixed_since_failure``), and skip a
 slug whose align run is still active); (4)
 launches via the existing job entrypoints; (5) records the run. The two
 timestamps evaluators launch nothing while any timestamps run is in flight and
@@ -114,6 +115,28 @@ def _already_launched_since(
     return started is not None and started >= since
 
 
+#: How long a reciter's edits must have settled after a failed timestamps run before
+#: auto-generate tries again (stale regen uses its own guard-minutes).
+FIX_SETTLE = timedelta(minutes=10)
+
+
+def _fixed_since_failure(
+    failed: set[str], watermarks: dict[str, datetime], now: datetime, settle: timedelta
+) -> set[str]:
+    """Failed slugs a reviewer has edited since the failed run started, with the edits
+    settled for ``settle``: the fix (e.g. a segment too short to time) deserves a fresh
+    run without a manual retry. Infrastructure failures are retried on their own."""
+    out = set()
+    for slug in failed:
+        started = watermarks.get(slug)
+        if started is None:
+            continue
+        edit = _slug_last_edit_at(slug)
+        if edit is not None and edit > started and now - edit >= settle:
+            out.add(slug)
+    return out
+
+
 def _ts_run_in_flight() -> bool:
     """True while any timestamps run is in flight: automations launch one at a time."""
     return bool(_in_flight_slugs(("timestamps",)))
@@ -177,8 +200,10 @@ def eval_auto_gen_ts(cfg: AutomationConfig, now: datetime) -> None:
     if not rows or _ts_run_in_flight():
         return
     failed = timestamps_jobs.latest_terminal_failed_slugs()
-    retry = timestamps_jobs.auto_retryable_slugs(failed, now)
     watermarks = timestamps_jobs.latest_job_started_by_slug()
+    retry = timestamps_jobs.auto_retryable_slugs(failed, now) | _fixed_since_failure(
+        failed, watermarks, now, FIX_SETTLE
+    )
     aligning = repo_align_runs.active_slugs()
     candidates: list[tuple[str, str, list[int] | None]] = []
     for r in rows:
@@ -366,8 +391,10 @@ def eval_stale_ts_regen(cfg: AutomationConfig, now: datetime) -> None:
         return
     guard = timedelta(minutes=c.guard_minutes)
     failed = timestamps_jobs.latest_terminal_failed_slugs()
-    retry = timestamps_jobs.auto_retryable_slugs(failed, now)
     watermarks = timestamps_jobs.latest_job_started_by_slug()
+    retry = timestamps_jobs.auto_retryable_slugs(failed, now) | _fixed_since_failure(
+        failed, watermarks, now, guard
+    )
     aligning = repo_align_runs.active_slugs()
     candidates: list[tuple[str, str, list[int] | None]] = []
     for slug in _delivery_slugs():
