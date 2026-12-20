@@ -3,7 +3,7 @@
      * Admin-only list of a reciter's discarded combinations (desktop and phone
      * reciter detail). Owners can retry a failed cleanup or un-discard.
      */
-    import PhoneIcon from '../../../../lib/components/mobile/PhoneIcon.svelte';
+    import MobileIcon from '../../../../lib/components/mobile/MobileIcon.svelte';
     import StatePill from '../../../../lib/components/StatePill.svelte';
     import { localizeDigits } from '../../../../lib/i18n/format';
     import { i18n } from '../../../../lib/i18n/locale.svelte';
@@ -65,7 +65,7 @@
                     <StatePill state={'discarded'} size="sm" />
                     {#if canEdit}
                         <button type="button" class="edit-icon" aria-label={t.edit} title={t.edit} onclick={() => onEdit(d)}>
-                            <PhoneIcon name="edit" size={14} />
+                            <MobileIcon name="edit" size={14} />
                         </button>
                     {/if}
                 </div>

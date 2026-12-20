@@ -9,7 +9,7 @@
      * header. Signed-out visitors only have Updates, so no tabs are shown.
      */
     import Modal from '../../../../lib/components/Modal.svelte';
-    import PhoneIcon from '../../../../lib/components/mobile/PhoneIcon.svelte';
+    import MobileIcon from '../../../../lib/components/mobile/MobileIcon.svelte';
     import Segmented from '../../../../lib/components/Segmented.svelte';
     import { localizeDigits } from '../../../../lib/i18n/format';
     import * as m from '../../../../lib/paraglide/messages';
@@ -85,7 +85,7 @@
         {#if canEmail}
             <button type="button" class="np-email" aria-label={m.dashboard_notifs_email_button_title()}
                 title={m.dashboard_notifs_email_button_title()} onclick={onEmail}>
-                <PhoneIcon name="mail" size={22} />
+                <MobileIcon name="mail" size={22} />
             </button>
         {/if}
     </div>

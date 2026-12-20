@@ -7,7 +7,7 @@
      * card opens its target (no separate open button) and the dismiss/restore
      * button is a 44px target.
      */
-    import PhoneIcon from '../../../../lib/components/mobile/PhoneIcon.svelte';
+    import MobileIcon from '../../../../lib/components/mobile/MobileIcon.svelte';
     import * as m from '../../../../lib/paraglide/messages';
     import { relativeTime } from '../../../../lib/utils/relative-time';
     import type { RailCard } from './notification-cards';
@@ -47,11 +47,11 @@
             <div class="actions">
                 {#if c.nav && !phone}
                     <button class="act" type="button" aria-label={c.nav.label} title={c.nav.label} onclick={() => go(c)}>
-                        <PhoneIcon name="goto" size={14} />
+                        <MobileIcon name="goto" size={14} />
                     </button>
                 {/if}
                 <button class="act" type="button" aria-label={actionLabel(c)} title={actionLabel(c)} onclick={c.action.run}>
-                    <PhoneIcon name={c.action.kind === 'restore' ? 'history' : 'close'} size={phone ? 20 : 14} />
+                    <MobileIcon name={c.action.kind === 'restore' ? 'history' : 'close'} size={phone ? 20 : 14} />
                 </button>
             </div>
         </li>
@@ -67,7 +67,7 @@
     <span class="meta-line">
         <time class="time" datetime={c.created_at}>{relativeTime(c.created_at)}</time>
         {#if phone && c.nav}
-            <span class="goes">{c.nav.label}<PhoneIcon name="goto" size={12} /></span>
+            <span class="goes">{c.nav.label}<MobileIcon name="goto" size={12} /></span>
         {/if}
     </span>
 {/snippet}

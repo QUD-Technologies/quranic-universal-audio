@@ -22,7 +22,7 @@
     import { autoPlayEnabled, autoScrollEnabled, segmentEndChimeEnabled } from '../../stores/playback';
     import { isSampleMode } from '../../stores/samples';
     import QualityStatusControl from '../footer/QualityStatusControl.svelte';
-    import PhoneIcon from '../../../../lib/components/mobile/PhoneIcon.svelte';
+    import MobileIcon from '../../../../lib/components/mobile/MobileIcon.svelte';
 
     let {
         open,
@@ -101,7 +101,7 @@
             <header class="sheet-head">
                 <span class="sheet-grip" aria-hidden="true"></span>
                 <h2 class="sheet-title">{t.title}</h2>
-                <button type="button" class="sheet-close" aria-label={t.close} onclick={onClose}><PhoneIcon name="close" /></button>
+                <button type="button" class="sheet-close" aria-label={t.close} onclick={onClose}><MobileIcon name="close" /></button>
             </header>
 
             {#if showReciter}

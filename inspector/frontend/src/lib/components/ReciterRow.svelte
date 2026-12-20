@@ -21,7 +21,7 @@
     import type { PublicDelivery, PublicReciter } from '../types/generated/schemas';
     import { BUCKET_PRIORITY, type PublicBucket } from '../types/public-bucket';
     import { countryName } from '../utils/delivery-label';
-    import PhoneIcon from './mobile/PhoneIcon.svelte';
+    import MobileIcon from './mobile/MobileIcon.svelte';
     import StatePill from './StatePill.svelte';
 
     export let reciter: PublicReciter;
@@ -106,7 +106,7 @@
             aria-label={playAriaLabel}
             on:click={onPlay}
             disabled={combinationCount === 0}
-        ><PhoneIcon name="play" size={$isPhone ? 18 : 14} /></button>
+        ><MobileIcon name="play" size={$isPhone ? 18 : 14} /></button>
     {:else}
         <span class="play-spacer" aria-hidden="true"></span>
     {/if}

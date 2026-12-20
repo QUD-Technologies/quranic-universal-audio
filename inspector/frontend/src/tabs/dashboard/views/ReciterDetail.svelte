@@ -19,7 +19,7 @@
     import { vocabLabel } from '../../../lib/i18n/vocab';
     import * as m from '../../../lib/paraglide/messages';
     import Modal from '../../../lib/components/Modal.svelte';
-    import PhoneIcon from '../../../lib/components/mobile/PhoneIcon.svelte';
+    import MobileIcon from '../../../lib/components/mobile/MobileIcon.svelte';
     import { SIGN_IN_MESSAGES } from '../../../lib/sign-in-messages';
     import { openClaimConfirm } from '../../../lib/stores/claim-confirm-modal';
     import { currentUser, isAdmin, isOwner, isSignedIn } from '../../../lib/stores/current-user';
@@ -423,7 +423,7 @@
         <h2 class="ph-title" class:ar={arFirst}>{phTitle}</h2>
         {#if reciter && $canCatalogEdit}
             <button type="button" class="ph-edit" aria-label={m.dashboard_catalog_edit_reciter()} title={m.dashboard_catalog_edit_reciter()} on:click={openReciterEditor}>
-                <PhoneIcon name="edit" size={20} />
+                <MobileIcon name="edit" size={20} />
             </button>
         {/if}
     </div>

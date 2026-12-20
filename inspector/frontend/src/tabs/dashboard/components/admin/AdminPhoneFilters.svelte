@@ -23,7 +23,7 @@
      * desktop filter bar writes. (Admin chrome is English-only for now.)
      */
     import Modal from '../../../../lib/components/Modal.svelte';
-    import PhoneIcon from '../../../../lib/components/mobile/PhoneIcon.svelte';
+    import MobileIcon from '../../../../lib/components/mobile/MobileIcon.svelte';
     import SortRadios from '../../../../lib/components/picker/SortRadios.svelte';
 
     let {
@@ -58,12 +58,12 @@
 
 <div class="apf">
     <label class="apf-search">
-        <PhoneIcon name="search" size={18} />
+        <MobileIcon name="search" size={18} />
         <input type="search" {placeholder} aria-label={placeholder} value={q}
             oninput={(e) => onQ(e.currentTarget.value)} />
     </label>
     <button type="button" class="apf-btn" aria-label="Filters and sort" title="Filters and sort" onclick={() => (open = true)}>
-        <PhoneIcon name="adjust" size={22} />
+        <MobileIcon name="adjust" size={22} />
         {#if activeCount > 0}<span class="apf-badge" aria-hidden="true">{activeCount}</span>{/if}
     </button>
 </div>

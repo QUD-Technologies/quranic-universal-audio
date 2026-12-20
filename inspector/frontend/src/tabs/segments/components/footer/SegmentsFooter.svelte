@@ -89,7 +89,7 @@
     import ShortcutsGuide from './ShortcutsGuide.svelte';
     import { hasFinePointer, isPhone } from '../../../../lib/stores/viewport';
     import PhoneMoreSheet from '../mobile/PhoneMoreSheet.svelte';
-    import PhoneIcon from '../../../../lib/components/mobile/PhoneIcon.svelte';
+    import MobileIcon from '../../../../lib/components/mobile/MobileIcon.svelte';
 
     export let reciterTask: ReciterTask | null = null;
     export let chipActionBusy: '' | 'unclaim' | 'mark' = '';
@@ -716,7 +716,7 @@
                                 aria-label={moreLabel}
                                 title={moreLabel}
                                 on:click={() => (moreOpen = true)}
-                            ><PhoneIcon name="more" /></button>
+                            ><MobileIcon name="more" /></button>
                         {:else}
                         <button
                             type="button"

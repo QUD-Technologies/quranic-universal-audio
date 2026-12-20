@@ -10,7 +10,7 @@
      * it allows (request, claim review, review request, align, discard, edit)
      * share one 40px row underneath.
      */
-    import PhoneIcon from '../../../../lib/components/mobile/PhoneIcon.svelte';
+    import MobileIcon from '../../../../lib/components/mobile/MobileIcon.svelte';
     import StatePill from '../../../../lib/components/StatePill.svelte';
     import { localizeDigits } from '../../../../lib/i18n/format';
     import { i18n } from '../../../../lib/i18n/locale.svelte';
@@ -104,7 +104,7 @@
     <div class="dc-main">
         {#if canPlay}
             <button type="button" class="dc-play" aria-label={t.play} onclick={onPlay}>
-                <PhoneIcon name="play" size={18} />
+                <MobileIcon name="play" size={18} />
             </button>
         {:else}
             <span class="dc-play-gap" aria-hidden="true"></span>
@@ -129,7 +129,7 @@
         <div class="dc-channel">
             {#if d.source_url}
                 <a class="dc-source" href={d.source_url} target="_blank" rel="noopener noreferrer" title={t.source}>
-                    {channel}<PhoneIcon name="goto" size={12} />
+                    {channel}<MobileIcon name="goto" size={12} />
                 </a>
             {:else}
                 <span>{channel}</span>
@@ -160,7 +160,7 @@
             {/if}
             {#if canEdit}
                 <button type="button" class="dc-icon" aria-label={t.edit} title={t.edit} onclick={onEdit}>
-                    <PhoneIcon name="edit" size={18} />
+                    <MobileIcon name="edit" size={18} />
                 </button>
             {/if}
         </div>

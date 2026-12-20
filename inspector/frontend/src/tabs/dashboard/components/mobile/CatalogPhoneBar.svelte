@@ -11,7 +11,7 @@
     import { localizeDigits } from '../../../../lib/i18n/format';
     import { i18n } from '../../../../lib/i18n/locale.svelte';
     import * as m from '../../../../lib/paraglide/messages';
-    import PhoneIcon, { type PhoneIconName } from '../../../../lib/components/mobile/PhoneIcon.svelte';
+    import MobileIcon, { type MobileIconName } from '../../../../lib/components/mobile/MobileIcon.svelte';
     import { can } from '../../../../lib/stores/capabilities';
     import { currentUser, isAdmin, isSignedIn } from '../../../../lib/stores/current-user';
     import { openInfoModal } from '../../../../lib/stores/info-modal';
@@ -49,7 +49,7 @@
         ? localizeDigits(m.dashboard_phone_count_filtered({ count: String(count), total: String(total) }))
         : localizeDigits(m.dashboard_phone_count({ count }))));
 
-    interface BarIcon { key: string; icon: PhoneIconName; label: string; badge: number; onClick: () => void; accent?: boolean }
+    interface BarIcon { key: string; icon: MobileIconName; label: string; badge: number; onClick: () => void; accent?: boolean }
 
     const icons = $derived.by((): BarIcon[] => {
         void i18n.locale;
@@ -76,7 +76,7 @@
         {#each icons as ic (ic.key)}
             <button type="button" class="cpb-btn cpb-{ic.key}" class:accent={ic.accent}
                 aria-label={ic.label} title={ic.label} onclick={ic.onClick}>
-                <PhoneIcon name={ic.icon} size={22} />
+                <MobileIcon name={ic.icon} size={22} />
                 {#if ic.badge > 0}
                     <span class="cpb-badge" aria-hidden="true">{localizeDigits(String(Math.min(ic.badge, 99)))}</span>
                 {/if}

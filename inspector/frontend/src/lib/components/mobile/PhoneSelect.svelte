@@ -17,7 +17,7 @@
     import { tick } from 'svelte';
 
     import Modal from '../Modal.svelte';
-    import PhoneIcon from './PhoneIcon.svelte';
+    import MobileIcon from './MobileIcon.svelte';
 
     let {
         value,
@@ -54,7 +54,7 @@
 <button type="button" class="ps-field" {disabled} aria-haspopup="dialog" aria-label={`${label}: ${current || placeholder}`}
     onclick={() => (open = true)}>
     <span class="ps-value" class:empty={!current}>{current || placeholder}</span>
-    <PhoneIcon name="chevron-down" size={18} />
+    <MobileIcon name="chevron-down" size={18} />
 </button>
 
 <Modal {open} title={label} size="narrow" elevated on:close={() => (open = false)}>
@@ -64,7 +64,7 @@
                 <button type="button" class="ps-option" role="option" aria-selected={o.value === value}
                     class:on={o.value === value} onclick={() => pick(o.value)}>
                     <span class="ps-label">{o.label}</span>
-                    {#if o.value === value}<PhoneIcon name="check" size={18} />{/if}
+                    {#if o.value === value}<MobileIcon name="check" size={18} />{/if}
                 </button>
             </li>
         {/each}

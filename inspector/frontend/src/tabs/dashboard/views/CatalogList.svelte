@@ -13,7 +13,7 @@
     import { localeStore, tr } from '../../../lib/i18n/locale-store';
     import * as m from '../../../lib/paraglide/messages';
     import PickerFilterRail from '../../../lib/components/picker/PickerFilterRail.svelte';
-    import PhoneIcon from '../../../lib/components/mobile/PhoneIcon.svelte';
+    import MobileIcon from '../../../lib/components/mobile/MobileIcon.svelte';
     import SearchInput from '../../../lib/components/SearchInput.svelte';
     import { openInfoModal } from '../../../lib/stores/info-modal';
     import { playerContext } from '../../../lib/stores/player-context';
@@ -323,14 +323,14 @@
                         <span class="chip">
                             <span class="chip-axis">{axisLabel(axisKey)}:</span>
                             {tagLabel(axisKey, tag)}
-                            <button class="chip-close" aria-label={clearFilterAriaLabel} on:click={() => toggleFacet(axisKey, tag)}><PhoneIcon name="close" size={12} /></button>
+                            <button class="chip-close" aria-label={clearFilterAriaLabel} on:click={() => toggleFacet(axisKey, tag)}><MobileIcon name="close" size={12} /></button>
                         </span>
                     {/each}
                 {/each}
                 {#if $dashboardState.search}
                     <span class="chip">
                         “{$dashboardState.search}”
-                        <button class="chip-close" aria-label={clearSearchAriaLabel} on:click={() => setSearch('')}><PhoneIcon name="close" size={12} /></button>
+                        <button class="chip-close" aria-label={clearSearchAriaLabel} on:click={() => setSearch('')}><MobileIcon name="close" size={12} /></button>
                     </span>
                 {/if}
                 {#if hasFilters}

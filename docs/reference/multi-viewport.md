@@ -43,7 +43,7 @@ Touch sizing follows the **pointer**, not the width: `@media (pointer: coarse)` 
 | Filter & sort bottom sheet | `lib/components/picker/PickerFilterSheet.svelte` | Every sort/filter/state tab of a list behind one filter button with an active-count badge. |
 | Stacked reciter chip | `lib/components/ReciterChip.svelte` (`stacked`, `wrap`) | Arabic over English name, no flag. |
 | Phone icon row | `tabs/segments/components/mobile/PhoneRowActions.svelte` | One row of 44px icon actions; `choices` turns one icon into a small menu (Merge ↑/↓). |
-| Icon set | `lib/components/mobile/PhoneIcon.svelte` | Stroke icons in `currentColor` (shared by every tab). |
+| Icon set | `lib/components/mobile/MobileIcon.svelte` | Stroke icons in `currentColor`. |
 | Icon + short word label | `tabs/segments/components/mobile/CardActionLabel.svelte` | Full label on desktop, icon + one word on phone. |
 | ⋯ sheet | `tabs/segments/components/mobile/PhoneMoreSheet.svelte` | Rare actions and preferences behind one tap. |
 | Stepper | `tabs/segments/components/mobile/Stepper.svelte` | − value + input without a keyboard. |
