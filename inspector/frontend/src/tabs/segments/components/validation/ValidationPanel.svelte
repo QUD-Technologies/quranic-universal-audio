@@ -157,6 +157,15 @@
     let estCardHeight = $valUiMeasuredCardHeight ?? FALLBACK_CARD_HEIGHT;
     $: valUiMeasuredCardHeight.set(estCardHeight);
     let cardHeights: number[] = [];
+    // Running total of every measured row: the unseen-region estimate is the
+    // mean of ALL rows measured so far, never just the mounted window's. A
+    // window average flips as the window moves, and at the bottom of the list
+    // (scrollTop clamped to the content height) that flip moves scrollTop,
+    // which moves the window, which flips the average again — a hard freeze
+    // on phones, where card heights vary most. The all-rows mean only changes
+    // when a new row is measured, so it converges.
+    let measuredSum = 0;
+    let measuredCount = 0;
     let cardOffsets: number[] = [0];
     let totalContentHeight = 0;
 
@@ -194,6 +203,8 @@
         if (key !== _prevVirtKey) {
             _prevVirtKey = key;
             cardHeights = [];
+            measuredSum = 0;
+            measuredCount = 0;
             recomputeOffsets();
         }
     }
@@ -229,21 +240,21 @@
             const cards = cardsContainerEl.querySelectorAll<HTMLElement>('.val-card-wrapper');
             if (cards.length > 0) {
                 let changed = false;
-                let sum = 0;
                 for (let li = 0; li < cards.length; li++) {
                     const el = cards[li];
                     if (!el) continue;
                     const h = el.getBoundingClientRect().height + 8; // +gap
                     if (h <= 20) continue;
-                    sum += h;
                     const absIdx = startIdx + li;
                     const prev = cardHeights[absIdx];
                     if (prev == null || Math.abs(prev - h) > 1) {
+                        if (prev == null) measuredCount++;
+                        measuredSum += h - (prev ?? 0);
                         cardHeights[absIdx] = h;
                         changed = true;
                     }
                 }
-                const avg = sum / cards.length;
+                const avg = measuredCount > 0 ? measuredSum / measuredCount : 0;
                 let estChanged = false;
                 if (avg > 20 && Math.abs(avg - estCardHeight) > 4) {
                     estCardHeight = avg;
