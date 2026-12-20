@@ -9,6 +9,8 @@
     import { localeStore, tr } from '$lib/i18n/locale-store';
     import * as m from '$lib/paraglide/messages';
 
+    import { toArabicNumeral } from '../../utils/arabic-text';
+    import { normalizeArabic } from '../../utils/fuzzy-match';
     import { getSurahInfo, surahInfoReady } from '../../utils/surah-info';
 
     export let surahNums: number[] = [];
@@ -37,8 +39,21 @@
         n: number;
         nameEn: string;
         nameAr: string;
-        /** Combined search key: number + English + Arabic, so filtering matches either script. */
-        search: string;
+        /** Search keys: both numerals, the Arabic name folded (no harakat, one
+         *  alef / taa / yaa form) and the English name loosened. */
+        keys: string[];
+    }
+
+    /** Transliterations vary ("Al-Faatiha" / "fatiha", "Yaseen" / "yasin"):
+     *  drop punctuation and spaces, read ee as i and oo as u, and collapse
+     *  doubled vowels, on both sides of the match. */
+    function looseLatin(s: string): string {
+        return normalizeArabic(s).replace(/[^a-z0-9]/g, '').replace(/ee/g, 'i').replace(/oo/g, 'u').replace(/([aeiou])\1+/g, '$1');
+    }
+    function matches(it: Item, q: string): boolean {
+        const folded = normalizeArabic(q);
+        const loose = looseLatin(q);
+        return it.keys.some((k) => k.includes(folded) || (loose !== '' && k.includes(loose)));
     }
 
     $: items = ready
@@ -46,12 +61,11 @@
               const info = getSurahInfo()[String(n)];
               const nameEn = info?.name_en ?? String(n);
               const nameAr = info?.name_ar.replace(/^سُورَةُ\s*/, '') ?? '';
-              return { n, nameEn, nameAr, search: `${n} ${nameEn} ${nameAr}`.toLowerCase() } as Item;
+              const keys = [String(n), toArabicNumeral(n), normalizeArabic(nameAr), normalizeArabic(nameEn), looseLatin(nameEn)];
+              return { n, nameEn, nameAr, keys } as Item;
           })
         : [];
-    $: filtered = query.trim()
-        ? items.filter((it) => it.search.includes(query.trim().toLowerCase()))
-        : items;
+    $: filtered = query.trim() ? items.filter((it) => matches(it, query.trim())) : items;
 
     function pick(n: number): void {
         onchange(n);
@@ -78,9 +92,11 @@
         bind:value={query}
         on:keydown={onKeydown}
         class="search"
-        type="text"
+        type="search"
         placeholder={filterPlaceholder}
+        aria-label={filterPlaceholder}
         autocomplete="off"
+        enterkeyhint="go"
     />
     <div class="grid" role="listbox" bind:this={gridEl}>
         {#each filtered as it (it.n)}
@@ -219,10 +235,15 @@
         text-align: center;
     }
     /* Phone: one surah per row (number · English · Arabic in full) in a
-     * tall scroll list — no keyboard search, no truncated names. */
+     * tall scroll list under a 44px search (16px text, so iOS doesn't zoom;
+     * not auto-focused, so the keyboard only rises when asked). */
     @media (max-width: 640px) {
         .wrap { max-height: min(70dvh, 560px); }
-        .search { display: none; }
+        .search {
+            min-height: 44px;
+            padding: 0 var(--s-3);
+            font-size: 16px;
+        }
         .grid {
             grid-template-columns: 1fr;
             gap: 4px;
