@@ -50,6 +50,19 @@
     // state (loaded reciter, scroll position, edits) survives tab switches.
     // Dashboard-only visitors avoid the cold-load shard prefetch, segment-peaks
     // POST, quran-refs.json, etc.
+    // A tapped tab lights up first and its content swaps in on the next frame,
+    // so the tap paints at once even when showing the tab takes a while.
+    let pendingTab: string | null = null;
+    $: shownTab = pendingTab ?? activeTab;
+    function pickTab(id: string): void {
+        if (id === shownTab) return;
+        pendingTab = id;
+        requestAnimationFrame(() => setTimeout(() => {
+            if (pendingTab !== id) return;
+            setActiveTab(id);
+            pendingTab = null;
+        }));
+    }
     let mountedTabs = new Set<string>([activeTab]);
     $: if (activeTab && !mountedTabs.has(activeTab)) {
         mountedTabs = new Set([...mountedTabs, activeTab]);
@@ -135,12 +148,12 @@
 <div class="container">
     <!-- Phones: one row; `headerFit` picks how much each part shows (data-fit). -->
     <header class:rail-aligned={activeTab === TAB_NAMES.DASHBOARD}
-        use:headerFit={{ enabled: $isPhone, key: `${activeTab}|${$localeStore}` }}>
+        use:headerFit={{ enabled: $isPhone, key: `${shownTab}|${$localeStore}` }}>
         <ExternalLinks />
         <div class="tab-bar">
             {#each tabs as tab (tab.id)}
-                <button class="tab-btn" class:active={activeTab === tab.id} data-tab={tab.id}
-                    aria-label={tab.label} title={tab.label} on:click={() => setActiveTab(tab.id)}
+                <button class="tab-btn" class:active={shownTab === tab.id} data-tab={tab.id}
+                    aria-label={tab.label} title={tab.label} on:click={() => pickTab(tab.id)}
                 ><span class="tab-icon"><MobileIcon name={tab.icon} size={22} /></span><span class="tab-name">{tab.label}</span></button>
             {/each}
         </div>
@@ -156,21 +169,21 @@
 
     <!-- ============ Dashboard Tab ============ -->
     {#if mountedTabs.has(TAB_NAMES.DASHBOARD)}
-        <div hidden={activeTab !== TAB_NAMES.DASHBOARD}>
+        <div class="tab-pane" class:parked={activeTab !== TAB_NAMES.DASHBOARD}>
             <DashboardTab />
         </div>
     {/if}
 
     <!-- ============ Timestamps Tab ============ -->
     {#if mountedTabs.has(TAB_NAMES.TIMESTAMPS)}
-        <div hidden={activeTab !== TAB_NAMES.TIMESTAMPS}>
+        <div class="tab-pane" class:parked={activeTab !== TAB_NAMES.TIMESTAMPS}>
             <TimestampsTab />
         </div>
     {/if}
 
     <!-- ============ Segments Tab ============ -->
     {#if mountedTabs.has(TAB_NAMES.SEGMENTS)}
-        <div hidden={activeTab !== TAB_NAMES.SEGMENTS}>
+        <div class="tab-pane" class:parked={activeTab !== TAB_NAMES.SEGMENTS}>
             <SegmentsTab />
         </div>
     {/if}
@@ -182,7 +195,7 @@
          its own footer/transport. The Timestamps tab fills the player's
          `meta` (shuffle cycle + published-only reciter picker) and
          `center-trail` (analysis row) slots; Dashboard uses the default chip. -->
-    <div hidden={activeTab === TAB_NAMES.SEGMENTS}>
+    <div class="tab-pane" class:parked={activeTab === TAB_NAMES.SEGMENTS}>
         <NowReciting />
         <BottomPlayer>
             <svelte:fragment slot="meta">
@@ -322,6 +335,10 @@
             min-width: 0;
         }
     }
+    /* An inactive tab is parked, not display:none: content-visibility keeps its
+       computed style and layout, so switching back skips restyling thousands of
+       nodes. It is still unpainted, unfocusable and out of the a11y tree. */
+    .tab-pane.parked { content-visibility: hidden; }
     .tab-icon,
     .prefs-combined { display: none; }
     .prefs-split { display: contents; }

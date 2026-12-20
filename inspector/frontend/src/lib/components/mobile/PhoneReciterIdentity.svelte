@@ -94,7 +94,8 @@
                 });
             }
         };
-        measure();
+        // observe() fires once after the next layout, so the first measure
+        // reads clean geometry instead of forcing a layout mid-update.
         const ro = new ResizeObserver(measure);
         ro.observe(root);
         return () => ro.disconnect();
