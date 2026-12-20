@@ -8,8 +8,11 @@
      * Analysis view: Display (letters, phonemes, karaoke wipe, tajweed rules,
      * highlight colour — the analysis toggles hide for a word-level-only
      * recitation), Reading line, Playback (loop word, juz' range, download),
-     * Reciter (Readings, Hafs). Mushaf view: tajweed colours, letter-by-letter
-     * read-along, highlight colour, the Mushaf settings, download, Readings.
+     * Reciter (Readings, Hafs). Mushaf view: Repeat and full screen first, then
+     * tajweed colours, letter-by-letter read-along, highlight colour, the
+     * Mushaf settings, download, Readings. Shuffle (a tap-to-cycle row, same
+     * tap as the desktop button) and — when the reciter's name needs the room
+     * in the one-row player — speed live under Playback.
      * The juz' grid opens in a second sheet; tajweed rules and Readings open
      * full screen.
      */
@@ -26,10 +29,15 @@
     import { recitationAvailable } from '../../../lib/recitation-animation/recitation-settings';
     import { isHafs } from '../../../lib/riwayat';
     import { playerContext } from '../../../lib/stores/player-context';
+    import { playerFit } from '../../../lib/stores/player-fit';
+    import { mushafFullscreen } from '../mushaf/fullscreen.svelte';
+    import MushafRepeatPanel from '../mushaf/MushafRepeatPanel.svelte';
+    import { mushafRepeat } from '../mushaf/repeat.svelte';
     import MushafSettings from '../mushaf/MushafSettings.svelte';
     import { highlightWipe, showLetters, showPhonemes, wordProfile } from '../stores/display';
     import { mushafActive, mushafLetters, mushafTajweed } from '../stores/mushaf';
     import { loopTarget } from '../stores/playback';
+    import { shuffleMode, tapShuffle } from '../stores/shuffle';
     import { shuffleJuz } from '../stores/shuffle-juz';
     import { resetAllTajweed } from '../stores/tajweed-settings';
     import { toggleLetters, toggleLoop, togglePhonemes, toggleWipe } from '../utils/display-actions';
@@ -38,9 +46,21 @@
     import ReadingProfile from './ReadingProfile.svelte';
     import TajweedSettingsPanel from './TajweedSettingsPanel.svelte';
 
-    let { download, canDownload }: { download: () => void; canDownload: boolean } = $props();
+    let {
+        download,
+        canDownload,
+        speedInMore = false,
+        speedLabel = '',
+        cycleSpeed = () => {},
+    }: {
+        download: () => void;
+        canDownload: boolean;
+        speedInMore?: boolean;
+        speedLabel?: string;
+        cycleSpeed?: () => void;
+    } = $props();
 
-    type Panel = 'more' | 'juz' | 'tajweed' | 'readings' | null;
+    type Panel = 'more' | 'juz' | 'tajweed' | 'readings' | 'repeat' | null;
     let panel = $state<Panel>(null);
 
     const slug = $derived($playerContext.delivery?.slug ?? '');
@@ -66,6 +86,15 @@
         mushafSettings: m.ts_mushaf_settings_title(),
         reset: m.ts_tajweed_panel_reset_all_button(),
         juzValue: juzSummary($shuffleJuz, digits),
+        repeat: m.ts_mushaf_repeat_title(),
+        repeatValue: mushafRepeat.at ? digits(mushafRepeat.at.n + 1) : '',
+        full: m.ts_phone_fullscreen_enter(),
+        speed: m.common_player_speed_title(),
+        shuffle: [
+            m.ts_footer_shuffle_off_label(),
+            m.ts_footer_shuffle_ayah_label(),
+            m.ts_footer_shuffle_both_label(),
+        ][$shuffleMode]!,
     }));
 
     function close(): void {
@@ -92,6 +121,14 @@
 </PhoneIconButton>
 
 <PhoneSheet open={panel === 'more'} title={t.more} onClose={close}>
+    {#if $mushafActive}
+        <section class="sheet-section" aria-label={t.repeat}>
+            {@render navRow(t.repeat, t.repeatValue, () => (panel = 'repeat'))}
+            {#if !$playerFit.optionalInRow}
+                <SheetSwitch label={t.full} on={mushafFullscreen.on} onToggle={then(() => mushafFullscreen.toggle())} />
+            {/if}
+        </section>
+    {/if}
     <section class="sheet-section" aria-label={t.display}>
         <h3 class="sheet-label">{t.display}</h3>
         {#if $mushafActive}
@@ -121,6 +158,21 @@
     <section class="sheet-section" aria-label={t.playback}>
         <h3 class="sheet-label">{t.playback}</h3>
         {#if !$mushafActive}
+            <!-- Tap cycles off → ayah → reciter + ayah, like the desktop button. -->
+            <button type="button" class="sheet-row" onclick={tapShuffle}>
+                <span class="row-label">{t.shuffle}</span>
+                <span class="shuf-slot" aria-hidden="true">
+                    {#if $shuffleMode !== 0}<img class="shuf" src={$shuffleMode === 2 ? '/icons/reciter_random.svg' : '/icons/reciter.svg'} alt="" />{/if}
+                </span>
+            </button>
+        {/if}
+        {#if speedInMore}
+            <button type="button" class="sheet-row" onclick={cycleSpeed}>
+                <span class="row-label">{t.speed}</span>
+                <span class="row-value" dir="ltr">{speedLabel}</span>
+            </button>
+        {/if}
+        {#if !$mushafActive}
             <SheetSwitch label={t.loop} on={$loopTarget !== null} onToggle={then(toggleLoop)} />
             {@render navRow(t.juz, t.juzValue, () => (panel = 'juz'))}
         {/if}
@@ -135,6 +187,10 @@
             {@render navRow(t.readings, '', () => (panel = 'readings'))}
         </section>
     {/if}
+</PhoneSheet>
+
+<PhoneSheet open={panel === 'repeat' && $mushafActive} title={t.repeat} onClose={close}>
+    <div class="repeat-body"><MushafRepeatPanel /></div>
 </PhoneSheet>
 
 <PhoneSheet open={panel === 'juz'} title={t.juz} onClose={() => (panel = 'more')}>
@@ -154,6 +210,18 @@
 </Modal>
 
 <style>
+    /* Shuffle state: no icon (off), reciter (ayah), reciter + dice (both). */
+    .shuf-slot {
+        flex: none;
+        display: grid;
+        place-items: center;
+        width: 24px;
+        height: 24px;
+    }
+    .shuf { width: 22px; height: 22px; }
+    /* White monochrome glyphs (built for the dark button) — invert on light. */
+    :global(html[data-theme='light']) .shuf { filter: invert(1); }
+    .repeat-body { padding: 4px 0 8px; }
     .chev {
         color: var(--text-faint);
         font-size: 1.2rem;

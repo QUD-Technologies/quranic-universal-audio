@@ -16,7 +16,8 @@
      *
      * Phones show only the line + a full-width filmstrip in the default hybrid
      * motion: the handle controls and filmstrip buttons are hidden (the
-     * Timestamps ⋯ sheet carries the reading-line settings); the handle row
+     * Timestamps ⋯ sheet carries the reading-line settings). The collapse chip
+     * moves into the filmstrip row at its inline start, so the handle row
      * survives only to carry the contextual missing-words pill.
      */
     import { tick } from 'svelte';
@@ -128,6 +129,8 @@
     // share of the verse's spoken time. `coverage` inserts placeholder cells for
     // fully-missing verses + tags incomplete ones.
     const filmstripModel = $derived(buildFilmstripModel(units, 'duration', coverage));
+    /** Phones pin the collapse chip at the filmstrip's start (one row less). */
+    const chipInStrip = $derived($isPhone && config.filmstripShow && filmstripModel.cells.length > 0);
 
     // Contextual pill: shown only while the selected/active verse is itself
     // missing words (never a standing badge). Fully-missing verses can't be
@@ -313,6 +316,25 @@
     });
 </script>
 
+{#snippet collapseChip(inStrip: boolean)}
+    <button
+        type="button"
+        class="collapse-chip"
+        class:in-strip={inStrip}
+        aria-expanded={$recitationOpen}
+        title={$recitationOpen ? m.common_player_collapse_line_title() : m.common_player_expand_line_title()}
+        aria-label={$recitationOpen ? m.common_player_collapse_line_title() : m.common_player_expand_line_title()}
+        onclick={() => recitationOpen.set(!$recitationOpen)}
+    >
+        <span class="chev" class:open={$recitationOpen} aria-hidden="true">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m6 9 6 6 6-6" />
+            </svg>
+        </span>
+    </button>
+{/snippet}
+
 {#if shown}
     <div class="now-reciting" class:nr-collapsed={!$recitationOpen} bind:clientHeight={rootH} style={accentVarText(config.highlightColor, $theme$)}>
         <!-- Handle row: the recitation display controls flank the collapse chip.
@@ -320,6 +342,7 @@
              hides the recitation LINE *and* this settings row (only the chip
              stays); the filmstrip stays. Chevron points up when collapsed
              (expand), down when expanded (collapse). -->
+        {#if !chipInStrip || activeMissingWords}
         <div class="nr-handle">
             {#if activeMissingWords}
                 <span
@@ -359,20 +382,7 @@
                 </div>
             {/if}
 
-            <button
-                type="button"
-                class="collapse-chip"
-                aria-expanded={$recitationOpen}
-                title={$recitationOpen ? m.common_player_collapse_line_title() : m.common_player_expand_line_title()}
-                onclick={() => recitationOpen.set(!$recitationOpen)}
-            >
-                <span class="chev" class:open={$recitationOpen} aria-hidden="true">
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                        stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="m6 9 6 6 6-6" />
-                    </svg>
-                </span>
-            </button>
+            {#if !chipInStrip}{@render collapseChip(false)}{/if}
 
             {#if $recitationOpen}
                 <div class="nr-ctrls" role="group" aria-label={m.common_player_text_size_group()}>
@@ -393,6 +403,7 @@
                 </div>
             {/if}
         </div>
+        {/if}
 
         {#if $recitationOpen}
             <RecitationSection
@@ -412,6 +423,7 @@
 
         {#if config.filmstripShow && filmstripModel.cells.length}
             <div class="strip-wrap">
+                {#if chipInStrip}{@render collapseChip(true)}{/if}
                 <div class="strip-bm" role="group" aria-label={m.common_player_filmstrip_controls_group()}>
                     {#if isTimestamps}
                         <button
@@ -590,6 +602,15 @@
         .collapse-chip { position: relative; width: 48px; height: 18px; }
         .collapse-chip::after { content: ''; position: absolute; inset: -11px -8px; }
         .nr-collapsed .nr-handle { min-height: 40px; }
-        .strip-wrap { padding-top: 0; }
+        .strip-wrap { padding-top: 0; align-items: stretch; }
+        /* In the strip: a 40px column at the inline start, full strip height. */
+        .collapse-chip.in-strip {
+            flex: 0 0 40px;
+            width: 40px;
+            height: auto;
+            min-height: 40px;
+        }
+        .collapse-chip.in-strip::after { display: none; }
+        .now-reciting:has(.collapse-chip.in-strip) { padding-top: var(--s-1); }
     }
 </style>

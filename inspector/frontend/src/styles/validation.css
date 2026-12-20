@@ -11,6 +11,15 @@
 .seg-validation {
     margin-bottom: 8px;
 }
+/* Phone chapter view: the panel is only the category pill strip, so the whole
+   panel pins under the page top while the chapter's cards scroll (in a
+   category the strip pins inside the panel instead). */
+.seg-validation-pinned {
+    position: sticky;
+    top: 0;
+    z-index: 4;
+    background: var(--canvas);
+}
 
 .val-section-label {
     font-size: 0.7rem;

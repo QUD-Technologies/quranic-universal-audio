@@ -2,13 +2,12 @@
     /**
      * PhoneMoreSheet — the phone footer's ⋯ bottom sheet.
      *
-     * Holds everything the two-row phone footer drops: the claim lifecycle
-     * actions (claim / mark ready / unclaim, and the quality rating until the
-     * delivery is marked ready — after that it lives in the footer row), the
+     * Holds everything the two-row phone footer drops: Unclaim when the
+     * transport row has no room for it, the quality rating before the
+     * delivery is marked ready (after that it is the row's ✓ drop-up), the
      * History view, auto-save, and the playback preferences.
      */
     import type { ReciterTask } from '../../../../lib/api/reciter-task';
-    import ClaimButton from '../../../../lib/components/ClaimButton.svelte';
     import { i18n } from '../../../../lib/i18n/locale.svelte';
     import Icon from '../../../../lib/icons/Icon.svelte';
     import type { IconName } from '../../../../lib/icons/index';
@@ -29,9 +28,8 @@
         task,
         busy,
         writeable,
+        unclaimInMore,
         onClose,
-        onClaimed,
-        onMarkReady,
         onUnclaim,
         onQualityChanged,
         onToggleHistory,
@@ -44,9 +42,9 @@
         task: ReciterTask | null;
         busy: boolean;
         writeable: boolean;
+        /** The transport row had no room for Unclaim. */
+        unclaimInMore: boolean;
         onClose: () => void;
-        onClaimed: () => void;
-        onMarkReady: () => void;
         onUnclaim: () => void;
         onQualityChanged: () => void;
         onToggleHistory: () => void;
@@ -57,12 +55,14 @@
 
     const markedReady = $derived(!!task?.row.marked_ready);
     const guidesUnread = $derived($currentUser.hf_user_id != null && !allGuidesRead($currentUser.guides_read, true));
-    const showReciter = $derived(!!slug && !markedReady && !$isSampleMode);
+    const showUnclaim = $derived(unclaimInMore && !!task?.predicates.can_release);
+    const showQuality = $derived(!!task?.row.quality_status || !!task?.predicates.can_set_quality_status
+        || !!task?.predicates.can_clear_quality_status);
+    const showReciter = $derived(!!slug && !markedReady && !$isSampleMode && (showUnclaim || showQuality));
     const t = $derived((i18n.locale, {
         title: m.segments_mobile_more_title(),
         reciter: m.segments_mobile_more_reciter(),
         playback: m.segments_mobile_more_playback(),
-        markReady: m.segments_footer_mark_ready_button(),
         unclaim: m.segments_footer_unclaim_button(),
         history: $historyVisible ? m.segments_footer_history_back_title() : m.segments_footer_history_label(),
         guides: m.segments_guide_entry_label(),
@@ -94,14 +94,10 @@
         <section class="sheet-section" aria-label={t.reciter}>
             <h3 class="sheet-label">{t.reciter}</h3>
             <div class="sheet-actions">
-                <ClaimButton {slug} {task} onClaimed={() => { onClaimed(); onClose(); }} />
-                {#if task?.predicates.can_mark_ready}
-                    <button type="button" class="sheet-btn accent" disabled={busy} onclick={run(onMarkReady)}>{t.markReady}</button>
-                {/if}
-                {#if task?.predicates.can_release}
+                {#if showUnclaim}
                     <button type="button" class="sheet-btn" disabled={busy} onclick={run(onUnclaim)}>{t.unclaim}</button>
                 {/if}
-                <QualityStatusControl {slug} {task} onChanged={onQualityChanged} />
+                {#if showQuality}<QualityStatusControl {slug} {task} onChanged={onQualityChanged} />{/if}
             </div>
         </section>
     {/if}

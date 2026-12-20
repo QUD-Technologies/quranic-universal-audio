@@ -58,10 +58,7 @@ it('keeps the staged flow and writes mixed answers when it commits', async () =>
     expect(get(segAllData)!.segments[0]!.ignored_categories).toContain('missed_waqf');
 });
 
-it('ignore answers every asked cursor WASL and raises confidence to 1', async () => {
+it('offers no Ignore — WAQF / WASL are the only verdicts', () => {
     const { container } = setup();
-    await fireEvent.click(container.querySelector('.ignore-btn')!);
-    await waitFor(() => expect(get(segAllData)!.segments[0]!.confidence).toBe(1));
-    expect(get(segAllData)!.segments[0]!.join_verdicts!.map((j) => j.verdict)).toEqual(['wasl', 'wasl']);
-    expect(getChapterOps(2)[0]!.targets_after[0]!.join_verdicts).toHaveLength(2);
+    expect(container.querySelector('.ignore-btn')).toBeNull();
 });

@@ -215,7 +215,8 @@ _REGISTRY: dict[str, IssueDefinition] = {
         card_type="generic",
         severity="info",
         accordion_order=7,
-        can_ignore=True,
+        # No Ignore button: WAQF / WASL are the only verdicts; all-WASL closes it.
+        can_ignore=False,
         auto_suppress=True,
         persists_ignore=True,
         scope="per_segment",

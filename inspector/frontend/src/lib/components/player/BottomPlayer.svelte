@@ -11,12 +11,15 @@
      * player-context for source changes, drives controls via dashPort,
      * and updates positionMs / isPlaying via port event subscriptions.
      *
-     * Phones get two rows instead of the desktop grid: identity (slot
-     * `phone-identity`) + tab actions (`phone-actions`), then play · surah ·
-     * speed · `phone-more`. Every control is 40px with right-aligned 40px
-     * trailing columns, so the two rows' icons line up. The progress rail
-     * shows only when there is no filmstrip to seek with. The measured height
-     * is published as `--player-h` so the stack above it sits flush.
+     * Phones get one row instead of the desktop grid: play · identity (slot
+     * `phone-identity`) · surah · tab actions (`phone-actions`) · speed ·
+     * `phone-more`, every control 40px tall. The surah cell is as wide as the
+     * widest surah name in the locale; the identity takes the rest. When the
+     * reciter's names don't fit, the riwayah/style corner drops first, then
+     * speed moves into ⋯ (`stores/player-fit`) — the name is never cut. The
+     * progress rail shows only when there is no filmstrip to seek with. The
+     * measured height is published as `--player-h` so the stack above it
+     * sits flush.
      */
     import { onDestroy, onMount } from 'svelte';
 
@@ -68,6 +71,7 @@
     } from '../../stores/player-context';
     import { progressHoverMs, progressScrubMs } from '../../stores/progress-hover';
     import { isPhone } from '../../stores/viewport';
+    import { decideFit, playerFit, playerIdentityWidths, playerOptionalWanted, widestText } from '../../stores/player-fit';
     import type { PublicDelivery } from '../../types/generated/schemas';
     import { getActiveTab } from '../../utils/active-tab';
     import { TAB_NAMES } from '../../utils/constants';
@@ -639,6 +643,58 @@
         else root.removeProperty('--player-h');
     }
     onDestroy(() => syncPlayerHeight(0));
+
+    // ---- Phone one-row fit (see the header comment) ----
+    const PHONE_GAP_PX = 8;
+    const PHONE_SPEED_PX = 40;
+    let prowEl: HTMLDivElement | null = null;
+    let surahW = 0;
+    let identityAvail = 0;
+    /** Surah cell = the widest surah name in this locale, in the trigger's font. */
+    function measureSurahWidth(): void {
+        const trigger = prowEl?.querySelector<HTMLElement>('.psurah .trigger');
+        if (!trigger) return;
+        const cs = getComputedStyle(trigger);
+        const names = Object.values(_surahMap).map((info) =>
+            ['ar', 'ckb'].includes(lang) && info.name_ar ? info.name_ar.replace(/^سُورَةُ\s*/, '') : info.name_en);
+        const chrome = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight)
+            + parseFloat(cs.borderLeftWidth) + parseFloat(cs.borderRightWidth);
+        surahW = widestText(cs.font, [...names, pickSurahLabel]) + chrome + 2;
+    }
+    /** The identity's width with speed in the row: the row minus every other
+     *  control that never moves (play, surah, tab actions, ⋯) and the gaps. */
+    function measureIdentityAvail(): void {
+        if (!prowEl) return;
+        let fixed = 0;
+        let count = 0;
+        for (const el of prowEl.children) {
+            if (el.classList.contains('pid') || el.classList.contains('pspeed') || (el as HTMLElement).dataset.fit === 'optional') continue;
+            fixed += (el as HTMLElement).offsetWidth;
+            count++;
+        }
+        // + identity + speed
+        identityAvail = prowEl.clientWidth - fixed - PHONE_SPEED_PX - PHONE_GAP_PX * (count + 1);
+    }
+    $: if ($isPhone && prowEl && Object.keys(_surahMap).length) { void lang; void pickSurahLabel; measureSurahWidth(); }
+    $: playerFit.set(decideFit(identityAvail, $playerIdentityWidths, PHONE_SPEED_PX + PHONE_GAP_PX, $playerOptionalWanted));
+    let rowObserver: ResizeObserver | null = null;
+    let rowMutations: MutationObserver | null = null;
+    /** Watch the row and every control in it: the surah cell settles to its
+     *  measured width and tab actions come and go without resizing the row. */
+    function observeRow(): void {
+        if (!prowEl || !rowObserver) return;
+        rowObserver.disconnect();
+        rowObserver.observe(prowEl);
+        for (const el of prowEl.children) rowObserver.observe(el);
+    }
+    $: if (prowEl && !rowObserver && typeof ResizeObserver !== 'undefined') {
+        rowObserver = new ResizeObserver(measureIdentityAvail);
+        observeRow();
+        rowMutations = new MutationObserver(observeRow);
+        rowMutations.observe(prowEl, { childList: true });
+    }
+    $: if (!prowEl && rowObserver) { rowObserver.disconnect(); rowMutations?.disconnect(); rowObserver = null; rowMutations = null; }
+    onDestroy(() => { rowObserver?.disconnect(); rowMutations?.disconnect(); });
 </script>
 
 <div
@@ -656,11 +712,7 @@
                 on:seek={onSeekFromBar}
             />
         {/if}
-        <div class="prow">
-            <div class="pid"><slot name="phone-identity" /></div>
-            <slot name="phone-actions" />
-        </div>
-        <div class="prow">
+        <div class="prow" bind:this={prowEl}>
             <button
                 type="button"
                 class="pplay"
@@ -670,7 +722,8 @@
                 on:click={togglePlay}
             >{#if $playerContext.isLoading}<LoadingSpinner color="var(--accent-fg)" />{:else}<MobileIcon
                     name={$playerContext.isPlaying ? 'pause' : 'play'} size={22} />{/if}</button>
-            <div class="surah-trigger-wrap psurah" use:clickOutside={() => (surahPopoverOpen = false)}>
+            <div class="pid"><slot name="phone-identity" /></div>
+            <div class="surah-trigger-wrap psurah" style:width={surahW ? `${surahW}px` : null} use:clickOutside={() => (surahPopoverOpen = false)}>
                 <SurahPicker
                     surahNums={surahNums}
                     value={$playerContext.surahNum}
@@ -683,15 +736,25 @@
                     onhover={warmSurah}
                 />
             </div>
-            <button
-                type="button"
-                class="speed-btn pspeed"
-                dir="ltr"
-                on:click={cycleSpeed}
-                title={speedTitle}
-                aria-label={speedTitle}
-            >{speedLabel}</button>
-            <slot name="phone-more" download={downloadSurah} {canDownload} />
+            <slot name="phone-actions" />
+            {#if !$playerFit.speedInMore}
+                <button
+                    type="button"
+                    class="speed-btn pspeed"
+                    dir="ltr"
+                    on:click={cycleSpeed}
+                    title={speedTitle}
+                    aria-label={speedTitle}
+                >{speedLabel}</button>
+            {/if}
+            <slot
+                name="phone-more"
+                download={downloadSurah}
+                {canDownload}
+                speedInMore={$playerFit.speedInMore}
+                {speedLabel}
+                {cycleSpeed}
+            />
         </div>
     {:else}
     <PlayerProgress
@@ -924,7 +987,7 @@
      * cost a navigation affordance. */
     audio { display: none; }
 
-    /* ── Phone: two rows of 40px controls ─────────────────────────────── */
+    /* ── Phone: one row of 40px controls ──────────────────────────────── */
     .player.phone {
         gap: var(--s-2);
         padding: var(--s-2) var(--s-3);
@@ -932,9 +995,8 @@
     }
     /* The rail (shown only without a filmstrip) gets a finger-sized hit row. */
     .player.phone :global(.progress .bar) { height: 28px; }
-    /* Same gap + same 40px trailing widths in both rows, so the trailing
-       icon columns line up from the inline-end edge. `stretch` keeps every
-       control on one top/bottom edge when a wrapping name grows the row. */
+    /* `stretch` keeps every control on one top/bottom edge when a long
+       reciter name wraps and grows the row. */
     .prow {
         display: flex;
         align-items: stretch;
@@ -962,9 +1024,9 @@
     }
     .pplay:disabled { opacity: 0.35; cursor: not-allowed; }
     .pplay[aria-busy='true']:disabled { opacity: 1; cursor: progress; }
+    /* Fixed to the widest surah name (set inline), so the identity gets the rest. */
     .psurah {
-        flex: 1 1 auto;
-        min-width: 0;
+        flex: 0 0 auto;
         display: flex;
     }
     .psurah :global(.surah-picker) { flex: 1 1 auto; display: flex; min-width: 0; }
@@ -973,10 +1035,10 @@
         justify-content: center;
         min-width: 0;
         min-height: 40px;
-        font-size: var(--fs-body);
+        padding-inline: var(--s-2);
+        font-size: var(--fs-row);
         background: var(--panel-2);
-        white-space: normal;
-        overflow-wrap: anywhere;
+        white-space: nowrap;
     }
     .pspeed {
         flex: 0 0 40px;

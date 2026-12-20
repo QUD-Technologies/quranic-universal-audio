@@ -7,7 +7,8 @@
         | 'fill' | 'fill-up' | 'fill-down' | 'close' | 'minus' | 'plus' | 'history'
         | 'no-match' | 'auto' | 'goto' | 'timing' | 'merge' | 'mushaf'
         | 'repeat' | 'fullscreen' | 'fullscreen-exit' | 'settings' | 'filter'
-        | 'search' | 'bell' | 'info' | 'grid' | 'mail' | 'chevron-down' | 'link';
+        | 'search' | 'bell' | 'info' | 'grid' | 'mail' | 'chevron-down' | 'link'
+        | 'claim' | 'unclaim';
 </script>
 
 <script lang="ts">
@@ -89,6 +90,10 @@
         <rect x="3.5" y="5.5" width="17" height="13" rx="2" /><path d="m4 7 8 6 8-6" />
     {:else if name === 'chevron-down'}
         <path d="m6 9 6 6 6-6" />
+    {:else if name === 'claim'}
+        <circle cx="10" cy="8" r="3.5" /><path d="M3.5 19.5a6.5 6.5 0 0 1 13 0M19 8v6M16 11h6" />
+    {:else if name === 'unclaim'}
+        <circle cx="10" cy="8" r="3.5" /><path d="M3.5 19.5a6.5 6.5 0 0 1 13 0M16 11h6" />
     {:else if name === 'link'}
         <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />
     {/if}

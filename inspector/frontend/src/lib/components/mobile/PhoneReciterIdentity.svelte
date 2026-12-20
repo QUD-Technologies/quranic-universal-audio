@@ -17,7 +17,9 @@
      * alone ("Hafs") — and the recitation style. The review state rides as the
      * StatePill's dot; its label stays for assistive tech.
      */
+    import { i18n } from '../../i18n/locale.svelte';
     import StatePill from '../StatePill.svelte';
+    import type { IdentityWidths } from '../../stores/player-fit';
     import type { PublicBucket } from '../../types/public-bucket';
 
     let {
@@ -27,6 +29,9 @@
         style = '',
         bucket = null,
         switchable = true,
+        showTags = true,
+        oneName = false,
+        onMeasure,
     }: {
         nameEn: string;
         nameAr?: string | null;
@@ -35,9 +40,20 @@
         bucket?: PublicBucket | null;
         /** Show the ⇄ hint — false when tapping has nothing to switch to. */
         switchable?: boolean;
+        /** False drops the riwayah/style corner (the shell player's fit). */
+        showTags?: boolean;
+        /** True shows only the locale's own name (the shell player's fit). */
+        oneName?: boolean;
+        /** Reports the widths this identity needs, chrome of the button it
+         *  fills included — the shell player fits its one row with them. */
+        onMeasure?: (w: IdentityWidths) => void;
     } = $props();
 
     const narrator = $derived(riwayah ? shortRiwayah(riwayah) : '');
+    /** The locale's own name: Arabic for ar / ckb when there is one. */
+    const arabicFirst = $derived(!!nameAr && (i18n.locale === 'ar' || i18n.locale === 'ckb'));
+    const showAr = $derived(!!nameAr && (!oneName || arabicFirst));
+    const showEn = $derived(!oneName || !arabicFirst);
 
     // Full riwayah only when it fits beside the names on one line each;
     // otherwise the narrator alone, so the names keep the room before they
@@ -52,6 +68,7 @@
         void riwayah;
         void nameAr;
         void nameEn;
+        void arabicFirst;
         const root = rootEl;
         const m = measureEl;
         const sw = switchEl;
@@ -62,6 +79,20 @@
             const names = widths('.m-name');
             const corner = Math.max(widths('.m-full'), widths('.m-style'));
             fitsFull = names + corner + switchW() + 2 * GAP_PX <= root.clientWidth;
+            if (onMeasure) {
+                // The button's padding + border around this root.
+                const host = root.parentElement;
+                const chrome = host ? host.offsetWidth - root.offsetWidth : 0;
+                const sw = switchW();
+                const minCorner = Math.max(widths('.m-narrow'), widths('.m-style'));
+                const extra = (sw ? sw + GAP_PX : 0) + chrome;
+                const own = widths(arabicFirst ? '.m-name.name-ar' : '.m-name.name-en');
+                onMeasure({
+                    names: Math.ceil(names + extra),
+                    oneName: Math.ceil(own + extra),
+                    tags: minCorner ? Math.ceil(minCorner + GAP_PX) : 0,
+                });
+            }
         };
         measure();
         const ro = new ResizeObserver(measure);
@@ -77,10 +108,10 @@
 
 <span class="pri" bind:this={rootEl}>
     <span class="names">
-        {#if nameAr}<span class="name-ar" dir="rtl">{nameAr}</span>{/if}
-        <span class="name-en" dir="ltr">{nameEn}</span>
+        {#if showAr}<span class="name-ar" dir="rtl">{nameAr}</span>{/if}
+        {#if showEn}<span class="name-en" dir="ltr">{nameEn}</span>{/if}
     </span>
-    <span class="tags">
+    <span class="tags" class:hidden={!showTags}>
         {#if bucket || riwayah}
             <span class="tag" title={riwayah}>
                 {@render riwayahLine(fitsFull ? riwayah : narrator)}
@@ -93,6 +124,7 @@
         {#if nameAr}<span class="m-name name-ar">{nameAr}</span>{/if}
         <span class="m-name name-en">{nameEn}</span>
         <span class="m-full tag">{@render riwayahLine(riwayah)}</span>
+        {#if bucket || riwayah}<span class="m-narrow tag">{@render riwayahLine(narrator)}</span>{/if}
         {#if style}<span class="m-style tag">{style}</span>{/if}
     </span>
 </span>
@@ -145,6 +177,7 @@
         line-height: 1.45;
         color: var(--text-muted);
     }
+    .tags.hidden { display: none; }
     .tag {
         display: flex;
         align-items: center;

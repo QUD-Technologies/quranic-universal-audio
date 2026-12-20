@@ -10,17 +10,15 @@
      *   other options are disabled.
      * - Everyone else: a read-only pill (nothing when unrated).
      */
-    import { setQualityStatus } from '../../../../lib/api/claims-client';
     import type { ReciterTask } from '../../../../lib/api/reciter-task';
     import QualityPill from '../../../../lib/components/QualityPill.svelte';
     import { i18n } from '../../../../lib/i18n/locale.svelte';
     import * as m from '../../../../lib/paraglide/messages';
-    import { pushToast } from '../../../../lib/stores/toast';
     import type { QualityStatus } from '../../../../lib/types/generated/schemas';
     import { QUALITY_ORDER, qualityHint, qualityLabel } from '../../../../lib/utils/quality-status';
+    import { saveQualityStatus } from './quality-save';
 
     const CLEAR = '';
-    const TOAST_TTL_MS = 2500;
 
     let { slug, task, onChanged }: {
         slug: string;
@@ -43,20 +41,10 @@
         const next = select.value === CLEAR ? null : (select.value as QualityStatus);
         if (next === current) return;
         busy = true;
-        try {
-            await setQualityStatus(slug, next);
-            pushToast({
-                kind: 'success',
-                text: next ? m.common_quality_saved_toast({ label: qualityLabel(next) }) : m.common_quality_cleared_toast(),
-                ttl: TOAST_TTL_MS,
-            });
-            onChanged();
-        } catch {
-            // claims-client already surfaced the error toast; snap back.
-            select.value = current ?? CLEAR;
-        } finally {
-            busy = false;
-        }
+        // On failure claims-client has already toasted; snap back.
+        if (await saveQualityStatus(slug, next)) onChanged();
+        else select.value = current ?? CLEAR;
+        busy = false;
     }
 </script>
 

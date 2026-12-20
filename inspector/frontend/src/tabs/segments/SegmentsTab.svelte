@@ -603,8 +603,9 @@
 
     <!-- StatsPanel transitively imports chart.js (~85 KB br). Lazy-load so
          the charts chunk only ships when a maintainer/owner actually views
-         the Segments tab — Dashboard / non-admin visitors never pay this cost. -->
-    {#if ($currentUser.role === 'maintainer' || $currentUser.role === 'owner') && $segmentsSubTab === 'editor' && !$isSampleMode && !$historyVisible && !$savePreviewVisible}
+         the Segments tab — Dashboard / non-admin visitors never pay this cost.
+         Not on phones. -->
+    {#if ($currentUser.role === 'maintainer' || $currentUser.role === 'owner') && $segmentsSubTab === 'editor' && !$isPhone && !$isSampleMode && !$historyVisible && !$savePreviewVisible}
         {#await import('./components/stats/StatsPanel.svelte') then mod}
             <svelte:component this={mod.default} />
         {/await}
@@ -617,7 +618,7 @@
              is the place to see every outstanding issue across the reciter
              regardless of which Sura is currently selected in the picker. -->
         <!-- Samples surface their signals as row chips instead of the accordion. -->
-        <div id="seg-validation" class="seg-validation" use:waveformContainer>
+        <div id="seg-validation" class="seg-validation" class:seg-validation-pinned={$isPhone && !$accordionViewActive} use:waveformContainer>
             {#if !$isSampleMode}
                 <ValidationPanel chapter={null} />
             {/if}

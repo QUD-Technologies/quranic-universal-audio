@@ -214,7 +214,7 @@ export const IssueRegistry: Readonly<Record<string, IssueDefinition>> = Object.f
         cardType: 'generic',
         severity: 'info',
         accordionOrder: 7,
-        canIgnore: true,
+        canIgnore: false, // WAQF / WASL are the only verdicts; all-WASL closes it.
         autoSuppress: true,
         persistsIgnore: true,
         scope: 'per_segment',

@@ -13,12 +13,15 @@
         label,
         pressed = undefined,
         disabled = false,
+        optional = false,
         onclick,
         children,
     }: {
         label: string;
         pressed?: boolean;
         disabled?: boolean;
+        /** A cell the shell player's fit may drop (`player-fit.ts`). */
+        optional?: boolean;
         onclick: () => void;
         children: Snippet;
     } = $props();
@@ -32,6 +35,7 @@
     aria-label={label}
     title={label}
     {disabled}
+    data-fit={optional ? 'optional' : undefined}
     {onclick}
 >{@render children()}</button>
 

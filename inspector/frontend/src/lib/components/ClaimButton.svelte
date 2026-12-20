@@ -5,6 +5,24 @@
     (one claim path for every entry point); the modal owns the actual
     `claim()` call, the existing-claim warning, and the 409 backstop.
 -->
+<script context="module" lang="ts">
+    import type { CurrentUser } from '../stores/current-user';
+    import type { ReciterTask as Task } from '../api/reciter-task';
+    import { isSignedIn as signedIn } from '../stores/current-user';
+
+    /** Whether `user` may claim `slug` right now (signed in, claimable, and
+     *  not holding another delivery — owners may hold several). */
+    export function claimVisible(user: CurrentUser | null, task: Task | null, slug: string): boolean {
+        return (
+            user !== null &&
+            signedIn(user) &&
+            task !== null &&
+            task.predicates.can_claim &&
+            (user.active_claim === null || user.active_claim === slug || user.role === 'owner')
+        );
+    }
+</script>
+
 <script lang="ts">
     import { localeStore, tr } from '$lib/i18n/locale-store';
     import * as m from '$lib/paraglide/messages';
@@ -21,14 +39,7 @@
      *  parent's "refresh reciter-task immediately" hook. */
     export let onClaimed: (() => void) | null = null;
 
-    $: visible =
-        $currentUser !== null &&
-        isSignedIn($currentUser) &&
-        task !== null &&
-        task.predicates.can_claim &&
-        ($currentUser.active_claim === null ||
-            $currentUser.active_claim === slug ||
-            $currentUser.role === 'owner');
+    $: visible = claimVisible($currentUser, task, slug);
 
     function _onClick() {
         if (!isSignedIn($currentUser)) {
