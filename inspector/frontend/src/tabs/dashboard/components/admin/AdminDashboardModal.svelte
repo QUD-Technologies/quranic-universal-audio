@@ -42,21 +42,24 @@
 
     // Owner-only / capability-gated tabs vanish entirely when not eligible
     // (not a disabled stub).
-    const tabs = $derived(
+    const allowed = $derived(
         ALL_TABS.filter((t) => {
-            if ($isPhone && !PHONE_TABS.has(t.id)) return false;
             if (t.ownerOnly) return $isOwner;
             if (t.cap === 'announcements.send') return $canAnnounce;
             return true;
         }),
     );
+    const tabs = $derived($isPhone ? allowed.filter((t) => PHONE_TABS.has(t.id)) : allowed);
+    // A desktop-only tab shows Requests on a phone without forgetting the
+    // choice, so widening back restores it.
+    const shownTab = $derived(
+        tabs.some((t) => t.id === adminDashboard.activeTab) ? adminDashboard.activeTab : 'requests',
+    );
 
-    // If the visible tab set changes out from under the active tab (e.g. a
+    // If the permitted tab set changes out from under the active tab (e.g. a
     // live owner→maintainer demotion with the modal open), snap back to Users.
     $effect(() => {
-        if (!tabs.some((t) => t.id === adminDashboard.activeTab)) {
-            adminDashboard.setTab($isPhone ? 'requests' : 'users');
-        }
+        if (!allowed.some((t) => t.id === adminDashboard.activeTab)) adminDashboard.setTab('users');
     });
 </script>
 
@@ -65,7 +68,7 @@
         {#each tabs as t (t.id)}
             <button
                 class="am-tab"
-                class:active={adminDashboard.activeTab === t.id}
+                class:active={shownTab === t.id}
                 class:disabled={!t.enabled}
                 disabled={!t.enabled}
                 onclick={() => adminDashboard.setTab(t.id)}
@@ -97,19 +100,19 @@
             <div class="am-phone-tabs">{@render tabStrip()}</div>
         {/if}
         <div class="am-content">
-            {#if adminDashboard.activeTab === 'users'}
+            {#if shownTab === 'users'}
                 <UsersCompartment />
-            {:else if adminDashboard.activeTab === 'requests'}
+            {:else if shownTab === 'requests'}
                 <RequestsCompartment />
-            {:else if adminDashboard.activeTab === 'reviews'}
+            {:else if shownTab === 'reviews'}
                 <ReviewsCompartment />
-            {:else if adminDashboard.activeTab === 'releases'}
+            {:else if shownTab === 'releases'}
                 <ReleasesCompartment />
-            {:else if adminDashboard.activeTab === 'jobs'}
+            {:else if shownTab === 'jobs'}
                 <JobsCompartment />
-            {:else if adminDashboard.activeTab === 'announcements' && $canAnnounce}
+            {:else if shownTab === 'announcements' && $canAnnounce}
                 <AnnouncementsCompartment />
-            {:else if adminDashboard.activeTab === 'permissions' && $isOwner}
+            {:else if shownTab === 'permissions' && $isOwner}
                 <PermissionsCompartment />
             {/if}
         </div>
@@ -140,8 +143,8 @@
     /* Desktop: the compartment fills the body as before. */
     .am-body:not(.phone),
     .am-body:not(.phone) .am-content { display: contents; }
-    /* Phone: switch on top, compartment fills the rest (compartments own
-       their scrolling, so the body is a fixed-height column). */
+    /* Phone: switch pinned on top; the content below is the one scroller
+       (compartments drop their inner scroll areas on phones). */
     .am-body.phone {
         display: flex;
         flex-direction: column;

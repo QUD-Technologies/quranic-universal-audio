@@ -209,7 +209,7 @@
 
     <label class="auto-claim">
         <input
-            type="checkbox"
+            type="checkbox" class="ui-check"
             checked={state.autoClaim}
             on:change={(e) => submitWizard.update((s) => ({ ...s, autoClaim: (e.currentTarget as HTMLInputElement).checked }))}
         />
@@ -282,7 +282,6 @@
     .auto-claim input[type='checkbox'] {
         margin-top: 3px;
         flex-shrink: 0;
-        width: auto;
     }
     .ac-text {
         display: flex;

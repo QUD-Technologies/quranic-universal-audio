@@ -633,7 +633,7 @@
                             {#if sectionSelectable && rows.length > 0}
                                 <label class="head-select" title="Select all in this section">
                                     <input
-                                        type="checkbox"
+                                        type="checkbox" class="ui-check"
                                         checked={allSel}
                                         onchange={() => toggleSectionSelect(rows)}
                                     />
@@ -1031,6 +1031,16 @@
     /* Phone: narrower gutters; the filter row sits between the automation
      * card and the buckets; 44px bucket heads. */
     @media (max-width: 640px) {
+        /* One scroller: the page body scrolls everything, so the summary,
+           filters and section heads scroll away instead of staying pinned. */
+        .releases {
+            height: auto;
+            overflow: visible;
+        }
+        .list-area {
+            flex: none;
+            overflow: visible;
+        }
         .releases {
             padding: var(--s-3) var(--s-3) 0;
         }

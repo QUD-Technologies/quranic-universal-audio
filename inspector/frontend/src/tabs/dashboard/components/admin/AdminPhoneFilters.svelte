@@ -210,7 +210,6 @@
         gap: 6px;
         height: 40px;
         padding: 0 var(--s-3);
-        font-family: var(--font-mono);
         font-size: var(--fs-meta);
         color: var(--text-secondary);
         background: transparent;

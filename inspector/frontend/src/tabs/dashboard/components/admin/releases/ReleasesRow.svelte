@@ -148,7 +148,7 @@
     <div class="row" class:row--inflight={bucket === 'in_flight'}>
         {#if selectable}
             <label class="select" title="Select for batch publish">
-                <input type="checkbox" checked={selected} onchange={() => onToggleSelect?.(row.slug)} />
+                <input type="checkbox" class="ui-check" checked={selected} onchange={() => onToggleSelect?.(row.slug)} />
             </label>
         {:else}
             <span class="select-spacer" aria-hidden="true"></span>

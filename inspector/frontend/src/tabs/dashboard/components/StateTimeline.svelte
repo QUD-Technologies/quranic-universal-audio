@@ -19,6 +19,7 @@
      * previously reached (a regressed delivery — e.g. un-published back to
      * under-review — only shows dates for its current position and below).
      */
+    import { localizeDigits } from '../../../lib/i18n/format';
     import { i18n } from '../../../lib/i18n/locale.svelte';
     import * as m from '../../../lib/paraglide/messages';
     import type { PublicDelivery } from '../../../lib/types/generated/schemas';
@@ -130,7 +131,20 @@
         }
         return axis;
     });
+
+    /** Runs of the same day collapse into one "date ×N" entry. */
+    function collapseDates(dates: string[]): { date: string; count: number }[] {
+        const out: { date: string; count: number }[] = [];
+        for (const d of dates) {
+            const last = out[out.length - 1];
+            if (last && last.date === d) last.count++;
+            else out.push({ date: d, count: 1 });
+        }
+        return out;
+    }
 </script>
+
+{#snippet dateList(dates: string[])}{#each collapseDates(dates) as d, i (i)}{#if i > 0}{' · '}{/if}<bdi class="vdate">{d.date}{#if d.count > 1}{' ×'}{localizeDigits(d.count)}{/if}</bdi>{/each}{/snippet}
 
 {#if vertical}
 <ol class="vtl" aria-label={m.dashboard_timeline_aria_label()}>
@@ -140,7 +154,7 @@
             <span class="vlabel">{item.label}</span>
             {#if item.allDates.length > 0}
                 <span class="vdates">
-                    {#if item.visits > 1}<bdi class="repeat">×{item.visits}</bdi>{/if}{#each item.allDates as date, i (i)}{#if i > 0}{' · '}{/if}<bdi>{date}</bdi>{/each}
+                    {@render dateList(item.allDates)}
                 </span>
             {/if}
         </li>
@@ -313,10 +327,7 @@
         font-size: var(--fs-meta);
         color: var(--text-muted);
         font-variant-numeric: tabular-nums;
-        overflow-wrap: anywhere;
     }
-    .vdates .repeat {
-        margin-inline-end: 6px;
-        vertical-align: baseline;
-    }
+    /* One date never breaks mid-way (which also keeps RTL order intact). */
+    .vdate { white-space: nowrap; }
 </style>

@@ -185,6 +185,8 @@
     // Phone: search, sort and filters live on one full-screen page; the bar's
     // search icon carries how many of them are active.
     let searchOpen = false;
+    // Leaving the phone tier closes the page, so it never pops back later.
+    $: if (!$isPhone) searchOpen = false;
     $: activeControlCount =
         Object.values($dashboardState.activeFilters).reduce((n, set) => n + (set?.size ?? 0), 0)
         + ($dashboardState.search ? 1 : 0);

@@ -4,6 +4,7 @@
 
     import { editDeliveryCatalog, editReciterCatalog } from '../../../lib/api/admin-catalog';
     import CountryPicker from '../../../lib/components/CountryPicker.svelte';
+    import Modal from '../../../lib/components/Modal.svelte';
     import PhoneSelect, { type PhoneSelectOption } from '../../../lib/components/mobile/PhoneSelect.svelte';
     import { isPhone } from '../../../lib/stores/viewport';
     import { localeStore } from '../../../lib/i18n/locale-store';
@@ -67,9 +68,22 @@
     let bitrate = $state(untrack(() => numberText(delivery?.bitrate_kbps_nominal)));
     let duration = $state(untrack(() => numberText(delivery?.total_duration_sec)));
 
-    const slugOptions = (items: Array<{ slug: string; name: string }>): PhoneSelectOption[] =>
-        items.map((item) => ({ value: item.slug, label: item.name }));
-    const rawOptions = (values: string[]): PhoneSelectOption[] => values.map((v) => ({ value: v, label: v }));
+    // Options show the localized vocab label when one is registered
+    // (`vocab_<kind>_<slug>`), else the catalog's own name.
+    const MESSAGES = m as unknown as Record<string, (() => string) | undefined>;
+    const slugOptions = (items: Array<{ slug: string; name: string }>, kind?: string): PhoneSelectOption[] =>
+        items.map((item) => ({ value: item.slug, label: (kind && MESSAGES[`vocab_${kind}_${item.slug}`]?.()) || item.name }));
+    const categoryOptions = (): PhoneSelectOption[] => [
+        { value: 'by_surah', label: m.common_delivery_category_surah() },
+        { value: 'by_ayah', label: m.common_delivery_category_ayah() },
+    ];
+    const bitrateModeOptions = (): PhoneSelectOption[] => [
+        { value: 'unknown', label: '—' },
+        { value: 'cbr', label: m.common_delivery_bitrate_cbr() },
+        { value: 'vbr', label: m.common_delivery_bitrate_vbr() },
+        { value: 'mixed', label: m.common_delivery_bitrate_mixed() },
+    ];
+    const heading = $derived(mode === 'reciter' ? m.dashboard_catalog_edit_title_reciter() : m.dashboard_catalog_edit_title_delivery());
     const NONE: PhoneSelectOption = { value: '', label: '—' };
 
     function numberText(value: number | null | undefined): string {
@@ -171,11 +185,7 @@
     {/if}
 {/snippet}
 
-<section class="editor" aria-label={mode === 'reciter' ? m.dashboard_catalog_edit_title_reciter() : m.dashboard_catalog_edit_title_delivery()}>
-    <div class="editor-head">
-        <h3>{mode === 'reciter' ? m.dashboard_catalog_edit_title_reciter() : m.dashboard_catalog_edit_title_delivery()}</h3>
-        <button type="button" class="quiet" onclick={onClose}>{m.dashboard_catalog_edit_cancel()}</button>
-    </div>
+{#snippet editorBody()}
 
     {#if error}
         <p class="error" role="alert">{m.dashboard_catalog_edit_error({ message: error })}</p>
@@ -207,21 +217,21 @@
             </div>
         {:else if delivery}
             <div class="fields">
-                {@render choice(m.dashboard_catalog_edit_riwayah(), riwayah, slugOptions(vocab.riwayat), (v) => (riwayah = v))}
-                {@render choice(m.dashboard_catalog_edit_style(), style, slugOptions(vocab.styles), (v) => (style = v))}
-                {@render choice(m.dashboard_catalog_edit_context(), context, [NONE, ...slugOptions(vocab.recording_contexts)], (v) => (context = v))}
+                {@render choice(m.dashboard_catalog_edit_riwayah(), riwayah, slugOptions(vocab.riwayat, 'riwayah'), (v) => (riwayah = v))}
+                {@render choice(m.dashboard_catalog_edit_style(), style, slugOptions(vocab.styles, 'style'), (v) => (style = v))}
+                {@render choice(m.dashboard_catalog_edit_context(), context, [NONE, ...slugOptions(vocab.recording_contexts, 'context')], (v) => (context = v))}
                 <label>{m.dashboard_catalog_edit_year()}<input bind:value={recordingYear} inputmode="numeric" /></label>
                 <label>{m.dashboard_catalog_edit_variant()}<input bind:value={variantLabel} /></label>
                 {@render choice(m.dashboard_catalog_edit_source(), source, slugOptions(vocab.sources), (v) => (source = v))}
                 {@render choice(m.dashboard_catalog_edit_channel(), channel, slugOptions(vocab.channels), (v) => (channel = v))}
                 <label class="wide">{m.dashboard_catalog_edit_source_url()}<input bind:value={sourceUrl} type="url" /></label>
-                {@render choice(m.dashboard_catalog_edit_audio_category(), audioCategory, rawOptions(['by_surah', 'by_ayah']), (v) => (audioCategory = v as typeof audioCategory))}
+                {@render choice(m.dashboard_catalog_edit_audio_category(), audioCategory, categoryOptions(), (v) => (audioCategory = v as typeof audioCategory))}
                 <label>{m.dashboard_catalog_edit_chapter_count()}<input bind:value={chapterCount} inputmode="numeric" required /></label>
                 <label>{m.dashboard_catalog_edit_codec()}<input bind:value={codec} required /></label>
                 <label>{m.dashboard_catalog_edit_container()}<input bind:value={container} required /></label>
                 <label>{m.dashboard_catalog_edit_sample_rate()}<input bind:value={sampleRate} inputmode="numeric" /></label>
                 <label>{m.dashboard_catalog_edit_channels()}<input bind:value={channels} inputmode="numeric" /></label>
-                {@render choice(m.dashboard_catalog_edit_bitrate_mode(), bitrateMode, rawOptions(['unknown', 'cbr', 'vbr', 'mixed']), (v) => (bitrateMode = v as typeof bitrateMode))}
+                {@render choice(m.dashboard_catalog_edit_bitrate_mode(), bitrateMode, bitrateModeOptions(), (v) => (bitrateMode = v as typeof bitrateMode))}
                 <label>{m.dashboard_catalog_edit_bitrate()}<input bind:value={bitrate} inputmode="numeric" /></label>
                 <label>{m.dashboard_catalog_edit_duration()}<input bind:value={duration} inputmode="numeric" /></label>
             </div>
@@ -231,7 +241,23 @@
             <button type="submit" class="primary" disabled={saving}>{saving ? m.dashboard_catalog_edit_saving() : m.dashboard_catalog_edit_save()}</button>
         </div>
     </form>
-</section>
+{/snippet}
+
+<!-- Phone: a full-screen page (back arrow = cancel) with a sticky Save row;
+     desktop: the inline panel with its own heading + Cancel. -->
+{#if $isPhone}
+    <Modal open backOnPhone elevated title={heading} on:close={onClose}>
+        <section class="editor phone" aria-label={heading}>{@render editorBody()}</section>
+    </Modal>
+{:else}
+    <section class="editor" aria-label={heading}>
+        <div class="editor-head">
+            <h3>{heading}</h3>
+            <button type="button" class="quiet" onclick={onClose}>{m.dashboard_catalog_edit_cancel()}</button>
+        </div>
+        {@render editorBody()}
+    </section>
+{/if}
 
 <style>
     .editor {
@@ -263,8 +289,26 @@
     @media (max-width: 720px) { .fields, .identity-fields { grid-template-columns: 1fr; } }
     /* Phone: 44px fields, 40px buttons on one row height (head Cancel, footer pair). */
     @media (max-width: 640px) {
-        .editor { padding: var(--s-3); }
-        input { min-height: 44px; }
-        .quiet, .primary { min-height: 40px; padding-block: 0; }
+        .editor.phone {
+            margin: 0;
+            padding: var(--s-4) var(--s-4) 0;
+            border: 0;
+            border-radius: 0;
+            background: transparent;
+        }
+        /* Short values pair up two to a row; long ones (.wide) span. */
+        .fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .identity-fields { grid-template-columns: minmax(0, 1fr); }
+        input { min-height: 44px; font-size: 16px; }
+        .actions {
+            position: sticky;
+            bottom: 0;
+            margin: var(--s-4) calc(-1 * var(--s-4)) 0;
+            padding: var(--s-2) var(--s-4) calc(var(--s-2) + env(safe-area-inset-bottom, 0px));
+            background: var(--canvas);
+            border-top: 1px solid var(--border-quiet);
+        }
+        .actions button { flex: 1; }
+        .quiet, .primary { min-height: 40px; padding-block: 0; font-size: var(--fs-body); }
     }
 </style>

@@ -298,7 +298,11 @@
     }
     $: title = tr(
         $localeStore,
-        mode === 'create'
+        // Phone: the riwayah · style are the form's first two fields, so the
+        // title is just the reciter (it stays on one line).
+        mode === 'create' && $isPhone
+            ? m.dashboard_phone_request_title({ name: reciter.name })
+            : mode === 'create'
             ? m.dashboard_request_title_create({
                   name: reciter.name,
                   riwayah: vocabLabel('riwayah', delivery.riwayah),
@@ -362,7 +366,9 @@
     {#if mode === 'create'}
         <!-- Phone: the guidelines fold behind their heading (still one tap away). -->
         <details class="intro" open={!$isPhone}>
-            <summary class="intro-heading">{guidelinesHeading}</summary>
+            <!-- Desktop keeps the guidelines open: the heading isn't a toggle there. -->
+            <summary class="intro-heading" class:static={!$isPhone}
+                on:click={(e) => { if (!$isPhone) e.preventDefault(); }}>{guidelinesHeading}</summary>
             <ul class="rules">
                 <li>{guidelineVerifyAudio}</li>
                 <li>{guidelinePickBest}</li>
@@ -498,7 +504,7 @@
 
     <label class="auto-claim">
         <input
-            type="checkbox"
+            type="checkbox" class="ui-check"
             bind:checked={autoClaim}
             disabled={readOnly}
         />
@@ -726,6 +732,7 @@
         border-radius: var(--r-2);
         font-size: var(--fs-meta);
     }
+    .intro-heading.static { cursor: default; }
     .error {
         margin: 0;
         padding: var(--s-3);
@@ -825,6 +832,7 @@
             border-radius: 0;
         }
         header {
+            margin: 0;
             justify-content: flex-start;
             gap: var(--s-1);
             padding: var(--s-2) var(--s-3) var(--s-2) var(--s-1);
@@ -859,6 +867,10 @@
             min-height: 44px;
             padding: var(--s-2) var(--s-3);
         }
+        /* The country picker's input lives in a child component. */
+        .body :global(input:not([type='checkbox'])) {
+            min-height: 44px;
+        }
         label span {
             font-size: var(--fs-meta);
         }
@@ -879,6 +891,7 @@
             font-size: var(--fs-meta);
         }
         footer {
+            margin: 0;
             flex-wrap: wrap;
             padding: var(--s-2) var(--s-3) calc(var(--s-2) + env(safe-area-inset-bottom, 0px));
             border-top: 1px solid var(--border-quiet);

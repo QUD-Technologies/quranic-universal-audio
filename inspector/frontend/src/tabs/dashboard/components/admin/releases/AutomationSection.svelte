@@ -240,11 +240,11 @@
                     {#if draft.auto_gen_ts.enabled}
                         <div class="settings">
                             <label class="check">
-                                <input type="checkbox" bind:checked={draft.auto_gen_ts.gate_by_comments} />
+                                <input type="checkbox" class="ui-check" bind:checked={draft.auto_gen_ts.gate_by_comments} />
                                 <span>Skip when the reviewer left a comment</span>
                             </label>
                             <label class="check">
-                                <input type="checkbox" bind:checked={draft.auto_gen_ts.gate_by_flags} />
+                                <input type="checkbox" class="ui-check" bind:checked={draft.auto_gen_ts.gate_by_flags} />
                                 <span>Skip when any segment is flagged</span>
                             </label>
                         </div>
@@ -350,7 +350,7 @@
                     <!-- Release contents also apply to manual cuts when the schedule is off. -->
                     <div class="settings">
                         <label class="check">
-                            <input type="checkbox" bind:checked={draft.gh_cut.include_letter_timestamps} />
+                            <input type="checkbox" class="ui-check" bind:checked={draft.gh_cut.include_letter_timestamps} />
                             <span>{(i18n.locale, m.dashboard_release_include_letter_timestamps())}</span>
                         </label>
                         <span class="desc">{(i18n.locale, m.dashboard_release_letter_timestamps_hint())}</span>

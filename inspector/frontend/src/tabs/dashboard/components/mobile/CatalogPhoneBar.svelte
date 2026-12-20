@@ -42,7 +42,7 @@
     );
     // `unopened`, not `unread`: every poll marks the list seen server-side, so
     // only a client-side count survives until the phone page is opened.
-    const unread = $derived(announcements.unread + notifications.unopened);
+    const unread = $derived(announcements.unviewed + notifications.unopened);
     const filtered = $derived(count !== total);
 
     const label = $derived((i18n.locale, filtered

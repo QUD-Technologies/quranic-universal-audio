@@ -164,7 +164,11 @@
             ? isPlausibleUrl(state.playlistUrl)
             : state.sourceMethod === 'links' && linksFilled.length > 0 && !anyMalformed;
     $: canAdvanceStep3 = !!state.combination.riwayah && !!state.combination.style;
+    // A wizard filled on desktop and then narrowed keeps the phone's limits.
+    $: phoneBlocked =
+        $isPhone && (state.reciterMode === 'new' || (!skipSourceAndDetails && state.sourceMethod !== 'playlist'));
     $: canSubmit =
+        !phoneBlocked &&
         state.attestations.distribution_rights &&
         state.attestations.links_verified &&
         state.attestations.storage_rights &&

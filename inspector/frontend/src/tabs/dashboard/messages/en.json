@@ -275,6 +275,7 @@
   "dashboard_phone_notifs_tab_updates": "Updates",
   "dashboard_phone_notifs_tab_yours": "Yours",
   "dashboard_phone_notifs_updates_empty": "No updates right now.",
+  "dashboard_phone_request_title": "Request {name}",
   "dashboard_phone_search_open": "Search and filter reciters",
   "dashboard_phone_search_title": "Search & filter",
   "dashboard_phone_submit_links_unsupported": "Pasting direct links needs a computer. On a phone, submit a playlist link instead.",

@@ -113,6 +113,18 @@
         notifications.acknowledge();
     });
 
+    // Phone: announcements count as seen only once the page has shown them.
+    $effect(() => {
+        announcements.persistOnPoll = !$isPhone;
+    });
+    $effect(() => {
+        if ($isPhone && phonePanels.notifs && announcements.active.length > 0) announcements.markViewed();
+    });
+    // Leaving the phone tier closes the phone page, so it never pops back.
+    $effect(() => {
+        if (!$isPhone && phonePanels.notifs) phonePanels.notifs = false;
+    });
+
     const badge = $derived(announcements.unread + notifications.unread);
 </script>
 

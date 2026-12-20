@@ -39,14 +39,18 @@
         onClose: () => void;
     } = $props();
 
-    // Land on whichever list has something new; Yours otherwise.
+    // Land on whichever list has something new; Yours otherwise. The rail
+    // marks fresh personal cards a beat after the page opens, so the landing
+    // tab follows the data until the user picks a tab themselves.
     let tab = $state<'yours' | 'updates'>('yours');
-    let wasOpen = false;
+    let picked = $state(false);
     $effect(() => {
-        if (open && !wasOpen) {
-            tab = !signedIn || (updatesUnread > 0 && !yours.some((c) => c.unseen)) ? 'updates' : 'yours';
+        if (!open) {
+            picked = false;
+            return;
         }
-        wasOpen = open;
+        if (picked) return;
+        tab = !signedIn || (updatesUnread > 0 && !yours.some((c) => c.unseen)) ? 'updates' : 'yours';
     });
 
     function withCount(label: string, n: number): string {
@@ -89,7 +93,10 @@
     {#if signedIn}
         <div class="np-controls">
             <Segmented options={tabs} value={tab} ariaLabel={m.dashboard_notifs_view_aria()}
-                onchange={(v) => (tab = v as 'yours' | 'updates')} />
+                onchange={(v) => {
+                    picked = true;
+                    tab = v as 'yours' | 'updates';
+                }} />
             {#if tab === 'yours'}
                 <Segmented options={views} value={notifications.view} ariaLabel={m.dashboard_notifs_view_aria()}
                     onchange={(v) => notifications.setView(v as 'active' | 'archive')} />

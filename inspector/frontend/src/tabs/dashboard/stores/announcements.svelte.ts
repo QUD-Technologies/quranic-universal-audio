@@ -46,6 +46,15 @@ class AnnouncementsStore {
     active = $state<Announcement[]>([]);
     /** Announcements new since the last visit (not in the page-load seen snapshot). */
     unread = $derived(this.active.filter((a) => !this.#seenAtLoad.has(a.id)).length);
+    /** New announcements not yet opened this session — the phone bell's count
+     * (a phone shows them only on its notifications page, not an open rail). */
+    unviewed = $derived(
+        this.active.filter((a) => !this.#seenAtLoad.has(a.id) && !this.#viewed.includes(a.id)).length,
+    );
+    /** Persist "seen" on every poll (the desktop rail is always on screen). A
+     * phone turns this off and persists only when its page is opened. */
+    persistOnPoll = true;
+    #viewed = $state<number[]>([]);
 
     #dismissed = loadIdSet(LS_KEYS.DISMISSED_ANNOUNCEMENTS);
     /** Snapshot of the seen-set at page load — drives "new" styling for this session. */
@@ -60,7 +69,7 @@ class AnnouncementsStore {
             fetcher: (signal) => fetchAnnouncements(signal),
             onResult: (rows) => {
                 this.active = rows.filter((a) => !this.#dismissed.has(a.id));
-                this.#persistSeen();
+                if (this.persistOnPoll) this.#persistSeen();
             },
             onError: () => {
                 /* announcements are non-critical — keep the last good list */
@@ -78,6 +87,12 @@ class AnnouncementsStore {
         this.#dismissed.add(id);
         saveIdSet(LS_KEYS.DISMISSED_ANNOUNCEMENTS, this.#dismissed);
         this.active = this.active.filter((a) => a.id !== id);
+    }
+
+    /** The phone notifications page is showing: count every active one viewed. */
+    markViewed(): void {
+        this.#viewed = this.active.map((a) => a.id);
+        this.#persistSeen();
     }
 
     /** Has this announcement been seen in a PRIOR visit? (drives unseen styling) */

@@ -470,7 +470,7 @@
                         {@const ticked = selectedLive.includes(row.slug!)}
                         <label class="req-pick" title={pickLabel}>
                             <input
-                                type="checkbox"
+                                type="checkbox" class="ui-check"
                                 checked={ticked}
                                 disabled={!ticked && selectedLive.length >= batchMax}
                                 aria-label={pickLabel}
@@ -996,6 +996,12 @@
      * request is a stacked card (names wrap, meta wraps under them); the
      * review panel goes single-column with 40px controls. */
     @media (max-width: 640px) {
+        /* One scroller: status grid and filters scroll away with the list. */
+        .reqs { height: auto; }
+        .queue {
+            flex: none;
+            overflow: visible;
+        }
         .reqs-toolbar {
             flex-direction: column;
             align-items: stretch;
@@ -1070,12 +1076,10 @@
             align-items: stretch;
         }
         .align-go { justify-content: space-between; }
-        /* 38px + the lane's 1px borders = the Align button's 40px. */
-        .lane-opt {
-            min-width: 56px;
-            height: 38px;
-            font-size: var(--fs-body);
-        }
+        /* The lane's outline is drawn inset, so its options are full 40px
+           targets on the Align button's edges. */
+        .lane { border: 0; box-shadow: inset 0 0 0 1px var(--border-quiet); }
+        .lane-opt { min-width: 56px; height: 40px; font-size: var(--fs-body); }
         .btn,
         .btn.tiny {
             min-height: 40px;

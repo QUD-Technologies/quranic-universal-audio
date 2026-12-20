@@ -19,6 +19,7 @@
     import { get, writable } from 'svelte/store';
     import { fade, fly } from 'svelte/transition';
 
+    import { localizeDigits } from '$lib/i18n/format';
     import { localeStore, tr } from '$lib/i18n/locale-store';
     import { vocabLabel } from '$lib/i18n/vocab';
     import * as m from '$lib/paraglide/messages';
@@ -172,9 +173,9 @@
         >
             <span class="mode-label">{modeExistingReciterLabel}</span>
             <span class="mode-hint"
-                >{tr(lang, m.dashboard_submit_mode_existing_reciter_hint({
+                >{localizeDigits(tr(lang, m.dashboard_submit_mode_existing_reciter_hint({
                     count: reciters.length,
-                }))}</span>
+                })), lang)}</span>
         </button>
         <button
             type="button"
@@ -246,9 +247,9 @@
                                             {/if}
                                         </span>
                                         <span class="combo-meta">
-                                            {tr(lang, m.dashboard_submit_combo_coverage({
+                                            {localizeDigits(tr(lang, m.dashboard_submit_combo_coverage({
                                                 count: d.chapter_count,
-                                            }))}
+                                            })), lang)}
                                         </span>
                                     </button>
                                 </li>
@@ -305,7 +306,7 @@
                                         <span class="r-name-ar" dir="rtl">{r.name_ar}</span>
                                     {/if}
                                     <span class="r-count">
-                                        {r.deliveries.length}
+                                        {localizeDigits(r.deliveries.length, lang)}
                                         <span class="r-count-unit"
                                             >{tr(lang, m.dashboard_submit_reciter_combos_unit({
                                                 count: r.deliveries.length,
@@ -820,6 +821,18 @@
         .result,
         .combo-row {
             min-height: 44px;
+        }
+        /* Result row: the Latin name gets the full width (count beside it),
+           the Arabic name its own line under it — neither is squeezed. */
+        .result {
+            grid-template-columns: minmax(0, 1fr) auto;
+            row-gap: 2px;
+            padding-block: var(--s-2);
+        }
+        .r-name-ar {
+            grid-column: 1 / -1;
+            grid-row: 2;
+            justify-self: start;
         }
         /* Picked reciter: names on their own line, the two actions share one
            40px row under them. */

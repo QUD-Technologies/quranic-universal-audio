@@ -86,7 +86,7 @@
         d.chapter_count > 0 ? coverageLabel(d) : '',
         d.bitrate_kbps_nominal != null || d.bitrate_mode ? bitrateLabel(d) : '',
         d.total_duration_sec != null ? totalHoursLabel(d) : '',
-    ].filter(Boolean)));
+    ].filter(Boolean).map((part) => localizeDigits(part))));
     const channel = $derived(d.channel ? channelDisplay(d) : '');
 
     const canPlay = $derived(d.audio_category !== 'by_ayah');

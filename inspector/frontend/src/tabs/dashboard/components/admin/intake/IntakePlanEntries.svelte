@@ -38,7 +38,7 @@
         {#if excludedCount > 0 || excludedOnly}
             <label class="filter">
                 <input
-                    type="checkbox"
+                    type="checkbox" class="ui-check"
                     checked={excludedOnly}
                     onchange={(e) => toggleExcluded(e.currentTarget.checked)}
                 />
@@ -76,7 +76,7 @@
                         {/if}
                         <td class="inc">
                             <input
-                                type="checkbox"
+                                type="checkbox" class="ui-check"
                                 checked={included}
                                 aria-label={`Include ${entry.title || entry.key}`}
                                 {disabled}

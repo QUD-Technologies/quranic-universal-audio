@@ -61,7 +61,8 @@
 {#snippet cardText(c: RailCard)}
     <span class="title">{c.title}{#if c.badge}<span class="kind">{c.badge}</span>{/if}</span>
     {#if c.body}
-        <span class="body">{c.body}</span>
+        <!-- Server text may be in another script: let it pick its own direction. -->
+        <span class="body" dir="auto">{c.body}</span>
     {/if}
     <span class="meta-line">
         <time class="time" datetime={c.created_at}>{relativeTime(c.created_at)}</time>
