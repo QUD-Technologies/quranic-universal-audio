@@ -314,7 +314,7 @@
 </script>
 
 {#if shown}
-    <div class="now-reciting" bind:clientHeight={rootH} style={accentVarText(config.highlightColor, $theme$)}>
+    <div class="now-reciting" class:nr-collapsed={!$recitationOpen} bind:clientHeight={rootH} style={accentVarText(config.highlightColor, $theme$)}>
         <!-- Handle row: the recitation display controls flank the collapse chip.
              Left = silent policy · word/letter · upcoming-eye; right = size− · size+. Collapsing
              hides the recitation LINE *and* this settings row (only the chip
@@ -581,11 +581,15 @@
             padding: 2px var(--s-3) var(--s-1);
             box-shadow: none;
         }
+        /* The handle keeps only the collapse chip (the settings live in the
+           player's ⋯ sheet). Its hit area reaches 40px around the slim pill:
+           open, over the line's text; collapsed, the row itself grows to
+           40px so the area stays off the filmstrip below. */
         .nr-ctrls,
-        .collapse-chip,
         .strip-bm { display: none; }
-        .nr-handle { min-height: 0; justify-content: flex-start; }
-        .nr-missing-pill { position: static; transform: none; }
+        .collapse-chip { position: relative; width: 48px; height: 18px; }
+        .collapse-chip::after { content: ''; position: absolute; inset: -11px -8px; }
+        .nr-collapsed .nr-handle { min-height: 40px; }
         .strip-wrap { padding-top: 0; }
     }
 </style>

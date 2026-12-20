@@ -1,8 +1,9 @@
 <script lang="ts">
     /**
      * The reading-line section of a phone ⋯ sheet — what NowReciting's own
-     * control row holds on desktop: show/hide the line, letter-by-letter (only
-     * when the timings carry letters), upcoming text, text size. `children`
+     * control row holds on desktop: letter-by-letter (only when the timings
+     * carry letters), upcoming text, text size. Collapsing stays on the line's
+     * own chip, so the rows show only while the line is open. `children`
      * appends extra rows (the Dashboard puts the highlight colour here).
      * Shared by the Timestamps and Dashboard sheets; renders inside a PhoneSheet.
      */
@@ -31,7 +32,6 @@
     const config = $derived($recitationConfigStore);
     const t = $derived((i18n.locale, {
         line: m.common_player_section_line(),
-        showLine: m.common_player_show_line(),
         letterByLetter: m.common_player_granularity_char_title(),
         upcoming: m.common_player_upcoming(),
         textSize: m.common_player_text_size_group(),
@@ -45,31 +45,32 @@
     }));
 </script>
 
-<section class="sheet-section" aria-label={t.line}>
-    <h3 class="sheet-label">{t.line}</h3>
-    <SheetSwitch label={t.showLine} on={$recitationOpen} onToggle={() => recitationOpen.update((v) => !v)} />
-    {#if $recitationOpen}
-        {#if $recitationCharsAvailable}
-            <SheetSwitch label={t.letterByLetter} on={config.granularity === 'char'} onToggle={toggleGranularity} />
+{#if $recitationOpen || children}
+    <section class="sheet-section" aria-label={t.line}>
+        <h3 class="sheet-label">{t.line}</h3>
+        {#if $recitationOpen}
+            {#if $recitationCharsAvailable}
+                <SheetSwitch label={t.letterByLetter} on={config.granularity === 'char'} onToggle={toggleGranularity} />
+            {/if}
+            <button type="button" class="sheet-row" onclick={cycleUpcoming}>
+                <span class="row-label">{t.upcoming}</span>
+                <span class="row-value">{t.upcomingState}</span>
+            </button>
+            <div class="sheet-row">
+                <span class="row-label">{t.textSize}</span>
+                <span class="stepper">
+                    <PhoneIconButton label={t.smaller} disabled={config.fontSizePx <= SIZE_MIN} onclick={sizeDown}>
+                        <MobileIcon name="minus" />
+                    </PhoneIconButton>
+                    <PhoneIconButton label={t.larger} disabled={config.fontSizePx >= SIZE_MAX} onclick={sizeUp}>
+                        <MobileIcon name="plus" />
+                    </PhoneIconButton>
+                </span>
+            </div>
         {/if}
-        <button type="button" class="sheet-row" onclick={cycleUpcoming}>
-            <span class="row-label">{t.upcoming}</span>
-            <span class="row-value">{t.upcomingState}</span>
-        </button>
-        <div class="sheet-row">
-            <span class="row-label">{t.textSize}</span>
-            <span class="stepper">
-                <PhoneIconButton label={t.smaller} disabled={config.fontSizePx <= SIZE_MIN} onclick={sizeDown}>
-                    <MobileIcon name="minus" />
-                </PhoneIconButton>
-                <PhoneIconButton label={t.larger} disabled={config.fontSizePx >= SIZE_MAX} onclick={sizeUp}>
-                    <MobileIcon name="plus" />
-                </PhoneIconButton>
-            </span>
-        </div>
-    {/if}
-    {@render children?.()}
-</section>
+        {@render children?.()}
+    </section>
+{/if}
 
 <style>
     .stepper {
