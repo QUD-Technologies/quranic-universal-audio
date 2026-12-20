@@ -3,7 +3,7 @@
      * CatalogPhoneBar — the Dashboard's one chrome row on phones.
      *
      * Left: how many reciters the list holds (accented "N of M" while a search
-     * or filter narrows it). Right: one row of 44px icons — search & filter,
+     * or filter narrows it). Right: one row of 40px icons — search & filter,
      * notifications, about, submit a recitation, admin dashboard. Each opens
      * a full-screen page; the desktop toolbar, filter rail and right column
      * are not shown on phones.
@@ -40,7 +40,9 @@
     const showNotifs = $derived(
         notificationsVisible(isSignedIn($currentUser), announcements.active.length, $canEmail),
     );
-    const unread = $derived(announcements.unread + notifications.unread);
+    // `unopened`, not `unread`: every poll marks the list seen server-side, so
+    // only a client-side count survives until the phone page is opened.
+    const unread = $derived(announcements.unread + notifications.unopened);
     const filtered = $derived(count !== total);
 
     const label = $derived((i18n.locale, filtered
@@ -107,15 +109,15 @@
     .cpb-icons {
         display: flex;
         align-items: center;
-        gap: 2px;
+        gap: 4px;
         flex: none;
     }
     .cpb-btn {
         position: relative;
         display: grid;
         place-items: center;
-        width: 44px;
-        height: 44px;
+        width: 40px;
+        height: 40px;
         padding: 0;
         color: var(--text-secondary);
         background: transparent;
@@ -136,8 +138,8 @@
     }
     .cpb-badge {
         position: absolute;
-        top: 5px;
-        inset-inline-end: 4px;
+        top: 3px;
+        inset-inline-end: 2px;
         min-width: 16px;
         height: 16px;
         padding: 0 4px;

@@ -17,6 +17,7 @@ import {
     restoreNotification,
     type UserNotification,
 } from '../../../lib/api/notifications';
+import { LS_KEYS } from '../../../lib/utils/constants';
 import { visiblePoll } from '../../../lib/utils/visible-poll';
 
 export type NotificationsView = 'active' | 'archive';
@@ -35,6 +36,13 @@ class NotificationsStore {
     error = $state<string | null>(null);
     archivedLoaded = $state(false);
 
+    /** Phone badge. The server marks the list seen on every poll (the desktop
+     *  rail is always on screen, so that is "seen"); a phone shows the list
+     *  only on its own page. Ids that arrive unseen stay counted here — and
+     *  survive a reload — until the phone page is opened (`acknowledge`). */
+    unopenedIds = $state<number[]>(loadIds());
+    unopened = $derived(this.unopenedIds.filter((id) => this.active.some((n) => n.id === id)).length);
+
     #teardown: (() => void) | null = null;
     #errorStreak = 0;
 
@@ -49,6 +57,7 @@ class NotificationsStore {
                 this.#errorStreak = 0;
                 this.active = page.notifications;
                 this.unread = page.unread;
+                this.#trackUnopened(page.notifications);
                 this.loading = false;
                 this.error = null;
             },
@@ -62,6 +71,22 @@ class NotificationsStore {
                 }
             },
         });
+    }
+
+    /** The phone notifications page is open: everything listed is now seen. */
+    acknowledge(): void {
+        if (this.unopenedIds.length === 0) return;
+        this.unopenedIds = [];
+        saveIds([]);
+    }
+
+    #trackUnopened(list: UserNotification[]): void {
+        const fresh = list.filter((n) => !n.seen_at && !this.unopenedIds.includes(n.id)).map((n) => n.id);
+        const live = new Set(list.map((n) => n.id));
+        const next = [...this.unopenedIds.filter((id) => live.has(id)), ...fresh];
+        if (next.length === this.unopenedIds.length && fresh.length === 0) return;
+        this.unopenedIds = next;
+        saveIds(next);
     }
 
     stop(): void {
@@ -114,6 +139,24 @@ class NotificationsStore {
             this.archived = [...this.archived.slice(0, idx), item, ...this.archived.slice(idx)];
             this.error = (e as Error).message ?? 'Failed to restore';
         }
+    }
+}
+
+function loadIds(): number[] {
+    try {
+        const raw = localStorage.getItem(LS_KEYS.PHONE_UNOPENED_NOTIFS);
+        const ids: unknown = raw ? JSON.parse(raw) : [];
+        return Array.isArray(ids) ? ids.filter((x): x is number => typeof x === 'number') : [];
+    } catch {
+        return [];
+    }
+}
+
+function saveIds(ids: number[]): void {
+    try {
+        localStorage.setItem(LS_KEYS.PHONE_UNOPENED_NOTIFS, JSON.stringify(ids));
+    } catch {
+        /* storage blocked — the badge just won't survive a reload */
     }
 }
 

@@ -1,7 +1,7 @@
 <script lang="ts">
     /**
      * PickerFacetStack — the desktop facet rail re-laid for a phone sheet or
-     * page: wrapping 36px pills, no rail chrome, and zero-count options hidden
+     * page: wrapping 40px pills, no rail chrome, and zero-count options hidden
      * (on a phone they are noise, not information). Same toggle contract as
      * `PickerFilterRail`, so phone and desktop write the same filter store.
      */
@@ -36,7 +36,7 @@
         display: none;
     }
     .pfk :global(.pill) {
-        min-height: 36px;
+        min-height: 40px;
         padding-inline: 12px;
         font-size: 0.9rem;
     }
