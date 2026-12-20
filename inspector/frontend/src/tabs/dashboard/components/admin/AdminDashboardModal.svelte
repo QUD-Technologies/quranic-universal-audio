@@ -33,8 +33,8 @@
         { id: 'permissions', label: 'Permissions', enabled: true, ownerOnly: true },
     ];
 
-    /** Phones carry only the triage compartments; the rest need a computer. */
-    const PHONE_TABS: ReadonlySet<AdminTab> = new Set(['requests', 'reviews', 'releases']);
+    /** Phones carry the people + triage compartments; the rest need a computer. */
+    const PHONE_TABS: ReadonlySet<AdminTab> = new Set(['users', 'requests', 'reviews', 'releases']);
 
     // Capability-gated tab (owner-only by default, but owner-toggleable to
     // maintainers from the Permissions tab — so gate on the capability, not the tier).
@@ -93,7 +93,7 @@
         {/if}
     </div>
 
-    <!-- Phone: the three compartments as one full-width switch above the
+    <!-- Phone: the phone compartments as one full-width switch above the
          content (no tab strip in the header to scroll). -->
     <div class="am-body" class:phone={$isPhone}>
         {#if $isPhone}

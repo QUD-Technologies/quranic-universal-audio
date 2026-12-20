@@ -16,8 +16,11 @@
         AdminUsersResponse,
         AdminVisitorStats,
     } from '../../../../lib/types/generated/schemas';
+    import { isPhone } from '../../../../lib/stores/viewport';
     import type { UsersSortKey } from '../../stores/admin-dashboard.svelte';
+    import AdminPhoneFilters, { type AdminFacetGroup } from './AdminPhoneFilters.svelte';
     import UserDetailDrawer from './UserDetailDrawer.svelte';
+    import UsersPhoneList from './UsersPhoneList.svelte';
     import UsersTable from './UsersTable.svelte';
 
     type RoleFilter = 'all' | 'owner' | 'maintainer' | 'contributor';
@@ -156,6 +159,26 @@
         });
     });
 
+    // Phone: the role chips become one facet and the column sort a radio list
+    // (each sort starts "most interesting first", as a new column does).
+    const ROLE_LABELS: Record<string, string> = { owner: 'Owners', maintainer: 'Maintainers', contributor: 'Contributors' };
+    const phoneGroups = $derived<AdminFacetGroup[]>([{
+        key: 'role',
+        label: 'Role',
+        values: (['owner', 'maintainer', 'contributor'] as const).map((r) => [r, counts[r]] as [string, number]),
+        active: roleFilter === 'all' ? null : roleFilter,
+        labelOf: (v) => ROLE_LABELS[v] ?? v,
+        onToggle: (v) => (roleFilter = roleFilter === v ? 'all' : (v as RoleFilter)),
+    }]);
+    const SORT_OPTIONS: Array<{ value: UsersSortKey; label: string }> = [
+        { value: 'reviews', label: 'Most reviews' },
+        { value: 'requests', label: 'Most requests' },
+        { value: 'last_activity', label: 'Recently active' },
+        { value: 'joined', label: 'Newest' },
+        { value: 'active_claim', label: 'Active claim first' },
+        { value: 'role', label: 'Role' },
+    ];
+
     const today = $derived(visitor?.today ?? null);
     const selectedRow = $derived(rows.find((r) => r.hf_user_id === selectedId) ?? null);
 </script>
@@ -183,6 +206,20 @@
             {/if}
         </div>
 
+        {#if $isPhone}
+            <div class="phone-filters">
+                <AdminPhoneFilters
+                    q={search}
+                    onQ={(v) => (search = v)}
+                    placeholder="Search login or HF id"
+                    groups={phoneGroups}
+                    sortValue={sortKey}
+                    sortOptions={SORT_OPTIONS}
+                    onSort={(v) => { sortKey = v as UsersSortKey; sortDir = 'desc'; }}
+                    onClear={() => { search = ''; roleFilter = 'all'; }}
+                />
+            </div>
+        {:else}
         <div class="users-toolbar">
             <span class="search">
                 <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
@@ -197,6 +234,7 @@
                 <button class="chip" class:active={roleFilter === 'contributor'} class:empty={!counts.contributor} onclick={() => (roleFilter = 'contributor')}>Contributors <span class="c-count">{counts.contributor}</span></button>
             </div>
         </div>
+        {/if}
 
         {#if roleError}
             <div class="role-error" role="alert">
@@ -211,6 +249,8 @@
                 <h4>No users match</h4>
                 <p>Clear the search or pick a different role.</p>
             </div>
+        {:else if $isPhone}
+            <UsersPhoneList rows={filtered} onselect={(id) => (selectedId = id)} />
         {:else}
             <UsersTable
                 rows={filtered}
@@ -316,4 +356,17 @@
     .chip.empty { opacity: 0.45; }
 
     .drawer-scrim { position: absolute; inset: 0; background: oklch(0.06 0.005 268 / 0.45); z-index: 4; }
+
+    /* Phone: the ribbon wraps, the list scrolls with the page (the drawer is
+       full screen — UserDetailDrawer). */
+    @media (max-width: 640px) {
+        .users { height: auto; }
+        .users-summary { gap: var(--s-2) var(--s-4); padding: var(--s-3) var(--s-4); }
+        .sum-group { flex-wrap: wrap; gap: var(--s-1) var(--s-3); }
+        .sum-label { flex-basis: 100%; }
+        .sum-sep { display: none; }
+        .phone-filters { padding: var(--s-3) var(--s-4) 0; }
+        .role-error { margin: var(--s-3) var(--s-4) 0; }
+        .drawer-scrim { display: none; }
+    }
 </style>
