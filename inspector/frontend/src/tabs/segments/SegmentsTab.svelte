@@ -100,6 +100,8 @@
         || ($segmentsSubTab === 'samples' && $isSampleMode);
     // Snap back if the samples tab disappears under a live capability change.
     $: if (!subTabs.includes($segmentsSubTab)) segmentsSubTab.set('editor');
+    $: showSubTabs = $canManageSamples && !$historyVisible && !$savePreviewVisible;
+    $: showGuideEntry = showSegmentEditor && !$historyVisible && !$savePreviewVisible;
 
     // Reciter-task subscription: bound to the selected reciter. The store
     // self-polls every 30 s while subscribed; we replace the binding when
@@ -549,47 +551,52 @@
     style:--seg-word-spacing={cssWordSpacing || null}
     style:--font-quran={fontStack}
 >
-    {#if $canManageSamples && !$historyVisible && !$savePreviewVisible}
-        <nav class="seg-subtabs" aria-label={tr($localeStore, m.segments_sections_aria_label())}>
-            {#each subTabs as id (id)}
-                <button
-                    type="button"
-                    class="seg-subtab"
-                    class:active={$segmentsSubTab === id}
-                    on:click={() => leaveSample(id)}
-                >
-                    {subTabLabel(id)}
-                </button>
-            {/each}
-        </nav>
+    <!-- One top row: the Editor / Samples sub-tabs (maintainers) with the guide
+         entry at its end, so neither takes a row of its own. -->
+    {#if showSubTabs || showGuideEntry}
+        <div class="seg-topbar">
+            {#if showSubTabs}
+                <nav class="seg-subtabs" aria-label={tr($localeStore, m.segments_sections_aria_label())}>
+                    {#each subTabs as id (id)}
+                        <button
+                            type="button"
+                            class="seg-subtab"
+                            class:active={$segmentsSubTab === id}
+                            on:click={() => leaveSample(id)}
+                        >
+                            {subTabLabel(id)}
+                        </button>
+                    {/each}
+                </nav>
+            {/if}
+            {#if showGuideEntry}
+                <!-- Persistent entry point to the review guides + shortcuts. Opens the same
+                     modal the first-edit gate uses, in voluntary `browse` mode — available
+                     any time, not just when a blocked edit triggers the gate. The cyan
+                     unread dot mirrors the old per-accordion ? badge: shown only to a
+                     signed-in user who still has guides left to read. -->
+                <div class="seg-guide-bar">
+                    <button
+                        type="button"
+                        class="seg-guide-entry"
+                        class:unread={$currentUser.hf_user_id != null
+                            && !allGuidesRead($currentUser.guides_read)}
+                        aria-label={guideEntryLabel}
+                        on:click={() => openGuidesGate('browse')}
+                    >
+                        <span class="seg-guide-entry-icon" aria-hidden="true">📖</span>
+                        <span class="seg-guide-entry-label">{guideEntryLabel}</span>
+                        {#if $currentUser.hf_user_id != null && !allGuidesRead($currentUser.guides_read)}
+                            <span class="seg-guide-entry-dot" aria-label={guideUnreadAriaLabel}></span>
+                        {/if}
+                    </button>
+                </div>
+            {/if}
+        </div>
     {/if}
 
     {#if $segmentsSubTab === 'samples' && $canManageSamples && !$isSampleMode && !$historyVisible && !$savePreviewVisible}
         <SamplesPanel onOpen={openSample} />
-    {/if}
-
-    {#if showSegmentEditor && !$historyVisible && !$savePreviewVisible}
-        <!-- Persistent entry point to the review guides + shortcuts. Opens the same
-             modal the first-edit gate uses, in voluntary `browse` mode — available
-             any time, not just when a blocked edit triggers the gate. The cyan
-             unread dot mirrors the old per-accordion ? badge: shown only to a
-             signed-in user who still has guides left to read. -->
-        <div class="seg-guide-bar">
-            <button
-                type="button"
-                class="seg-guide-entry"
-                class:unread={$currentUser.hf_user_id != null
-                    && !allGuidesRead($currentUser.guides_read)}
-                aria-label={guideEntryLabel}
-                on:click={() => openGuidesGate('browse')}
-            >
-                <span class="seg-guide-entry-icon" aria-hidden="true">📖</span>
-                <span class="seg-guide-entry-label">{guideEntryLabel}</span>
-                {#if $currentUser.hf_user_id != null && !allGuidesRead($currentUser.guides_read)}
-                    <span class="seg-guide-entry-dot" aria-label={guideUnreadAriaLabel}></span>
-                {/if}
-            </button>
-        </div>
     {/if}
 
     <!-- StatsPanel transitively imports chart.js (~85 KB br). Lazy-load so
@@ -686,12 +693,18 @@
     }
 
     /* Editor / Samples sub-tab strip (maintainers only). */
+    .seg-topbar {
+        display: flex;
+        align-items: center;
+        gap: var(--s-2, 8px);
+        margin-bottom: var(--s-2, 8px);
+    }
     .seg-subtabs {
         display: flex;
+        flex: 1;
         align-items: stretch;
         gap: var(--s-1);
         height: 32px;
-        margin-bottom: var(--s-2, 8px);
         border-bottom: 1px solid var(--border-quiet);
     }
     .seg-subtab {
@@ -722,8 +735,9 @@
     /* Persistent guide/shortcuts entry point at the top of the tab. */
     .seg-guide-bar {
         display: flex;
-        justify-content: flex-start;
-        margin-bottom: var(--s-2, 8px);
+    }
+    .seg-subtabs + .seg-guide-bar {
+        margin-inline-start: auto;
     }
     .seg-guide-entry {
         display: inline-flex;

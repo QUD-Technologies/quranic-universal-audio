@@ -286,16 +286,11 @@
             padding: 10px var(--s-1);
             font-size: var(--fs-row);
         }
-        /* Touch targets ≥ 40px; the locale select at 16px so iOS doesn't
-           zoom the page when it opens. */
+        /* Touch targets ≥ 40px (the locale switch sizes itself). */
         header :global(.link-rail .link),
         header :global(.theme-toggle) {
             min-width: 40px;
             min-height: 40px;
-        }
-        header :global(.locale-select.locale-select) {
-            min-height: 40px;
-            font-size: 16px;
         }
     }
 </style>
