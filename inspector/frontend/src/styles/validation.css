@@ -466,3 +466,52 @@
         font-size: 0.9rem;
     }
 }
+
+/* ---------- Phone (≤ 640px): category pills instead of accordions ----------
+   PhoneCategoryPills sets the same open category a summary click would; only
+   the open <details> shows, without its summary. Its filters / sorts flow as
+   one wrapping row of groups, ending in Show/Hide All Context. */
+@media (max-width: 640px) {
+    .val-phone details:not([open]),
+    .val-phone summary {
+        display: none;
+    }
+    .seg-validation .val-phone details {
+        margin: 0;
+        background: transparent;
+        border: none;
+    }
+    .val-phone .val-controls {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px 8px;
+        padding-bottom: var(--s-2);
+        font-size: 0.78rem;
+        color: var(--text-secondary);
+    }
+    /* Each filter group (label + its chips) stays together and wraps as a
+       unit; the groups and the context button share lines when they fit. */
+    .val-phone .val-controls > .lc-slider-row {
+        flex: 0 1 auto;
+        flex-wrap: wrap;
+        gap: 6px;
+        max-width: 100%;
+        padding: 0;
+    }
+    .val-phone .val-controls > .val-lc-row {
+        flex: 1 1 160px;
+        padding: 0;
+    }
+    .val-phone .val-controls > .val-lc-row .lc-slider {
+        max-width: none;
+    }
+    .val-phone .val-ctx-all-btn {
+        flex: 0 0 auto;
+        min-height: 40px;
+        margin-inline-start: auto;
+    }
+    .val-phone .val-cards-container {
+        padding-inline: 0;
+    }
+}

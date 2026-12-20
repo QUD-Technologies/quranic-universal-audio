@@ -1124,12 +1124,11 @@ import type { Segment } from '../../../../lib/types/view-models';
 
     // ---------------------------------------------------------------------
     // Phone card (≤ 640px): one icon row instead of the play/flag stack +
-    // 3×2 text grid. Edit Ref moves to the ✎ beside the ref, Play to the
-    // meta line. Flag joins the row once the card is focused or flagged.
+    // 3×2 text grid. Edit Ref moves to the ✎ beside the ref, Play (and Go to
+    // chapter, on validation cards) to the meta line. Flag joins the row once the card is focused or flagged.
     // ---------------------------------------------------------------------
     $: phoneShowFlag = !isContext && (highlighted || isFlagged || flagEditing);
     $: phoneActions = isContext ? [] : [
-        ...(showGotoBtn ? [{ key: 'goto', icon: 'goto' as const, label: gotoButtonLabel, onClick: onGotoClick }] : []),
         { key: 'adjust', icon: 'adjust' as const, label: adjustButtonLabel, onClick: onAdjustClick, gated: true },
         { key: 'split', icon: (isAutoSplit ? 'auto' : 'split') as 'auto' | 'split', label: splitButtonLabel, onClick: onSplitClick, gated: true, tone: isAutoSplit ? 'accent' as const : undefined },
         { key: 'merge-prev', icon: 'merge-up' as const, label: mergeUpButtonLabel, title: mergePrevTitle, disabled: mergePrevDisabled, onClick: onMergePrevClick, gated: true },
@@ -1452,11 +1451,19 @@ import type { Segment } from '../../../../lib/types/view-models';
                 {#each rowChips as chip (chip)}
                     <span class="seg-chip" class:seg-chip-warn={chip !== 'repetition'}>{chipLabel(chip)}</span>
                 {/each}
-                {#if $isPhone && !readOnly && showPlayBtn}
-                    <button type="button" class="seg-meta-btn seg-meta-play" class:is-playing={playActive}
-                        aria-label={playButtonTitle} title={playButtonTitle} on:click={onPlayClick}>
-                        <SegIcon name={playActive ? 'pause' : 'play'} size={18} />
-                    </button>
+                {#if $isPhone && !readOnly && (showPlayBtn || (showGotoBtn && !isContext))}
+                    <span class="seg-meta-trail">
+                        {#if showGotoBtn && !isContext}
+                            <button type="button" class="seg-meta-btn seg-meta-goto" aria-label={gotoButtonLabel}
+                                title={gotoButtonLabel} on:click={onGotoClick}><SegIcon name="goto" size={18} /></button>
+                        {/if}
+                        {#if showPlayBtn}
+                            <button type="button" class="seg-meta-btn seg-meta-play" class:is-playing={playActive}
+                                aria-label={playButtonTitle} title={playButtonTitle} on:click={onPlayClick}>
+                                <SegIcon name={playActive ? 'pause' : 'play'} size={18} />
+                            </button>
+                        {/if}
+                    </span>
                 {/if}
             </div>
             <div class="seg-text-times" class:seg-history-changed={changedDur} title={durTitle}>
@@ -1523,13 +1530,27 @@ import type { Segment } from '../../../../lib/types/view-models';
     .seg-ref-edit-btn {
         margin-inline-start: -6px;
     }
+    /* Go to + Play: pinned to the line end and never split across lines. */
+    .seg-meta-trail {
+        display: inline-flex;
+        align-items: center;
+        gap: 2px;
+        margin-inline-start: auto;
+    }
     .seg-meta-play {
         width: 40px;
         height: 40px;
-        margin-inline-start: auto;
         background: var(--panel-2);
         border-color: var(--border-default);
         border-radius: 50%;
+    }
+    /* Narrow so goto + play still fit beside a long cross-verse ref. */
+    .seg-meta-goto {
+        width: 30px;
+        height: 40px;
+    }
+    :global([dir='rtl']) .seg-meta-goto :global(svg) {
+        transform: scaleX(-1);
     }
     .seg-meta-play.is-playing {
         color: var(--accent-fg);

@@ -29,11 +29,12 @@
     import { afterUpdate, onDestroy, tick } from 'svelte';
     import { get } from 'svelte/store';
 
-    import { localeStore, tr } from '../../../../lib/i18n/locale-store';
+    import { localeStore, tr, type Locale } from '../../../../lib/i18n/locale-store';
     import * as m from '../../../../lib/paraglide/messages';
     import { can } from '../../../../lib/stores/capabilities';
-    import { currentUser, isOwner } from '../../../../lib/stores/current-user';
+    import { currentUser, isOwner, type CurrentUser } from '../../../../lib/stores/current-user';
     import type { SegValAnyItem, SegValLowConfidenceItem, SegValQalqalaItem, SegValidateResponse } from '../../../../lib/types/generated/schemas';
+    import { isPhone } from '../../../../lib/stores/viewport';
     import { activeTab } from '../../../../lib/utils/active-tab';
     import { TAB_NAMES } from '../../../../lib/utils/constants';
     import { pendingSegmentsDeepLink, type SegmentsDeepLink } from '../../../../lib/utils/goto-segments';
@@ -72,7 +73,9 @@
     import { filterStaleIssues } from '../../utils/validation/stale';
     import { _fetchPeaks } from '../../utils/waveform/utils';
     import ErrorCard from './ErrorCard.svelte';
+    import CardActionLabel from '../mobile/CardActionLabel.svelte';
     import FlaggedCard from './FlaggedCard.svelte';
+    import PhoneCategoryPills, { type CategoryPill, type PillGuide } from './PhoneCategoryPills.svelte';
 
     // ---- Props ----
     /** Filter results to this chapter number. null = all chapters. */
@@ -654,6 +657,49 @@
     $: qalqalaEovButtonLabel = tr($localeStore, m.segments_validation_qalqala_eov_button());
     $: qalqalaEovTitle = tr($localeStore, m.segments_validation_qalqala_eov_title());
     $: showHideContextAllLabel = tr($localeStore, m.segments_validation_show_hide_context_all_button());
+    $: pillsLabel = tr($localeStore, m.segments_validation_pills_label());
+    $: contextAllShortLabel = tr($localeStore, m.segments_validation_context_all_short());
+
+    // ---- Phone: category pills replace the accordion headers ----
+    // A pill only sets the shared open category, exactly like toggling its
+    // <details>; the closed accordions are hidden by CSS on phones, so the
+    // pinning / waveform-prep / pre-warm paths keyed on `openCategory` are
+    // the same ones desktop runs.
+    let phonePills: CategoryPill[] = [];
+    $: phonePills = [
+        ...(flaggedSegs.length > 0
+            ? [{ key: FLAGGED_KEY, label: flaggedTitle, count: flaggedSegs.length, countClass: 'has-warnings' }]
+            : []),
+        ...categories.map((c) => ({
+            key: c.type,
+            label: c.name,
+            count: (c.isLowConf || c.isQalqala) ? c.visibleItems.length : c.summaryCount,
+            countClass: c.countClass,
+        })),
+    ];
+    $: phoneGuide = phoneGuideFor(openCategory, categories, $currentUser, $localeStore);
+
+    function phoneGuideFor(
+        open: string | null,
+        cats: CategoryDescriptor[],
+        user: CurrentUser,
+        locale: Locale,
+    ): PillGuide | null {
+        if (open == null) return null;
+        const guideKey = open === FLAGGED_KEY ? 'flagging' : open;
+        if (open !== FLAGGED_KEY && !hasAccordionGuide(open)) return null;
+        const name = open === FLAGGED_KEY ? null : cats.find((c) => c.type === open)?.name;
+        if (open !== FLAGGED_KEY && name == null) return null;
+        return {
+            label: name == null ? flaggedGuideTitle : tr(locale, m.segments_validation_open_guide_title({ name })),
+            unread: user.hf_user_id != null && !isGuideRead(user.guides_read, guideKey),
+            onOpen: (e: MouseEvent) => openGuide(e, guideKey),
+        };
+    }
+
+    function selectPill(key: string | null): void {
+        valUiOpenCategory.set(key);
+    }
 
     // ---- Virtualization window for the open category ----
     $: openCat = categories.find((c) => c.type === openCategory) ?? null;
@@ -1042,9 +1088,19 @@
 </script>
 
 {#if hasAny || flaggedSegs.length > 0}
-    <div class="seg-validation-panel">
+    <div class="seg-validation-panel" class:val-phone={$isPhone}>
         {#if label}
             <div class="val-section-label">{label}</div>
+        {/if}
+
+        {#if $isPhone}
+            <PhoneCategoryPills
+                pills={phonePills}
+                active={openCategory}
+                guide={phoneGuide}
+                label={pillsLabel}
+                onSelect={selectPill}
+            />
         {/if}
 
         {#if flaggedSegs.length > 0}
@@ -1104,7 +1160,7 @@
                             {(cat.isLowConf || cat.isQalqala) ? cat.visibleItems.length : cat.summaryCount}
                         </span>
                     </span>
-                    {#if openCategory === cat.type}
+                    {#if openCategory === cat.type && !$isPhone}
                         <!-- Rides the header row (otherwise empty to the right) instead
                              of taking a line of its own under the filters. -->
                         <button
@@ -1115,6 +1171,9 @@
                     {/if}
                 </summary>
 
+                <!-- Filters / sorts. On phones (summary hidden) they flow as one
+                     wrapping row that also carries Show/Hide All Context. -->
+                <div class="val-controls">
                 <!-- Sort pills (per registry `sorts`) -->
                 {#if cat.sorts && cat.sorts.length > 0}
                     {@const active = resolveSort($valSortPrefs, cat.type)}
@@ -1155,7 +1214,7 @@
 
                 <!-- LC slider (Low Confidence only) -->
                 {#if cat.isLowConf}
-                    <div class="lc-slider-row">
+                    <div class="lc-slider-row val-lc-row">
                         <!-- svelte-ignore a11y-label-has-associated-control -->
                         <label class="lc-slider-label">
                             {showConfidenceLabel}
@@ -1196,6 +1255,17 @@
                         >{qalqalaEovButtonLabel}</button>
                     </div>
                 {/if}
+
+                {#if openCategory === cat.type && $isPhone}
+                    <button
+                        type="button"
+                        class="val-action-btn val-action-btn-muted val-ctx-all-btn"
+                        aria-label={showHideContextAllLabel}
+                        title={showHideContextAllLabel}
+                        on:click={() => handleShowAllContext(cat.type)}
+                    ><CardActionLabel icon="context" short={contextAllShortLabel} full={showHideContextAllLabel} /></button>
+                {/if}
+                </div>
 
                 {#if openCategory === cat.type}
                     <!-- cards ("Show All Context" lives in the summary row) -->

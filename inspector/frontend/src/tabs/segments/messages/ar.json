@@ -608,5 +608,7 @@
   "segments_mobile_legend_title": "على الهاتف",
   "segments_mobile_legend_play": "تشغيل / إيقاف مؤقت",
   "segments_mobile_legend_flag": "تعليم (على البطاقة المحددة)",
-  "segments_mobile_legend_tips": "انقر على البطاقة لتشغيلها، وعلى موجتها للتشغيل من تلك النقطة. أثناء الضبط أو التقسيم، اسحب الخطوط بإصبعك وباعد بين إصبعين على الموجة للتكبير."
+  "segments_mobile_legend_tips": "انقر على البطاقة لتشغيلها، وعلى موجتها للتشغيل من تلك النقطة. أثناء الضبط أو التقسيم، اسحب الخطوط بإصبعك وباعد بين إصبعين على الموجة للتكبير.",
+  "segments_validation_pills_label": "فئات المشكلات",
+  "segments_validation_context_all_short": "كل السياق"
 }

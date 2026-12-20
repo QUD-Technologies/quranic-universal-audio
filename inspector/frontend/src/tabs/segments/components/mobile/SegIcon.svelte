@@ -56,7 +56,7 @@
     {:else if name === 'no-match'}
         <circle cx="12" cy="12" r="8.5" /><path d="M6 18 18 6" />
     {:else if name === 'goto'}
-        <path d="M5 12h12M12.5 6.5 18 12l-5.5 5.5M20.5 5v14" />
+        <path d="M14 4h6v6M20 4l-8.5 8.5M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />
     {:else if name === 'timing'}
         <path d="M3 18h18M7 18v-4M12 18V8M17 18v-6M5 5h4M15 5h4" />
     {:else if name === 'auto'}
