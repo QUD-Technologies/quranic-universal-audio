@@ -236,6 +236,8 @@ Waveform + native analysis for published reciters (plus owner preview of generat
 
 **Mushaf view.** `mushaf/` swaps the waveform + analysis row (and the shared NowReciting bar) for a two-page Madani mushaf with its own Repeat engine; Hafs only. See [`mushaf-view.md`](mushaf-view.md).
 
+**Phone layout (≤ 640px).** Same tree, re-laid (rules: [`multi-viewport.md`](multi-viewport.md)). The shell player's phone rows are filled by `TimestampsFooterLeft phone` (reciter names only, opens the picker) and `TimestampsPhoneActions` (shuffle cycle via `stores/shuffle.ts::tapShuffle`, Mushaf switch via `mushaf/view-toggle.ts`). The waveform is a 40px strip pinned to the top (`position: sticky`) showing peaks, the current-word band and the playhead — no boundary strokes; tap still seeks + plays. Cells keep their desktop sizes (one word per row — the cells package fixes cell widths). Not on phones: report flows, `TsValidationPanel`, Open in Segments, the shortcuts guide. NowReciting drops its handle controls and filmstrip buttons (bookmarks included) and always uses the hybrid motion.
+
 **Stores:** `mushaf.ts` (Mushaf view mode + display prefs), `verse.ts` (reciter/chapter/verse selection + `loadedVerse` + `validationData`), `display.ts` (view mode, granularity, show-tashkeel/phonemes; localStorage-persisted), `playback.ts` (auto-play, `currentTime`; defines `tsPort` but the tab plays through the shared `dashPort`), `zoom.ts` (slice-relative visible window).
 
 ### `tabs/segments/`
