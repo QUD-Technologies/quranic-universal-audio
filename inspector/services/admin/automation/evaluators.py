@@ -129,7 +129,9 @@ def _fixed_since_failure(
     out = set()
     for slug in failed:
         started = watermarks.get(slug)
-        edit = _slug_last_edit_at(slug) if started else None
+        if started is None:
+            continue
+        edit = _slug_last_edit_at(slug)
         if edit is not None and edit > started and now - edit >= settle:
             out.add(slug)
     return out

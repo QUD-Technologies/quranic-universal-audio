@@ -47,7 +47,7 @@ class AlignLimitsError(ValueError):
     """A budget outside the accepted bounds (route maps it to 400)."""
 
 
-def set_limits(*, gpu_runs_per_day: int, cpu_concurrent: int, actor) -> tuple[int, int]:
+def set_limits(*, gpu_runs_per_day: object, cpu_concurrent: object, actor) -> tuple[int, int]:
     """Store the shared align budget + audit (``access.align_limits_changed``)."""
     from services.db import sync as _sync
     from services.state import audit
@@ -58,6 +58,7 @@ def set_limits(*, gpu_runs_per_day: int, cpu_concurrent: int, actor) -> tuple[in
     ):
         if isinstance(value, bool) or not isinstance(value, int) or not lo <= value <= hi:
             raise AlignLimitsError(f"{name} must be a whole number from {lo} to {hi}")
+    assert isinstance(gpu_runs_per_day, int) and isinstance(cpu_concurrent, int)
     before = current_limits()
     with _sync.durable_transaction():
         repo_permissions.set_align_limits(
