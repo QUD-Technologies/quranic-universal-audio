@@ -110,7 +110,7 @@ EXPECTED_MATRIX = {
         "severity": "info",
     },
     "missed_waqf": {
-        "can_ignore": True,
+        "can_ignore": False,
         "auto_suppress": True,
         "persists_ignore": True,
         "scope": "per_segment",

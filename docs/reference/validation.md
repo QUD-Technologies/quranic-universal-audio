@@ -44,11 +44,13 @@ distinguish repeated occurrences. `is_wasl` keeps its boundary-flag meaning.
 **`missed_waqf` card (Low Confidence Waqf).** The card keeps its staged flow and
 uses its own `boundary.cursors` / `boundary.refs` for v1 and v2 sidecars. A cut
 answers waqf. When a split resolves the item, every asked cursor left uncut
-answers wasl. Ignore answers all asked cursors wasl and sets confidence to 1.0.
+answers wasl. There is no Ignore button (`can_ignore=False`): WAQF / WASL are
+the only verdicts, and answering every cut WASL closes the item (it still
+persists as ignored).
 The word before cursor k is the end of `refs[k]`, for every evidence axis.
 Split descendants carry the corresponding records; changing a retained cut to
-wasl merges its pieces. Existing staged pickers, context, edit actions and
-Ignore remain in place. Saved records also feed boundary counts and completion.
+wasl merges its pieces. Existing staged pickers, context and edit actions
+remain in place. Saved records also feed boundary counts and completion.
 
 **Measured silence.** A cut the neural timing head timed carries
 `silence_start_ms` / `silence_end_ms` / `timing_source` (`neural`) in the

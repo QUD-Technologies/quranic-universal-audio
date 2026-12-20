@@ -43,12 +43,13 @@ export const CAN_IGNORE_CATEGORIES: CategoryName[] = [
   'repetitions',
   'audio_bleeding',
   'hidden_pause',
-  'missed_waqf',
   'false_split',
   'unmarked_wasl',
 ];
 
-export const PERSISTS_IGNORE_CATEGORIES: CategoryName[] = [...CAN_IGNORE_CATEGORIES];
+// Low Confidence Waqf has no Ignore button, yet an all-WASL verdict still
+// records the item as ignored.
+export const PERSISTS_IGNORE_CATEGORIES: CategoryName[] = [...CAN_IGNORE_CATEGORIES, 'missed_waqf'];
 
 export const AUTO_SUPPRESS_CATEGORIES: CategoryName[] = [
   'failed',
