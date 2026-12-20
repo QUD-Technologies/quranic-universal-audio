@@ -31,13 +31,14 @@ class AlignStartRequest(BaseModel):
     device: AlignDevice = "GPU"
 
 
-#: Most slugs one batch request may queue.
-ALIGN_BATCH_MAX = 10
+#: Hard ceiling on slugs in one batch request. The cap in effect is the owner's
+#: ``cpu_batch_max`` align limit (``services/admin/align_pipeline/limits.py``).
+ALIGN_BATCH_MAX = 50
 
 
 class AlignBatchRequest(BaseModel):
-    """Body of ``POST /api/admin/align/batch`` — queue up to ``ALIGN_BATCH_MAX``
-    slugs on the CPU lane; they run one at a time, oldest first."""
+    """Body of ``POST /api/admin/align/batch`` — queue up to the ``cpu_batch_max``
+    align limit of slugs on the CPU lane; they run one at a time, oldest first."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -132,4 +133,6 @@ class AlignQuota(BaseModel):
     cpu_running: int = 0
     cpu_limit: int = 0
     cpu_queued: int = 0
+    #: Most slugs one CPU batch may queue for this caller.
+    cpu_batch_max: int = 0
     exempt: bool = False

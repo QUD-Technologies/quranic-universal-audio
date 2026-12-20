@@ -128,7 +128,7 @@ so every GPU run spends the **owner's** ZeroGPU quota whoever clicks Align. All
 maintainers therefore share one budget, checked under the write lock in
 `runs.start` / `runs.retry` and refused with **429**:
 
-The owner sets both numbers in **Admin → Permissions** ("Align limits for
+The owner sets these numbers in **Admin → Permissions** ("Align limits for
 maintainers", `POST /api/admin/permissions/align-limits`, `manage_permissions`,
 audited `access.align_limits_changed`); they live in `db_meta['align_limits']` and
 `limits.current_limits()` reads them, falling back to the defaults below.
@@ -139,8 +139,11 @@ audited `access.align_limits_changed`); they live in `db_meta['align_limits']` a
   run resumes the same start and is free.
 - **CPU** — unlimited per day, but `CPU_CONCURRENT = 1` (default; 1–10) counted CPU run(s)
   pending/running at once (a failed run holds no slot; its retry needs one).
+- **CPU batch** — one batch queues at most `CPU_BATCH_MAX = 10` (default; 1–50)
+  slugs (`cpu_batch_max`; `limits.check_batch` → 429). `AlignQuota.cpu_batch_max`
+  tells the Requests tab the caller's cap.
 - **Override** — holders of `intake.align_unlimited` (owner only by default; the
-  owner can grant it to maintainers in the Permissions tab) bypass both. Their
+  owner can grant it to maintainers in the Permissions tab) bypass all three (batch cap: the hard ceiling `ALIGN_BATCH_MAX = 50`). Their
   runs are stamped `quota_exempt` in `params_json` and never count.
 
 Counting reads `params_json.device` (the STARTING lane): a GPU run that fell back
@@ -173,7 +176,7 @@ for callers without `can('intake.align_flagged')`.
 
 ## Batch CPU align (`queue.py`)
 
-The Requests tab ticks up to `ALIGN_BATCH_MAX = 10` slug rows with no active run
+The Requests tab ticks up to the caller's batch cap (`cpu_batch_max`, above) of slug rows with no active run
 and sends them to `POST /api/admin/align/batch` (`AlignBatchRequest` →
 `AlignBatchResponse`: the queued runs + per-slug refusals). `runs.queue_batch`
 refuses flagged slugs for a caller without `intake.align_flagged`, runs every

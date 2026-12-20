@@ -54,13 +54,15 @@ class AdminPermissionGroup(BaseModel):
 
 class AlignLimits(BaseModel):
     """The shared align budget maintainers run under (the owner is exempt):
-    GPU starts per 24 h window and CPU runs at once. Owner-set in the
-    Permissions tab (``POST /api/admin/permissions/align-limits``)."""
+    GPU starts per 24 h window, CPU runs at once, and slugs one CPU batch may
+    queue. Owner-set in the Permissions tab
+    (``POST /api/admin/permissions/align-limits``)."""
 
     model_config = ConfigDict(extra="allow")
 
     gpu_runs_per_day: int
     cpu_concurrent: int
+    cpu_batch_max: int
 
 
 class AdminPermissionsResponse(BaseModel):

@@ -1,7 +1,7 @@
 <script lang="ts">
     /**
      * Owner-set align budget for maintainers (the owner is exempt): GPU runs per
-     * 24 h and CPU runs at once. Lives at the top of the Permissions tab.
+     * 24 h, CPU runs at once and reciters per CPU batch. Lives at the top of the Permissions tab.
      */
     import { untrack } from 'svelte';
 
@@ -15,17 +15,24 @@
     const initial = untrack(() => ({ ...limits }));
     let gpu = $state(initial.gpu_runs_per_day);
     let cpu = $state(initial.cpu_concurrent);
+    let batch = $state(initial.cpu_batch_max);
     let saved = $state(initial);
     let busy = $state(false);
     let error = $state<string | null>(null);
 
-    const dirty = $derived(gpu !== saved.gpu_runs_per_day || cpu !== saved.cpu_concurrent);
+    const dirty = $derived(
+        gpu !== saved.gpu_runs_per_day || cpu !== saved.cpu_concurrent || batch !== saved.cpu_batch_max,
+    );
 
     async function save(): Promise<void> {
         busy = true;
         error = null;
         try {
-            saved = await setAlignLimits({ gpu_runs_per_day: gpu, cpu_concurrent: cpu });
+            saved = await setAlignLimits({
+                gpu_runs_per_day: gpu,
+                cpu_concurrent: cpu,
+                cpu_batch_max: batch,
+            });
         } catch (e) {
             error = (e as Error).message;
         } finally {
@@ -45,6 +52,10 @@
         <label>
             <span>{m.dashboard_admin_align_limits_cpu()}</span>
             <input type="number" min="1" max="10" step="1" bind:value={cpu} />
+        </label>
+        <label>
+            <span>{m.dashboard_admin_align_limits_batch()}</span>
+            <input type="number" min="1" max="50" step="1" bind:value={batch} />
         </label>
         <button type="button" class="save" disabled={!dirty || busy} onclick={save}>
             {m.dashboard_admin_align_limits_save()}

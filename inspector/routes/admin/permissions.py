@@ -17,7 +17,7 @@ from __future__ import annotations
 
 from flask import Blueprint, jsonify, request
 
-from qua_shared.schemas import AlignLimits, ErrorEnvelope
+from qua_shared.schemas import ErrorEnvelope
 from routes._admin_helpers import actor_for
 from services.admin.align_pipeline import limits as align_limits
 from services.admin import permissions as permissions_service
@@ -40,14 +40,10 @@ def get_permissions(user):
 def set_align_limits(user):
     body = request.get_json(silent=True) or {}
     try:
-        gpu, cpu = align_limits.set_limits(
-            gpu_runs_per_day=body.get("gpu_runs_per_day"),
-            cpu_concurrent=body.get("cpu_concurrent"),
-            actor=actor_for(user),
-        )
+        limits = align_limits.set_limits(body, actor=actor_for(user))
     except align_limits.AlignLimitsError as e:
         return jsonify(ErrorEnvelope(error=str(e)).model_dump(mode="json")), 400
-    return jsonify(AlignLimits(gpu_runs_per_day=gpu, cpu_concurrent=cpu).model_dump(mode="json"))
+    return jsonify(limits.model_dump(mode="json"))
 
 
 @admin_permissions_bp.route("/permissions/<capability>/<tier>", methods=["POST"])

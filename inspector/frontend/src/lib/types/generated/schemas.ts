@@ -222,12 +222,14 @@ export interface AdminPermissionsResponse {
 }
 /**
  * The shared align budget maintainers run under (the owner is exempt):
- * GPU starts per 24 h window and CPU runs at once. Owner-set in the
- * Permissions tab (``POST /api/admin/permissions/align-limits``).
+ * GPU starts per 24 h window, CPU runs at once, and slugs one CPU batch may
+ * queue. Owner-set in the Permissions tab
+ * (``POST /api/admin/permissions/align-limits``).
  */
 export interface AlignLimits {
   gpu_runs_per_day: number;
   cpu_concurrent: number;
+  cpu_batch_max: number;
   [k: string]: unknown;
 }
 export interface AdminPublishBatchRequest {
@@ -463,6 +465,7 @@ export interface AlignQuota {
   cpu_running?: number;
   cpu_limit?: number;
   cpu_queued?: number;
+  cpu_batch_max?: number;
   exempt?: boolean;
 }
 /**
@@ -723,25 +726,15 @@ export interface AlignBatchRefusal {
   error: string;
 }
 /**
- * Body of ``POST /api/admin/align/batch`` — queue up to ``ALIGN_BATCH_MAX``
- * slugs on the CPU lane; they run one at a time, oldest first.
+ * Body of ``POST /api/admin/align/batch`` — queue up to the ``cpu_batch_max``
+ * align limit of slugs on the CPU lane; they run one at a time, oldest first.
  */
 export interface AlignBatchRequest {
   /**
    * @minItems 1
-   * @maxItems 10
+   * @maxItems 50
    */
-  slugs:
-    | [string]
-    | [string, string]
-    | [string, string, string]
-    | [string, string, string, string]
-    | [string, string, string, string, string]
-    | [string, string, string, string, string, string]
-    | [string, string, string, string, string, string, string]
-    | [string, string, string, string, string, string, string, string]
-    | [string, string, string, string, string, string, string, string, string]
-    | [string, string, string, string, string, string, string, string, string, string];
+  slugs: [string, ...string[]];
   model_name?: "Base" | "Large";
 }
 /**

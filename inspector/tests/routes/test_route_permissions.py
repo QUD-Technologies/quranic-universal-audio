@@ -151,21 +151,21 @@ def test_align_limits_set_by_owner_show_in_matrix_and_quota(signed_in_client):
     client, _ = signed_in_client(hf_user_id="o-1", login="owner", role="owner")
     resp = client.post(
         "/api/admin/permissions/align-limits",
-        json={"gpu_runs_per_day": 5, "cpu_concurrent": 2},
+        json={"gpu_runs_per_day": 5, "cpu_concurrent": 2, "cpu_batch_max": 4},
         headers=_ORIGIN,
     )
     assert resp.status_code == 200
     matrix = json.loads(client.get("/api/admin/permissions").data)
-    assert matrix["align_limits"] == {"gpu_runs_per_day": 5, "cpu_concurrent": 2}
+    assert matrix["align_limits"] == {"gpu_runs_per_day": 5, "cpu_concurrent": 2, "cpu_batch_max": 4}
     quota = align_limits.quota(exempt=False)
-    assert (quota.gpu_limit, quota.cpu_limit) == (5, 2)
+    assert (quota.gpu_limit, quota.cpu_limit, quota.cpu_batch_max) == (5, 2, 4)
 
 
 def test_align_limits_out_of_range_rejected(signed_in_client):
     client, _ = signed_in_client(hf_user_id="o-1", login="owner", role="owner")
     resp = client.post(
         "/api/admin/permissions/align-limits",
-        json={"gpu_runs_per_day": 5, "cpu_concurrent": 0},
+        json={"gpu_runs_per_day": 5, "cpu_concurrent": 2, "cpu_batch_max": 0},
         headers=_ORIGIN,
     )
     assert resp.status_code == 400
@@ -175,7 +175,7 @@ def test_align_limits_maintainer_forbidden(signed_in_client):
     client, _ = signed_in_client(hf_user_id="m-1", login="maint", role="maintainer")
     resp = client.post(
         "/api/admin/permissions/align-limits",
-        json={"gpu_runs_per_day": 5, "cpu_concurrent": 2},
+        json={"gpu_runs_per_day": 5, "cpu_concurrent": 2, "cpu_batch_max": 4},
         headers=_ORIGIN,
     )
     assert resp.status_code == 403
