@@ -37,6 +37,7 @@
     import { recitationConfigStore } from '../../../lib/recitation-animation/recitation-settings';
     import { playerContext } from '../../../lib/stores/player-context';
     import { themeStore, THEME_CHANGE_EVENT } from '../../../lib/stores/theme.svelte';
+    import { isPhone } from '../../../lib/stores/viewport';
     import { accentVarText } from '../../../lib/utils/accent-override';
     import { activeTab } from '../../../lib/utils/active-tab';
     import { TAB_NAMES } from '../../../lib/utils/constants';
@@ -51,6 +52,11 @@
     const DEFAULT_PLAYER_H = 72;
     /** Room kept under the book for the docked-footer handle in full screen. */
     const DOCK_HANDLE_PX = 22;
+    /** A tap moves less than this (px) and lifts within this (ms); more is a swipe. */
+    const TAP_SLOP_PX = 10;
+    const TAP_MAX_MS = 500;
+    /** The word tap that follows a waking tap is swallowed within this window. */
+    const WAKE_SWALLOW_MS = 600;
     const PLAYER_SELECTOR = '.player';
     /** A page change within this long of a layout switch is the switch's, not the reader's. */
     const OWN_CHANGE_MS = 1500;
@@ -175,7 +181,7 @@
         // Docked in full screen, the footer is off-screen or overlaid: the book
         // keeps the whole height bar the handle's strip.
         const bottom = mushafFullscreen.docked
-            ? window.innerHeight - DOCK_HANDLE_PX
+            ? window.innerHeight - ($isPhone ? 0 : DOCK_HANDLE_PX)
             : player ? player.getBoundingClientRect().top : window.innerHeight - playerH;
         boxHeight = Math.max(0, bottom - root.getBoundingClientRect().top);
     }
@@ -382,7 +388,27 @@
     const surahOf = (anchor: string): number => Number(anchor.split(':')[0]) || 0;
 
     /** A tap on a word (`loc`) or a verse marker (`verse`). */
+    // ---- phone full screen: the footer is gone; any tap on the page wakes it ----
+    let tapStart: { x: number; y: number; t: number } | null = null;
+    let wokeAt = -Infinity;
+
+    function onBookPointerDown(e: PointerEvent): void {
+        tapStart = { x: e.clientX, y: e.clientY, t: performance.now() };
+    }
+
+    function onBookPointerUp(e: PointerEvent): void {
+        const start = tapStart;
+        tapStart = null;
+        if (!start || !$isPhone || !mushafFullscreen.docked || mushafFullscreen.revealed) return;
+        const moved = Math.hypot(e.clientX - start.x, e.clientY - start.y);
+        if (moved > TAP_SLOP_PX || performance.now() - start.t > TAP_MAX_MS) return; // a page swipe
+        wokeAt = performance.now();
+        mushafFullscreen.reveal();
+    }
+
     function onTap(detail: HitPayload, kind: 'loc' | 'verse'): void {
+        // The tap that woke the footer only wakes it — it does not seek.
+        if (performance.now() - wokeAt < WAKE_SWALLOW_MS) return;
         const surah = surahOf(detail.anchor);
         if (!tsChapters.has(surah)) return;
         mushafRepeat.stop();
@@ -509,6 +535,8 @@
     class:mv-letters={$mushafLetters}
     bind:this={root}
     style="{accentStyle}; height: {boxHeight}px"
+    onpointerdowncapture={onBookPointerDown}
+    onpointerupcapture={onBookPointerUp}
 >
     {#if failed}
         <p class="mv-status">{L(m.ts_mushaf_load_failed())}</p>
@@ -531,7 +559,7 @@
             theme={{ scheme: theme === 'light' ? 'light' : 'dark' }}
             locale={bookLocale}
             {labels}
-            navButtons
+            navButtons={!$isPhone}
             {canNavigate}
             onReady={() => { ready = true; keepSpread(element?.state?.current ?? []); }}
             onPageChange={onPageChange}
@@ -548,7 +576,7 @@
     {/if}
 </div>
 
-{#if mushafFullscreen.docked && !mushafFullscreen.revealed}
+{#if mushafFullscreen.docked && !mushafFullscreen.revealed && !$isPhone}
     <button
         type="button" class="mv-dock-handle"
         title={L(m.ts_mushaf_show_controls())} aria-label={L(m.ts_mushaf_show_controls())}

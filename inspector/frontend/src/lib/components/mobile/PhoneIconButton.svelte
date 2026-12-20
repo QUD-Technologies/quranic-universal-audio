@@ -37,6 +37,7 @@
 
 <style>
     .pib {
+        position: relative;
         box-sizing: border-box;
         flex: 0 0 40px;
         width: 40px;

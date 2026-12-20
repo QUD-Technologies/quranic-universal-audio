@@ -29,7 +29,7 @@ Touch sizing follows the **pointer**, not the width: `@media (pointer: coarse)` 
 7. **One row, one height.** Every control sharing a row (icon buttons, pills, inputs, the profile chip, Save beside an identity box) has the **same height and the same top/bottom edges** — on touch that height is 40px. When one control grows for touch, grow its row-mates with it. The one exception is a deliberately larger primary button (the player's round Play), which still shares the row's centre line. Verify by measuring each element's `top` and `height` in the row (they must be equal), never by eye.
 8. **Targets ≥ 40–44px** on touch; **inputs ≥ 16px font** on phones (global rule in `styles/base.css` — don't override it down; iOS zooms otherwise).
 9. **No horizontal page scroll** at 360px in any locale. Only an inner strip (pills, tables) may scroll sideways, inside its own `overflow-x: auto`.
-10. **Gestures:** tap and vertical scroll only; no swipe actions. Drag/pinch only inside a focused editor surface that sets `touch-action: none` (trim/split canvas). Avoid the keyboard: steppers, tap/drag selection, custom selectors.
+10. **Gestures:** tap and vertical scroll only; no swipe actions. Drag/pinch only inside a focused editor surface that sets `touch-action: none` (trim/split canvas), the filmstrip (drag snaps to ayahs) — and the one swipe: the Mushaf turns pages by swiping, in place of nav arrows (owner-approved). Avoid the keyboard: steppers, tap/drag selection, custom selectors.
 11. **Every string localized** (en/ar/ckb) and checked **RTL**; directional icons mirror under `[dir='rtl']`.
 12. **Tokens only** — phone surfaces use the same `var(--token)` colours (see [`theming.md`](theming.md)).
 13. **Teach it.** A new or changed touch control updates the phone guide (`guides/editing/MobileGuideContent.svelte`); desktop-only behaviour updates the desktop guides.
@@ -47,7 +47,8 @@ Touch sizing follows the **pointer**, not the width: `@media (pointer: coarse)` 
 | 40px icon button | `lib/components/mobile/PhoneIconButton.svelte` | One square icon action (`pressed` = accent on-state); stretches with its row. |
 | Reciter identity | `lib/components/mobile/PhoneReciterIdentity.svelte` | Names in full (Arabic over English) + optional riwayah/style corner, `switchable` ⇄. Footer identity cells. |
 | Icon + short word label | `tabs/segments/components/mobile/CardActionLabel.svelte` | Full label on desktop, icon + one word on phone. |
-| ⋯ sheet | `tabs/segments/components/mobile/PhoneMoreSheet.svelte` | Rare actions and preferences behind one tap. |
+| Bottom sheet | `lib/components/mobile/PhoneSheet.svelte` | Scrim + grip + title + close around free content; styles the shared row vocabulary (`.sheet-section`, `.sheet-label`, `.sheet-row`, `.switch`, `.sheet-btn`). |
+| ⋯ sheet (Segments) | `tabs/segments/components/mobile/PhoneMoreSheet.svelte` | Rare actions and preferences behind one tap, on `PhoneSheet`. |
 | Stepper | `tabs/segments/components/mobile/Stepper.svelte` | − value + input without a keyboard. |
 | Category pill strip | `tabs/segments/components/validation/PhoneCategoryPills.svelte` | Sticky, horizontally scrolling tab-like pills. |
 | Diff separator | `tabs/segments/components/history/HistorySeparator.svelte` | "N → M" dashed rule instead of arrow geometry. |

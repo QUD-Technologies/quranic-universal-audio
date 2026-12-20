@@ -52,6 +52,12 @@ The package's (`@qud-technologies/mushaf-core` `fit`, ported from QUA's `fit.ts`
 - Also hidden (not greyed — they have nothing to act on): loop word, letters, phonemes, wipe, tajweed, the shortcuts help, report.
 - Added: book toggle, Repeat drop-up, Mushaf settings drop-up, full screen (`mushaf/MushafFooter.svelte`, first in the analysis cluster).
 
+## Phone (≤ 640px)
+
+- One page fills the width (`mode="auto"` picks the single page from the box); no nav arrows (`navButtons={!$isPhone}`) — pages turn by the package's own swipe, the one swipe the phone layout allows ([`multi-viewport.md`](multi-viewport.md) rule 10).
+- The shell player's first row carries Repeat (its panel in a `PhoneSheet`, the repetition count as a badge), full screen and the book toggle (`TimestampsPhoneActions`); `MushafFooter` is desktop-only. The progress rail shows because there is no filmstrip.
+- Full screen (both the Fullscreen API path and iPhone Safari's chrome-hiding fallback): header hidden, the footer docks fully off-screen with no handle strip, and the book takes the whole height. A tap on the page (not a swipe) wakes the footer — that tap does not seek — and it slides away 3s after the last touch on it, unless a picker or sheet is open. `windowFull()` only treats a screen-sized window as OS full screen when a fine pointer exists — a phone's window fills its screen already.
+
 ## Files
 
 `tabs/timestamps/mushaf/`: `MushafView` (the `<QudMushaf>` host: data, box, follow, clicks, keys, repeat host), `highlights.ts` (reading state → package highlights), `position.ts` (time → word anchor), `MushafFooter` / `MushafSettings` / `MushafRepeatPanel`, `fullscreen.svelte.ts`, `reading.ts`, `canonical.ts`, `repeat-source.ts`, `repeat.svelte.ts`. Tests in `__tests__/`. Look parity before/after a change: `scripts/diagnostics/mushaf_look_parity.mjs`.

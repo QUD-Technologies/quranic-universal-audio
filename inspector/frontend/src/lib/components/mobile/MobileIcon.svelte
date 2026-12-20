@@ -5,7 +5,8 @@
         | 'play' | 'pause' | 'adjust' | 'split' | 'merge-up' | 'merge-down'
         | 'delete' | 'flag' | 'edit' | 'more' | 'check' | 'ignore' | 'context'
         | 'fill' | 'fill-up' | 'fill-down' | 'close' | 'minus' | 'plus' | 'history'
-        | 'no-match' | 'auto' | 'goto' | 'timing' | 'merge' | 'mushaf';
+        | 'no-match' | 'auto' | 'goto' | 'timing' | 'merge' | 'mushaf'
+        | 'repeat' | 'fullscreen' | 'fullscreen-exit' | 'settings';
 </script>
 
 <script lang="ts">
@@ -65,6 +66,14 @@
         <rect x="3" y="7" width="18" height="10" rx="2" /><path d="M12 3v4M12 17v4M9.5 14.5l2.5-5 2.5 5M10.3 13h3.4" />
     {:else if name === 'mushaf'}
         <path d="M12 6.5C10 5 7.5 4.6 4 5v13c3.5-.4 6 0 8 1.5 2-1.5 4.5-1.9 8-1.5V5c-3.5-.4-6 0-8 1.5zM12 6.5v13" />
+    {:else if name === 'repeat'}
+        <path d="M4.5 10.5V9a3 3 0 0 1 3-3h11M15.5 3l3 3-3 3M19.5 13.5V15a3 3 0 0 1-3 3h-11M8.5 21l-3-3 3-3" />
+    {:else if name === 'fullscreen'}
+        <path d="M3.5 9V3.5H9M20.5 9V3.5H15M3.5 15v5.5H9M20.5 15v5.5H15" />
+    {:else if name === 'fullscreen-exit'}
+        <path d="M9 3.5V9H3.5M15 3.5V9h5.5M9 20.5V15H3.5M15 20.5V15h5.5" />
+    {:else if name === 'settings'}
+        <path d="M3 7h10.5M18.5 7H21M3 17h2.5M10.5 17H21" /><circle cx="16" cy="7" r="2.3" /><circle cx="8" cy="17" r="2.3" />
     {/if}
 </svg>
 
