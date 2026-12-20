@@ -229,7 +229,7 @@
             <span class="seg-history-batch-time">{chainDateLabel}</span>
         {/if}
         {#if chapter != null}
-            <span class="seg-history-batch-chapter">{surahOptionText(chapter)}</span>
+            <span class="seg-history-batch-chapter">{surahOptionText(chapter, $localeStore)}</span>
         {/if}
         <span class="seg-history-batch-ops-count">{chainBadgeText}</span>
         {#each valDelta.improved as cat}

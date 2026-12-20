@@ -742,7 +742,8 @@
 <style>
     .player {
         position: fixed;
-        bottom: 0;
+        /* lifted above the phone Dashboard links strip (0 elsewhere) */
+        bottom: var(--shell-links-h, 0px);
         left: 0;
         right: 0;
         background: var(--panel);

@@ -87,7 +87,7 @@
     }
     /* Phone: the dashed dev frame already says what this is. */
     @media (max-width: 640px) {
-        .dev-role { padding: 2px 4px; }
+        .dev-role { height: 40px; padding: 2px 4px; }
         .dev-role__label { display: none; }
     }
     .dev-role__error {

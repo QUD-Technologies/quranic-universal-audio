@@ -58,7 +58,7 @@
     @media (max-width: 900px) {
         .dash {
             min-height: 60vh;
-            padding-bottom: calc(var(--player-h, 72px) + var(--now-reciting-h, 0px));
+            padding-bottom: calc(var(--player-h, 72px) + var(--now-reciting-h, 0px) + var(--shell-links-h, 0px));
         }
     }
     /* Phone: the catalog list sizes itself to the screen above the player. */

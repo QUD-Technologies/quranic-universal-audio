@@ -8,6 +8,10 @@
 
     const DISCORD_URL = 'https://discord.gg/cZ3V2FynXz';
 
+    /** `rail`: the header's icon row (labels slide in on hover).
+     *  `strip`: the phone Dashboard footer — every label shown, QUD³ last. */
+    export let variant: 'rail' | 'strip' = 'rail';
+
     type Brand = 'qud' | 'gh' | 'rel' | 'hf' | 'discord';
     type Link = { key: Brand; label: string; href: string };
 
@@ -30,7 +34,7 @@
     };
 </script>
 
-<nav class="link-rail" aria-label={navAriaLabel}>
+<nav class="link-rail" class:strip={variant === 'strip'} aria-label={navAriaLabel}>
     {#each links as link (link.key)}
         <a
             class="link"
@@ -174,6 +178,46 @@
         opacity: 1;
         transform: translateX(0);
         color: var(--c);
+    }
+
+    /* ---------- strip: phone Dashboard footer ---------- */
+    .strip {
+        justify-content: space-evenly;
+        gap: 0;
+        width: 100%;
+        height: 100%;
+        padding-inline: var(--s-1);
+    }
+    /* Text links at natural width: with brand icons the Arabic/Kurdish labels
+       overflow 360px, and equal-width cells would cut the longer ones. The
+       QUD³ wordmark is the one graphic kept. */
+    .strip .link {
+        flex: 0 1 auto;
+        justify-content: center;
+        gap: 4px;
+        min-height: 40px;
+        padding: 0 6px;
+    }
+    .strip .link svg:not(.qud-mark) {
+        display: none;
+    }
+    .strip .lbl,
+    .strip .link:hover .lbl,
+    .strip .link:focus-visible .lbl {
+        max-width: none;
+        opacity: 1;
+        transform: none;
+        font-size: var(--fs-row);
+        transition: none;
+    }
+    .strip .link[data-brand='qud'] {
+        order: 1;
+        margin-inline-end: 0;
+    }
+    .strip .link[data-brand='qud']::after { display: none; }
+    .strip .link .qud-mark {
+        width: auto;
+        height: 13px;
     }
 
     @media (prefers-reduced-motion: reduce) {

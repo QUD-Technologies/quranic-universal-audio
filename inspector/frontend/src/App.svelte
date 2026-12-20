@@ -193,6 +193,10 @@
                 {/if}
             </svelte:fragment>
         </BottomPlayer>
+        <!-- Phone-only project links, pinned under the player on Dashboard. -->
+        {#if activeTab === TAB_NAMES.DASHBOARD}
+            <div class="shell-links"><ExternalLinks variant="strip" /></div>
+        {/if}
     </div>
 
 </div>
@@ -275,11 +279,26 @@
             min-width: 0;
         }
     }
+    .shell-links { display: none; }
     /* Phone: the brand link icons drop out (the QUD³ mark stays) and the
-       controls tighten up. */
+       controls tighten up. The links move to a pinned strip under the
+       Dashboard player; its height lifts the player stack via --shell-links-h. */
     @media (max-width: 640px) {
+        :global(:root:has(.shell-links)) { --shell-links-h: 40px; }
+        .shell-links {
+            display: block;
+            position: fixed;
+            inset-inline: 0;
+            bottom: 0;
+            z-index: 110;
+            height: var(--shell-links-h);
+            background: var(--panel);
+            border-top: 1px solid var(--border-quiet);
+        }
         header :global(.link-rail .link:not([data-brand='qud'])) { display: none; }
+        header :global(.link-rail .link[data-brand='qud']::after) { display: none; }
         header.rail-aligned :global(.link-rail) { padding-inline-start: 0; }
+        header { column-gap: var(--s-2); }
         .auth-controls { gap: var(--s-1); }
         header.rail-aligned .auth-controls { padding-inline-end: 0; }
         .tab-bar :global(.tab-btn) {

@@ -24,6 +24,8 @@
  *                link back to.
  */
 
+import { PHONE_MAX_PX } from '../stores/viewport';
+
 const SPACE_ENDPOINT = '/api/public/space';
 
 /** Element id the package gives the pill it injects. */
@@ -58,6 +60,10 @@ function injectHeaderTheme(): void {
   const style = document.createElement('style');
   style.id = THEME_STYLE_ID;
   style.textContent = `
+    /* Phones: no room beside the logo, and a row of its own costs ~48px. */
+    @media (max-width: ${PHONE_MAX_PX}px) {
+      #${HEADER_ID} { display: none !important; }
+    }
     #${HEADER_ID} {
       background-image: none !important;
       background-color: var(--panel) !important;
@@ -233,6 +239,8 @@ function placeHeader(): void {
 
   // Clear last pass before measuring, or each run compounds the previous one.
   row.style.marginTop = '';
+  // Hidden on phones (see injectHeaderTheme): nothing to clear.
+  if (getComputedStyle(pill).display === 'none') return;
 
   const barTop = bar.getBoundingClientRect().top + window.scrollY;
   const rtl = getComputedStyle(row).direction === 'rtl';

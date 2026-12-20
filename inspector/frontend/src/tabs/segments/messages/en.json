@@ -606,5 +606,7 @@
   "segments_mguide_cats_title": "Issue categories",
   "segments_mguide_cats_body": "The pills above the list are the issue categories with their counts. Tap one to review its cards, and tap it again — or pick a surah in the footer — to go back to the chapter. ? opens that category's guide; its sorts and filters sit just below the pills.",
   "segments_mguide_footer_title": "Footer",
-  "segments_mguide_footer_body": "Pick the surah and ayah at the bottom, and tap the speed to cycle through it. Save stores your edits. ⋯ holds history, auto-save, playback preferences, the guides, and the claim and mark-ready actions."
+  "segments_mguide_footer_body": "Pick the surah and ayah at the bottom, and tap the speed to cycle through it. Save stores your edits. ⋯ holds history, auto-save, playback preferences, the guides, and the claim and mark-ready actions.",
+  "segments_confirm_chapter_suffix": " for {surah}",
+  "segments_row_delete_confirm": "Delete segment {label} ({ref})?"
 }

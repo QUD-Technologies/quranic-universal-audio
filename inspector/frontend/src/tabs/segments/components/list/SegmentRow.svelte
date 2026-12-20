@@ -1531,7 +1531,7 @@ import type { Segment } from '../../../../lib/types/view-models';
         display: inline-grid;
         place-items: center;
         width: 36px;
-        height: 36px;
+        height: 40px; /* one height with goto + play on the meta line */
         padding: 0;
         color: var(--accent);
         background: transparent;

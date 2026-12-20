@@ -450,7 +450,7 @@
         position: fixed;
         left: 0;
         right: 0;
-        bottom: var(--player-h, 92px);
+        bottom: calc(var(--player-h, 92px) + var(--shell-links-h, 0px));
         z-index: 109; /* just under the footer (110) */
         background: var(--panel);
         border-top: 1px solid var(--border-quiet);

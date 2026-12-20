@@ -4,6 +4,7 @@ import { fetchJson } from '../../../../lib/api';
 import * as m from '../../../../lib/paraglide/messages';
 import type { SegUndoResponse as SegUndoBatchResponse, SegUndoResponse as SegUndoOpsResponse } from '../../../../lib/types/generated/schemas';
 import type { EditOp, HistoryBatch } from '../../../../lib/types/view-models';
+import { i18n } from '../../../../lib/i18n/locale.svelte';
 import { surahOptionText } from '../../../../lib/utils/surah-info';
 import { applyInversePatchToSegments } from '../../domain/inverse-patch';
 import { segAllData, selectedReciter } from '../../stores/chapter';
@@ -50,6 +51,11 @@ export async function _afterUndoSuccess(reciter: string, _opsReversed: number): 
     void reloadSegAll().then(() => refreshDraftTiming(reciter));
 }
 
+/** Localized " for <surah>" tail of the undo/discard confirms ('' without a chapter). */
+function chapterSuffix(chapter: number | null): string {
+    return chapter != null ? m.segments_confirm_chapter_suffix({ surah: surahOptionText(chapter, i18n.locale) }) : '';
+}
+
 // ---------------------------------------------------------------------------
 // onBatchUndoClick
 // ---------------------------------------------------------------------------
@@ -57,7 +63,7 @@ export async function _afterUndoSuccess(reciter: string, _opsReversed: number): 
 export async function onBatchUndoClick(batchId: string, chapter: number | null): Promise<void> {
     const reciter = storeGet(selectedReciter);
     if (!reciter) return;
-    const chLabel = chapter != null ? ` for ${surahOptionText(chapter)}` : '';
+    const chLabel = chapterSuffix(chapter);
     if (!confirm(m.segments_undo_batch_confirm({ ch_label: chLabel }))) return;
 
     markUndoing(batchId);
@@ -140,7 +146,7 @@ export function _getChainBatchIds(chain: EditChain): string[] {
 export async function onChainUndoClick(batchIds: string[], chapter: number | null): Promise<void> {
     const reciter = storeGet(selectedReciter);
     if (!reciter) return;
-    const chLabel = chapter != null ? ` for ${surahOptionText(chapter)}` : '';
+    const chLabel = chapterSuffix(chapter);
     if (!confirm(m.segments_undo_chain_confirm({ count: batchIds.length, ch_label: chLabel }))) return;
 
     const chainKey = `chain:${batchIds.join(',')}`;
@@ -221,7 +227,7 @@ export function onPendingOpsDiscard(
 ): void {
     void btn;
     if (opIds.length === 0) return;
-    const chLabel = chapter != null ? ` for ${surahOptionText(chapter)}` : '';
+    const chLabel = chapterSuffix(chapter);
     if (!confirm(m.segments_discard_confirm({ count: opIds.length, ch_label: chLabel }))) return;
 
     pendingChainTargets.set([]);
