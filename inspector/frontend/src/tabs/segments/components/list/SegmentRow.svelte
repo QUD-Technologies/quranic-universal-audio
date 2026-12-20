@@ -124,7 +124,7 @@ import type { Segment } from '../../../../lib/types/view-models';
     import TimeRange from './TimeRange.svelte';
     import { isPhone } from '../../../../lib/stores/viewport';
     import PhoneRefEditor from '../mobile/PhoneRefEditor.svelte';
-    import PhoneRowActions from '../mobile/PhoneRowActions.svelte';
+    import PhoneRowActions, { type PhoneAction } from '../mobile/PhoneRowActions.svelte';
     import SegIcon from '../mobile/SegIcon.svelte';
 
     // ---- Required ----
@@ -134,6 +134,9 @@ import type { Segment } from '../../../../lib/types/view-models';
     export let showChapter: boolean = false;
     export let showPlayBtn: boolean = true;
     export let showGotoBtn: boolean = false;
+    /** Phone only: card-level actions (e.g. an issue card's Context toggle)
+     *  appended to this row's icon actions. */
+    export let phoneExtraActions: PhoneAction[] = [];
     export let isContext: boolean = false;
     export let contextLabel: string = '';
     export let isNeighbour: boolean = false;
@@ -539,7 +542,10 @@ import type { Segment } from '../../../../lib/types/view-models';
     $: mergeDownButtonLabel = tr($localeStore, m.segments_row_merge_down_button());
     $: editRefButtonLabel = tr($localeStore, m.segments_row_edit_ref_button());
     $: flagPlaceholder = tr($localeStore, m.segments_row_flag_placeholder());
-    $: flagHint = tr($localeStore, isFlagged ? m.segments_row_flag_hint_clear() : m.segments_row_flag_hint_required());
+    // "Comment required" only while the draft is still empty.
+    $: flagHint = isFlagged
+        ? tr($localeStore, m.segments_row_flag_hint_clear())
+        : (flagDraft.trim() ? '' : tr($localeStore, m.segments_row_flag_hint_required()));
     $: flagApplyLabel = tr($localeStore, isFlagged && flagDraft.trim().length === 0
         ? m.segments_row_flag_remove_button()
         : isFlagged ? m.segments_row_flag_update_button() : m.segments_row_flag_apply_button());
@@ -1128,13 +1134,20 @@ import type { Segment } from '../../../../lib/types/view-models';
     // chapter, on validation cards) to the meta line. Flag joins the row once the card is focused or flagged.
     // ---------------------------------------------------------------------
     $: phoneShowFlag = !isContext && (highlighted || isFlagged || flagEditing);
+    let phoneActions: PhoneAction[] = [];
     $: phoneActions = isContext ? [] : [
         { key: 'adjust', icon: 'adjust' as const, label: adjustButtonLabel, onClick: onAdjustClick, gated: true },
         { key: 'split', icon: (isAutoSplit ? 'auto' : 'split') as 'auto' | 'split', label: splitButtonLabel, onClick: onSplitClick, gated: true, tone: isAutoSplit ? 'accent' as const : undefined },
-        { key: 'merge-prev', icon: 'merge-up' as const, label: mergeUpButtonLabel, title: mergePrevTitle, disabled: mergePrevDisabled, onClick: onMergePrevClick, gated: true },
-        { key: 'merge-next', icon: 'merge-down' as const, label: mergeDownButtonLabel, title: mergeNextTitle, disabled: mergeNextDisabled, onClick: onMergeNextClick, gated: true },
+        {
+            key: 'merge', icon: 'merge' as const, label: tr($localeStore, m.segments_row_merge_button()), gated: true,
+            choices: [
+                { key: 'merge-prev', icon: 'merge-up' as const, label: tr($localeStore, m.segments_row_merge_prev_choice()), title: mergePrevTitle, disabled: mergePrevDisabled, onClick: onMergePrevClick },
+                { key: 'merge-next', icon: 'merge-down' as const, label: tr($localeStore, m.segments_row_merge_next_choice()), title: mergeNextTitle, disabled: mergeNextDisabled, onClick: onMergeNextClick },
+            ],
+        },
         { key: 'delete', icon: 'delete' as const, label: deleteButtonLabel, onClick: onDeleteClick, gated: true, tone: 'danger' as const },
         ...(canEditWordTimings ? [{ key: 'word-times', icon: 'timing' as const, label: tr($localeStore, m.segments_word_edit_button()), onClick: toggleWordEditor, gated: true, disabled: !!$editMode }] : []),
+        ...phoneExtraActions,
         ...(phoneShowFlag ? [{ key: 'flag', icon: 'flag' as const, label: flagAriaLabel, onClick: openFlagEditor, tone: 'warn' as const, pressed: isFlagged, disabled: isFlagged && !canEditFlag }] : []),
     ];
 

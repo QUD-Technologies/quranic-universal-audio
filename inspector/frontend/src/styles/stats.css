@@ -161,3 +161,12 @@
         font-size: 0.9rem;
     }
 }
+
+/* Touch: the collapsed stats header is a full-width tap target. */
+@media (pointer: coarse) {
+    .seg-stats-summary {
+        display: flex;
+        align-items: center;
+        min-height: 40px;
+    }
+}

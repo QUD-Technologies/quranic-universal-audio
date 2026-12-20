@@ -586,5 +586,7 @@
   "segments_mobile_legend_flag": "نیشانکردن (لەسەر کارتی هەڵبژێردراو)",
   "segments_mobile_legend_tips": "دەست لە کارتێک بدە بۆ لێدانی؛ دەست لە شەپۆلەکەی بدە بۆ لێدان لەو خاڵەوە. لە کاتی ڕێکخستن یان دابەشکردندا، هێڵەکان بە پەنجە ڕابکێشە و دوو پەنجە لەسەر شەپۆلەکە بکەرەوە بۆ گەورەکردن.",
   "segments_validation_pills_label": "پۆلەکانی کێشەکان",
-  "segments_validation_context_all_short": "هەموو دەوروبەر"
+  "segments_row_merge_button": "یەکخستن",
+  "segments_row_merge_prev_choice": "یەکخستن لەگەڵ پێشوو",
+  "segments_row_merge_next_choice": "یەکخستن لەگەڵ دواتر"
 }

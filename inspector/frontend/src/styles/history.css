@@ -464,3 +464,10 @@
     }
 }
 [dir="rtl"] .seg-history-phone-back svg { transform: scaleX(-1); }
+
+/* Touch: Undo / Discard reach finger size. */
+@media (pointer: coarse) {
+    .seg-history-undo-btn {
+        min-height: 40px;
+    }
+}

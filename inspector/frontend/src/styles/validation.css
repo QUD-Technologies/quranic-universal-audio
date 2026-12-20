@@ -470,7 +470,7 @@
 /* ---------- Phone (≤ 640px): category pills instead of accordions ----------
    PhoneCategoryPills sets the same open category a summary click would; only
    the open <details> shows, without its summary. Its filters / sorts flow as
-   one wrapping row of groups, ending in Show/Hide All Context. */
+   one wrapping row of groups. */
 @media (max-width: 640px) {
     .val-phone details:not([open]),
     .val-phone summary {
@@ -506,12 +506,13 @@
     .val-phone .val-controls > .val-lc-row .lc-slider {
         max-width: none;
     }
-    .val-phone .val-ctx-all-btn {
-        flex: 0 0 auto;
-        min-height: 40px;
-        margin-inline-start: auto;
-    }
     .val-phone .val-cards-container {
         padding-inline: 0;
     }
+}
+
+/* A card whose only action moved into its row (phone Context) leaves no
+   empty action bar behind. */
+.val-card-actions:not(:has(*)) {
+    display: none;
 }

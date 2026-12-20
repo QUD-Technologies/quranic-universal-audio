@@ -95,13 +95,15 @@
         $localeStore,
         id === 'samples' ? m.segments_subtab_samples() : m.segments_subtab_editor(),
     );
-    $: subTabs = visibleSubTabs($canManageSamples);
+    // Phones get the editor only — sample management stays a desktop task.
+    $: subTabs = visibleSubTabs($canManageSamples && !$isPhone);
     $: showSegmentEditor = $segmentsSubTab === 'editor'
         || ($segmentsSubTab === 'samples' && $isSampleMode);
     // Snap back if the samples tab disappears under a live capability change.
     $: if (!subTabs.includes($segmentsSubTab)) segmentsSubTab.set('editor');
-    $: showSubTabs = $canManageSamples && !$historyVisible && !$savePreviewVisible;
-    $: showGuideEntry = showSegmentEditor && !$historyVisible && !$savePreviewVisible;
+    $: showSubTabs = subTabs.length > 1 && !$historyVisible && !$savePreviewVisible;
+    // Phones reach the guides from the ⋯ sheet instead of a row of their own.
+    $: showGuideEntry = showSegmentEditor && !$isPhone && !$historyVisible && !$savePreviewVisible;
 
     // Reciter-task subscription: bound to the selected reciter. The store
     // self-polls every 30 s while subscribed; we replace the binding when

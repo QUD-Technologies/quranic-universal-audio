@@ -73,7 +73,6 @@
     import { filterStaleIssues } from '../../utils/validation/stale';
     import { _fetchPeaks } from '../../utils/waveform/utils';
     import ErrorCard from './ErrorCard.svelte';
-    import CardActionLabel from '../mobile/CardActionLabel.svelte';
     import FlaggedCard from './FlaggedCard.svelte';
     import PhoneCategoryPills, { type CategoryPill, type PillGuide } from './PhoneCategoryPills.svelte';
 
@@ -658,7 +657,6 @@
     $: qalqalaEovTitle = tr($localeStore, m.segments_validation_qalqala_eov_title());
     $: showHideContextAllLabel = tr($localeStore, m.segments_validation_show_hide_context_all_button());
     $: pillsLabel = tr($localeStore, m.segments_validation_pills_label());
-    $: contextAllShortLabel = tr($localeStore, m.segments_validation_context_all_short());
 
     // ---- Phone: category pills replace the accordion headers ----
     // A pill only sets the shared open category, exactly like toggling its
@@ -1172,7 +1170,8 @@
                 </summary>
 
                 <!-- Filters / sorts. On phones (summary hidden) they flow as one
-                     wrapping row that also carries Show/Hide All Context. -->
+                     wrapping row; there is no Show/Hide All Context there — each
+                     card keeps its own Context toggle. -->
                 <div class="val-controls">
                 <!-- Sort pills (per registry `sorts`) -->
                 {#if cat.sorts && cat.sorts.length > 0}
@@ -1256,15 +1255,6 @@
                     </div>
                 {/if}
 
-                {#if openCategory === cat.type && $isPhone}
-                    <button
-                        type="button"
-                        class="val-action-btn val-action-btn-muted val-ctx-all-btn"
-                        aria-label={showHideContextAllLabel}
-                        title={showHideContextAllLabel}
-                        on:click={() => handleShowAllContext(cat.type)}
-                    ><CardActionLabel icon="context" short={contextAllShortLabel} full={showHideContextAllLabel} /></button>
-                {/if}
                 </div>
 
                 {#if openCategory === cat.type}

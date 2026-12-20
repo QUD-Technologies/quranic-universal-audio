@@ -586,5 +586,7 @@
   "segments_mobile_legend_flag": "Flag (on the selected card)",
   "segments_mobile_legend_tips": "Tap a card to play it; tap its waveform to play from that point. While adjusting or splitting, drag the lines with your finger and pinch the waveform to zoom.",
   "segments_validation_pills_label": "Issue categories",
-  "segments_validation_context_all_short": "All context"
+  "segments_row_merge_button": "Merge",
+  "segments_row_merge_prev_choice": "Merge with previous",
+  "segments_row_merge_next_choice": "Merge with next"
 }

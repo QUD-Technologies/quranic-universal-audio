@@ -369,4 +369,10 @@
             min-height: 44px;
         }
     }
+    @media (pointer: coarse) {
+        .guides-gate-open,
+        .guides-gate-dismiss {
+            min-height: 40px;
+        }
+    }
 </style>

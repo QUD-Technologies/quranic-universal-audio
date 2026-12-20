@@ -610,5 +610,7 @@
   "segments_mobile_legend_flag": "تعليم (على البطاقة المحددة)",
   "segments_mobile_legend_tips": "انقر على البطاقة لتشغيلها، وعلى موجتها للتشغيل من تلك النقطة. أثناء الضبط أو التقسيم، اسحب الخطوط بإصبعك وباعد بين إصبعين على الموجة للتكبير.",
   "segments_validation_pills_label": "فئات المشكلات",
-  "segments_validation_context_all_short": "كل السياق"
+  "segments_row_merge_button": "دمج",
+  "segments_row_merge_prev_choice": "دمج مع السابق",
+  "segments_row_merge_next_choice": "دمج مع التالي"
 }

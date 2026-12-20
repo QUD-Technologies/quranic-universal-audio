@@ -5,7 +5,7 @@
         | 'play' | 'pause' | 'adjust' | 'split' | 'merge-up' | 'merge-down'
         | 'delete' | 'flag' | 'edit' | 'more' | 'check' | 'ignore' | 'context'
         | 'fill' | 'fill-up' | 'fill-down' | 'close' | 'minus' | 'plus' | 'history'
-        | 'no-match' | 'auto' | 'goto' | 'timing';
+        | 'no-match' | 'auto' | 'goto' | 'timing' | 'merge';
 </script>
 
 <script lang="ts">
@@ -23,6 +23,8 @@
         <rect x="3" y="7" width="18" height="10" rx="2" /><path d="M12 3v18" stroke-dasharray="2.5 2" />
     {:else if name === 'merge-up'}
         <path d="M4 4h16M12 20V9M7.5 13.5 12 9l4.5 4.5" />
+    {:else if name === 'merge'}
+        <path d="M4 3.5h16M4 20.5h16M12 6.5v4M9 8.5l3 3 3-3M12 17.5v-4M9 15.5l3-3 3 3" />
     {:else if name === 'merge-down'}
         <path d="M4 20h16M12 4v11M7.5 10.5 12 15l4.5-4.5" />
     {:else if name === 'delete'}

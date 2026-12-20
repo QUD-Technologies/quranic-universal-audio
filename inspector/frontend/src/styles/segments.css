@@ -731,6 +731,13 @@
     .seg-silence-raw {
         display: none;
     }
+    /* Phone cards drop the inter-card silence pills and the "ch:#index"
+     * label: the waveform already shows pauses, and the ref identifies it. */
+    .seg-silence-gap-wrapper,
+    .seg-text-index,
+    .seg-text-index + .seg-text-sep {
+        display: none;
+    }
 
     /* Edit toolbar: 44px finger targets, wraps onto a second line if needed. */
     .seg-edit-inline .seg-edit-buttons {

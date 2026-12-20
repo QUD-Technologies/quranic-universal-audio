@@ -14,6 +14,9 @@
     import Icon from '../../../../lib/icons/Icon.svelte';
     import type { IconName } from '../../../../lib/icons/index';
     import * as m from '../../../../lib/paraglide/messages';
+    import { currentUser } from '../../../../lib/stores/current-user';
+    import { openGuidesGate } from '../../../../lib/stores/guides-gate';
+    import { allGuidesRead } from '../../guides/registry';
     import { autoSaveEnabled, toggleAutoSave } from '../../stores/autosave';
     import { historyVisible } from '../../stores/history';
     import { autoPlayEnabled, autoScrollEnabled, segmentEndChimeEnabled } from '../../stores/playback';
@@ -54,6 +57,7 @@
     } = $props();
 
     const markedReady = $derived(!!task?.row.marked_ready);
+    const guidesUnread = $derived($currentUser.hf_user_id != null && !allGuidesRead($currentUser.guides_read));
     const showReciter = $derived(!!slug && !markedReady && !$isSampleMode);
     const t = $derived((i18n.locale, {
         title: m.segments_mobile_more_title(),
@@ -63,6 +67,8 @@
         markReady: m.segments_footer_mark_ready_button(),
         unclaim: m.segments_footer_unclaim_button(),
         history: $historyVisible ? m.segments_footer_history_back_title() : m.segments_footer_history_label(),
+        guides: m.segments_guide_entry_label(),
+        guidesUnread: m.segments_guide_unread_aria_label(),
         autosave: m.segments_mobile_more_autosave(),
         autoplay: m.segments_mobile_more_autoplay(),
         autoscroll: m.segments_mobile_more_autoscroll(),
@@ -118,6 +124,11 @@
                 <button type="button" class="sheet-row" class:on={$historyVisible} onclick={run(onToggleHistory)}>
                     <Icon name={$historyVisible ? 'arrow-left' : 'history'} size={18} />
                     <span class="row-label">{t.history}</span>
+                </button>
+                <button type="button" class="sheet-row" onclick={run(() => openGuidesGate('browse'))}>
+                    <span class="row-emoji" aria-hidden="true">📖</span>
+                    <span class="row-label">{t.guides}</span>
+                    {#if guidesUnread}<span class="row-dot" aria-label={t.guidesUnread}></span>{/if}
                 </button>
                 {#if writeable}
                     {@render toggleRow('bolt', t.autosave, $autoSaveEnabled || $isSampleMode, $isSampleMode, () => toggleAutoSave(!$autoSaveEnabled))}
@@ -241,6 +252,18 @@
         border: none;
         text-align: start;
         cursor: pointer;
+    }
+    .row-emoji {
+        width: 18px;
+        font-size: 16px;
+        line-height: 1;
+        text-align: center;
+    }
+    .row-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--accent);
     }
     .sheet-row.on {
         color: var(--accent);

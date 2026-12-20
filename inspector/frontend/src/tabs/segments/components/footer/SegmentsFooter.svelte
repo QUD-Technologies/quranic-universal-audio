@@ -499,8 +499,17 @@
     $: saveLabel = tr($localeStore, $isDirtyStore
         ? $autoSaveEnabled && get(saveButtonLabel) === 'Save'
             ? m.segments_footer_save_saving()
-            : $saveButtonLabel
+            : localizedSaveLabel($saveButtonLabel)
         : m.segments_footer_save_saved());
+
+    /** The save store carries the 'Save' / 'Saving...' sentinels (and
+     *  already-localized success messages); render the sentinels in the UI
+     *  locale. */
+    function localizedSaveLabel(raw: string): string {
+        if (raw === 'Save') return m.common_action_save();
+        if (raw === 'Saving...') return m.segments_footer_save_saving();
+        return raw;
+    }
 
     // Play button glyph: pause when normal-mode audio is playing OR an
     // edit-mode preview loop is in its "play" state. `editPreviewPlaying`
