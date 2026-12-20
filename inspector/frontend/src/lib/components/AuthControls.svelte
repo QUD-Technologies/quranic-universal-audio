@@ -22,6 +22,7 @@
     const showRole = $derived(!!user.role && user.role !== 'contributor');
 
     const signInLabel = $derived((i18n.locale, m.common_auth_sign_in_with_hf()));
+    const signInShortLabel = $derived((i18n.locale, m.common_auth_sign_in()));
     const signOutLabel = $derived((i18n.locale, m.common_auth_sign_out()));
     const signedInTitle = $derived((i18n.locale, m.common_auth_signed_in_as_title({ login: user.login ?? '' })));
 </script>
@@ -47,14 +48,15 @@
         </button>
     </div>
 {:else}
-    <button type="button" class="signin" onclick={() => signIn()}>
+    <button type="button" class="signin" aria-label={signInLabel} onclick={() => signIn()}>
         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor"
              stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
             <polyline points="10 17 15 12 10 7" />
             <line x1="15" y1="12" x2="3" y2="12" />
         </svg>
-        {signInLabel}
+        <span class="signin-long">{signInLabel}</span>
+        <span class="signin-short">{signInShortLabel}</span>
     </button>
 {/if}
 
@@ -108,10 +110,6 @@
         border-radius: var(--r-1);
         white-space: nowrap;
     }
-    /* Phone: the role badge drops out so the pill fits beside the logo. */
-    @media (max-width: 640px) {
-        .role { display: none; }
-    }
     .signout {
         flex: 0 0 auto;
         align-self: stretch;
@@ -162,5 +160,19 @@
     .signin:focus-visible {
         outline: 2px solid var(--signin-bg);
         outline-offset: 2px;
+    }
+
+    /* Phone: match the 40px language/theme buttons beside it, and drop the
+       role badge so the pill fits next to the logo. */
+    .signin-short { display: none; }
+    @media (max-width: 640px) {
+        .identity,
+        .signin { height: 40px; }
+        .signout { width: 40px; }
+        .name { padding: 0 6px; }
+        .role { display: none; }
+        /* "Sign in with Hugging Face" wraps the row in Arabic/Kurdish */
+        .signin-long { display: none; }
+        .signin-short { display: inline; }
     }
 </style>

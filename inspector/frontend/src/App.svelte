@@ -298,6 +298,7 @@
         header :global(.link-rail .link:not([data-brand='qud'])) { display: none; }
         header :global(.link-rail .link[data-brand='qud']::after) { display: none; }
         header.rail-aligned :global(.link-rail) { padding-inline-start: 0; }
+        header { column-gap: var(--s-2); }
         .auth-controls { gap: var(--s-1); }
         header.rail-aligned .auth-controls { padding-inline-end: 0; }
         .tab-bar :global(.tab-btn) {
