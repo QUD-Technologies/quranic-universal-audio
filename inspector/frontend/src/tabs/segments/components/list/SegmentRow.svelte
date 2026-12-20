@@ -112,6 +112,7 @@ import type { Segment } from '../../../../lib/types/view-models';
     import { beginRefEdit } from '../../utils/edit/reference';
     import { playFromSegment, startWordTimingPreview, updateWordTimingPreview, stopWordTimingPreview, onSegPlayClick } from '../../utils/playback/playback';
     import type { PreviewPlaybackContext } from '../../utils/playback/preview';
+    import { IssueRegistry } from '../../domain/registry';
     import { deregisterRow, registerRow } from '../../utils/playback/row-registry';
     import { warmSeg, warmSegChapter } from '../../utils/playback/warmup';
     import { getConfClass } from '../../utils/validation/conf-class';
@@ -1131,9 +1132,13 @@ import type { Segment } from '../../../../lib/types/view-models';
     // ---------------------------------------------------------------------
     // Phone card (≤ 640px): one icon row instead of the play/flag stack +
     // 3×2 text grid. Edit Ref moves to the ✎ beside the ref, Play (and Go to
-    // chapter, on validation cards) to the meta line. Flag joins the row once the card is focused or flagged.
+    // chapter, on validation cards) to the meta line. Flag is always in the row (not on waṣl/waqf cards); a flagged card's comment shows when it is focused.
     // ---------------------------------------------------------------------
-    $: phoneShowFlag = !isContext && (highlighted || isFlagged || flagEditing);
+    // Waṣl/waqf cards (Cross-verse, Low Confidence Waqf) are answered with the
+    // boundary chips — no Flag there.
+    $: isBoundaryCard = !!(validationCategory && IssueRegistry[validationCategory]?.boundaryFilter);
+    // Flag is on every card; focusing a flagged card reveals its comment.
+    $: phoneShowFlag = !isContext && !isBoundaryCard;
     let phoneActions: PhoneAction[] = [];
     $: phoneActions = isContext ? [] : [
         { key: 'adjust', icon: 'adjust' as const, label: adjustButtonLabel, onClick: onAdjustClick, gated: true },
@@ -1322,7 +1327,7 @@ import type { Segment } from '../../../../lib/types/view-models';
                     <PhoneRowActions actions={phoneActions} />
                 </div>
             {/if}
-            {#if isFlagged && !flagEditing}
+            {#if isFlagged && !flagEditing && highlighted}
                 <div class="seg-flag-note">
                     <MobileIcon name="flag" size={14} />
                     <span>{seg.flag?.comment}</span>
