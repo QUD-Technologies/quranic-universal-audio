@@ -6,7 +6,7 @@
         | 'delete' | 'flag' | 'edit' | 'more' | 'check' | 'ignore' | 'context'
         | 'fill' | 'fill-up' | 'fill-down' | 'close' | 'minus' | 'plus' | 'history'
         | 'no-match' | 'auto' | 'goto' | 'timing' | 'merge' | 'mushaf'
-        | 'repeat' | 'fullscreen' | 'fullscreen-exit' | 'settings'
+        | 'repeat' | 'fullscreen' | 'fullscreen-exit' | 'settings' | 'filter'
         | 'search' | 'bell' | 'info' | 'grid' | 'mail' | 'chevron-down' | 'link';
 </script>
 
@@ -73,6 +73,8 @@
         <path d="M3.5 9V3.5H9M20.5 9V3.5H15M3.5 15v5.5H9M20.5 15v5.5H15" />
     {:else if name === 'fullscreen-exit'}
         <path d="M9 3.5V9H3.5M15 3.5V9h5.5M9 20.5V15H3.5M15 20.5V15h5.5" />
+    {:else if name === 'filter'}
+        <path d="M4 6.5h16M7 12h10M10 17.5h4" />
     {:else if name === 'settings'}
         <path d="M3 7h10.5M18.5 7H21M3 17h2.5M10.5 17H21" /><circle cx="16" cy="7" r="2.3" /><circle cx="8" cy="17" r="2.3" />
     {:else if name === 'search'}
