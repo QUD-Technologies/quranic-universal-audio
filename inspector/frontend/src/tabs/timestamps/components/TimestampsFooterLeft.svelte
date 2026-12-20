@@ -13,18 +13,25 @@
      * bookmark + panel buttons live on the now-reciting filmstrip.
      *
      * `phone` renders the picker trigger alone (names only, filling the
-     * player's first row); shuffle moves to TimestampsPhoneActions.
+     * player's first row); shuffle moves to TimestampsPhoneActions. Its picker
+     * is a full-screen page (back arrow, search + riwayah filter button, one
+     * column of stacked names); the riwayah chips move to a bottom sheet and
+     * Readings to the ⋯ sheet.
      */
     import { onMount, tick } from 'svelte';
 
     import { clickOutside } from '../../../lib/actions/click-outside';
+    import MobileIcon from '../../../lib/components/mobile/MobileIcon.svelte';
     import PhoneReciterIdentity from '../../../lib/components/mobile/PhoneReciterIdentity.svelte';
+    import PhoneSheet from '../../../lib/components/mobile/PhoneSheet.svelte';
+    import Modal from '../../../lib/components/Modal.svelte';
     import ReciterChip from '../../../lib/components/ReciterChip.svelte';
     import SearchInput from '../../../lib/components/SearchInput.svelte';
     import { i18n } from '../../../lib/i18n/locale.svelte';
     import * as m from '../../../lib/paraglide/messages';
     import { isHafs } from '../../../lib/riwayat';
     import { playerContext } from '../../../lib/stores/player-context';
+    import { hasFinePointer } from '../../../lib/stores/viewport';
     import { LS_KEYS } from '../../../lib/utils/constants';
     import { combinationCompact, vocabLabel } from '../../../lib/utils/delivery-label';
     import { filterByFields } from '../../../lib/utils/fuzzy-match';
@@ -60,6 +67,7 @@
     let pickerSearch = $state('');
     /** Selected riwayah slug, or '' for "All". */
     let pickerRiwayah = $state('');
+    let filterOpen = $state(false);
     let searchInputEl: SearchInput | null = $state(null);
 
     onMount(() => {
@@ -119,7 +127,8 @@
         pickerSearch = '';
         pickerRiwayah = '';
         await tick();
-        searchInputEl?.focus();
+        // Never pop a phone keyboard over the list unasked.
+        if ($hasFinePointer) searchInputEl?.focus();
     }
 
     function pick(e: TsPublishedEntry): void {
@@ -145,7 +154,8 @@
 
 <div class="tfl" class:phone>
     <!-- Reciter picker (published only, no state pill) -->
-    <div class="picker-wrap" use:clickOutside={closePicker}>
+    <!-- The phone picker is a portaled modal: clicks in it are not "outside". -->
+    <div class="picker-wrap" use:clickOutside={() => { if (!phone) closePicker(); }}>
         <button
             type="button" class="picker-trigger" class:interactive={hasMany}
             onclick={togglePicker}
@@ -173,7 +183,7 @@
             {/if}
         </button>
 
-        {#if pickerOpen && hasMany}
+        {#if pickerOpen && hasMany && !phone}
             <div class="dropup-shell" class:with-readings={showReadings}>
             <div class="dropup" role="listbox" aria-label={m.ts_footer_picker_listbox_aria_label()}>
                 <div class="dropup-search">
@@ -236,6 +246,71 @@
             </div>
         {/if}
     </div>
+
+    {#if phone}
+        <Modal open={pickerOpen && hasMany} title={m.ts_footer_picker_listbox_aria_label()} backOnPhone on:close={closePicker}>
+            <div class="ph-picker">
+                <div class="ph-top">
+                    <div class="ph-search">
+                        <SearchInput
+                            bind:this={searchInputEl}
+                            value={pickerSearch}
+                            placeholder={m.ts_footer_picker_search_placeholder()}
+                            count={filteredEntries.length}
+                            total={riwayahEntries.length}
+                            ariaLabel={m.ts_footer_picker_search_aria_label()}
+                            on:input={(e) => { pickerSearch = e.detail; }}
+                        />
+                    </div>
+                    {#if riwayahChips.length > 1}
+                        <button
+                            type="button" class="ph-filter" class:on={!!pickerRiwayah}
+                            aria-label={m.ts_footer_picker_riwayah_aria_label()}
+                            title={m.ts_footer_picker_riwayah_aria_label()}
+                            onclick={() => (filterOpen = true)}
+                        >
+                            <MobileIcon name="filter" />
+                            {#if pickerRiwayah}<span class="ph-badge">1</span>{/if}
+                        </button>
+                    {/if}
+                </div>
+                <div class="ph-list" role="listbox" aria-label={m.ts_footer_picker_listbox_aria_label()}>
+                    {#each filteredEntries as e (e.delivery.slug)}
+                        <button
+                            type="button" class="opt ph-opt" class:active={e.delivery.slug === curSlug}
+                            role="option" aria-selected={e.delivery.slug === curSlug}
+                            onclick={() => pick(e)}
+                        >
+                            <ReciterChip
+                                name={e.reciter.name}
+                                nameAr={e.reciter.name_ar}
+                                subline={combinationCompact(e.delivery)}
+                                bucket={null}
+                                stacked
+                                wrap
+                            />
+                        </button>
+                    {:else}
+                        <p class="empty">{m.ts_footer_picker_no_results()}</p>
+                    {/each}
+                </div>
+            </div>
+        </Modal>
+        <PhoneSheet open={filterOpen} title={m.ts_footer_picker_riwayah_aria_label()} onClose={() => (filterOpen = false)}>
+            <section class="sheet-section">
+                {#each [{ slug: '', label: m.ts_footer_picker_riwayah_all(), count: entries.length }, ...riwayahChips] as c (c.slug)}
+                    <button
+                        type="button" class="sheet-row" role="radio" aria-checked={pickerRiwayah === c.slug}
+                        class:on={pickerRiwayah === c.slug}
+                        onclick={() => { pickerRiwayah = c.slug; filterOpen = false; }}
+                    >
+                        <span class="row-label">{c.label}</span>
+                        <span class="chip-n">{c.count}</span>
+                    </button>
+                {/each}
+            </section>
+        </PhoneSheet>
+    {/if}
 
     <!-- Tri-state shuffle cycle (double-height, right of the picker). The
          Mushaf view reads on in order, so shuffle is off there. -->
@@ -446,4 +521,39 @@
     }
     .tfl.phone .picker-trigger:disabled { opacity: 1; }
     .tfl.phone .muted { padding-inline: 0; overflow-wrap: anywhere; }
+
+    /* Phone picker page: search + filter on one 40px row, then the list. */
+    .ph-picker { display: flex; flex-direction: column; gap: var(--s-2); min-height: 0; padding: var(--s-2) var(--s-3); }
+    .ph-top { display: flex; align-items: stretch; gap: var(--s-2); }
+    .ph-search { flex: 1 1 auto; min-width: 0; }
+    .ph-search :global(.search-input) { height: 40px; }
+    .ph-search :global(input) { font-size: 16px; }
+    .ph-filter {
+        position: relative;
+        flex: 0 0 40px;
+        display: grid;
+        place-items: center;
+        padding: 0;
+        color: var(--text-secondary);
+        background: var(--panel-2);
+        border: 1px solid var(--border-default);
+        border-radius: var(--r-2);
+        cursor: pointer;
+    }
+    .ph-filter.on { color: var(--accent); border-color: var(--accent); }
+    .ph-badge {
+        position: absolute;
+        top: -6px;
+        inset-inline-end: -6px;
+        min-width: 18px;
+        height: 18px;
+        font-size: 11px;
+        font-weight: 600;
+        line-height: 18px;
+        color: var(--accent-fg);
+        background: var(--accent);
+        border-radius: 9px;
+    }
+    .ph-list { display: flex; flex-direction: column; gap: 2px; }
+    .ph-opt { min-height: 48px; }
 </style>
