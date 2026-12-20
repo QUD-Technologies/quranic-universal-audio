@@ -1104,6 +1104,15 @@
                             {(cat.isLowConf || cat.isQalqala) ? cat.visibleItems.length : cat.summaryCount}
                         </span>
                     </span>
+                    {#if openCategory === cat.type}
+                        <!-- Rides the header row (otherwise empty to the right) instead
+                             of taking a line of its own under the filters. -->
+                        <button
+                            type="button"
+                            class="val-action-btn val-action-btn-muted val-ctx-all-btn"
+                            on:click={(e) => { e.preventDefault(); e.stopPropagation(); handleShowAllContext(cat.type); }}
+                        >{showHideContextAllLabel}</button>
+                    {/if}
                 </summary>
 
                 <!-- Sort pills (per registry `sorts`) -->
@@ -1189,13 +1198,7 @@
                 {/if}
 
                 {#if openCategory === cat.type}
-                    <!-- "Show All Context" + cards -->
-                    <div class="val-ctx-all-row">
-                        <button
-                            class="val-action-btn val-action-btn-muted"
-                            on:click={() => handleShowAllContext(cat.type)}
-                        >{showHideContextAllLabel}</button>
-                    </div>
+                    <!-- cards ("Show All Context" lives in the summary row) -->
 
                     <div
                         class="val-cards-container"
