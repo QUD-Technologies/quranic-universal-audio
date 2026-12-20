@@ -610,8 +610,10 @@
             display: none;
         }
         .body {
+            /* Whole player stack: player (measured on phones) + now-reciting
+               card + the links strip it sits on. */
             height: calc(100dvh - var(--cat-grid-top, 120px) - var(--player-h, 72px)
-                - var(--now-reciting-h, 0px));
+                - var(--now-reciting-h, 0px) - var(--shell-links-h, 0px));
         }
     }
 </style>
