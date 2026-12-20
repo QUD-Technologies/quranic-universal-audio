@@ -285,6 +285,15 @@ import type { Segment } from '../../../../lib/types/view-models';
     // inside the row, the `.seg-edit-target` class binding, and the hiding of
     // the row control footer during persistent drag modes.
     $: isEditingThisRow = isInitiatingEditRow && $editMode !== null;
+    // Phone: entering trim/split brings the card to the top of the list so
+    // the canvas and its Cancel/Apply bar are fully in view.
+    let phoneEditScrolled: string | null = null;
+    $: if (!isEditingThisRow) phoneEditScrolled = null;
+    $: if ($isPhone && isEditingThisRow && ($editMode === 'trim' || $editMode === 'split')
+        && phoneEditScrolled !== $editMode) {
+        phoneEditScrolled = $editMode;
+        void tick().then(() => rowEl?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
+    }
     $: editSegCanvas = canvasEl as SegCanvas | undefined;
 
     // Derived values. Seg-derived reactives also subscribe to $segAllData via

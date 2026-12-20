@@ -6,6 +6,7 @@
 import { themeColor } from '../../../../lib/utils/canvas-theme';
 import type { SegCanvas } from '../../types/segments-waveform';
 import { drawEditPeakBase } from './draw-seg';
+import { drawTouchGrip } from './touch-grip';
 import { readback2d } from '../../../../lib/utils/canvas-2d';
 
 // ---------------------------------------------------------------------------
@@ -73,7 +74,8 @@ export function drawSplitWaveform(canvas: SegCanvas): void {
     // Cursor lines. In single-cursor mode an off-view cursor visually clamps
     // to canvas middle (today's grab-target behaviour); in multi-cursor mode
     // neighbours can't cross so cursors stay on-canvas by construction.
-    ctx.strokeStyle = themeColor('--wf-split-cursor', '#ffeb3b');
+    const cursorColor = themeColor('--wf-split-cursor', '#ffeb3b');
+    ctx.strokeStyle = cursorColor;
     ctx.lineWidth = 3;
     for (let i = 0; i < N; i++) {
         const t = cursors[i]!;
@@ -90,5 +92,8 @@ export function drawSplitWaveform(canvas: SegCanvas): void {
         ctx.moveTo(x, 0);
         ctx.lineTo(x, height);
         ctx.stroke();
+        drawTouchGrip(ctx, x, height, cursorColor);
+        ctx.strokeStyle = cursorColor;
+        ctx.lineWidth = 3;
     }
 }

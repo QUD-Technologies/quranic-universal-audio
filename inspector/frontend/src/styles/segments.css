@@ -694,6 +694,7 @@
     .seg-flag-editor { order: 5; }
     /* Review-sample word timing editor: header, wide scrolling canvas, then
        the toolbar (hint on its own line, 44px Cancel/Save). */
+    .seg-row.seg-edit-target { scroll-margin-top: 8px; }
     .word-editor-toolbar,
     .word-editor-error { order: 4; }
     .word-editor-toolbar { flex-wrap: wrap; }

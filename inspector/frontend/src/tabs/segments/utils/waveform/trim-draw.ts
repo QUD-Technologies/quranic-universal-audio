@@ -12,6 +12,7 @@
 import { themeColor } from '../../../../lib/utils/canvas-theme';
 import type { SegCanvas } from '../../types/segments-waveform';
 import { drawEditPeakBase } from './draw-seg';
+import { drawTouchGrip } from './touch-grip';
 import { readback2d } from '../../../../lib/utils/canvas-2d';
 
 // ---------------------------------------------------------------------------
@@ -75,17 +76,22 @@ export function drawTrimWaveform(canvas: SegCanvas): void {
     ctx.fillRect(0, 0, leftDimEnd, height);
     ctx.fillRect(rightDimStart, 0, width - rightDimStart, height);
 
-    ctx.strokeStyle = themeColor('--wf-handle-start', '#4caf50');
+    const startColor = themeColor('--wf-handle-start', '#4caf50');
+    ctx.strokeStyle = startColor;
     ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.moveTo(startX, 0);
     ctx.lineTo(startX, height);
     ctx.stroke();
 
-    ctx.strokeStyle = themeColor('--wf-handle-end', '#f44336');
+    const endColor = themeColor('--wf-handle-end', '#f44336');
+    ctx.strokeStyle = endColor;
     ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.moveTo(endX, 0);
     ctx.lineTo(endX, height);
     ctx.stroke();
+
+    drawTouchGrip(ctx, startX, height, startColor);
+    drawTouchGrip(ctx, endX, height, endColor);
 }

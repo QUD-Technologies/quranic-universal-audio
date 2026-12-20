@@ -249,12 +249,21 @@
     /* ≤ 900px: links + controls on one row, the three tabs as a full-width
        row under it (one centered row of all three no longer fits). */
     @media (max-width: 900px) {
+        /* The logo column never shrinks; the controls cluster takes the rest
+           and wraps (only the dev-mode role picker ever needs to). */
         header {
-            grid-template-columns: minmax(0, 1fr) auto;
+            grid-template-columns: auto minmax(0, 1fr);
             row-gap: var(--s-2);
         }
         header :global(.link-rail) { grid-column: 1; grid-row: 1; }
-        .auth-controls { grid-column: 2; grid-row: 1; }
+        .auth-controls {
+            grid-column: 2;
+            grid-row: 1;
+            min-width: 0;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+            row-gap: var(--s-1);
+        }
         .tab-bar {
             grid-column: 1 / -1;
             grid-row: 2;
