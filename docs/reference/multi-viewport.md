@@ -54,6 +54,8 @@ When a second tab needs a piece that lives under `tabs/segments/`, **promote it 
 
 ## Recurring patterns
 
+- **App chrome (phone):** two header rows — QUD³ mark + language · theme · profile, then the tabs. The Hugging Face Space pill (`lib/utils/space-header.ts`) and the profile's role badge are hidden; the project links live in a Dashboard-only strip pinned under the player (`ExternalLinks variant="strip"`), whose height lifts the player stack through `--shell-links-h` (0 elsewhere). Anything new fixed to the bottom adds that var to its offset.
+
 - **Lists:** cards stacked meta → content → one icon row. Focused/selected state reveals extra actions (Flag) instead of showing them on every card.
 - **Footers:** at most two rows — identity/state + primary action, then transport. Everything else goes in the ⋯ sheet. A mode that takes over (save preview) fills the whole row with equal-width buttons.
 - **Pickers / search pages:** two chrome rows max — back-arrow title, then search + filter icon. Options with zero results are hidden, not dimmed.

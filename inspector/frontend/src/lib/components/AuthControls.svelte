@@ -108,6 +108,10 @@
         border-radius: var(--r-1);
         white-space: nowrap;
     }
+    /* Phone: the role badge drops out so the pill fits beside the logo. */
+    @media (max-width: 640px) {
+        .role { display: none; }
+    }
     .signout {
         flex: 0 0 auto;
         align-self: stretch;
