@@ -71,7 +71,7 @@
     } from '../../stores/player-context';
     import { progressHoverMs, progressScrubMs } from '../../stores/progress-hover';
     import { isPhone } from '../../stores/viewport';
-    import { decideFit, playerFit, playerIdentityWidths, widestText } from '../../stores/player-fit';
+    import { decideFit, playerFit, playerIdentityWidths, playerOptionalWanted, widestText } from '../../stores/player-fit';
     import type { PublicDelivery } from '../../types/generated/schemas';
     import { getActiveTab } from '../../utils/active-tab';
     import { TAB_NAMES } from '../../utils/constants';
@@ -668,7 +668,7 @@
         let fixed = 0;
         let count = 0;
         for (const el of prowEl.children) {
-            if (el.classList.contains('pid') || el.classList.contains('pspeed')) continue;
+            if (el.classList.contains('pid') || el.classList.contains('pspeed') || (el as HTMLElement).dataset.fit === 'optional') continue;
             fixed += (el as HTMLElement).offsetWidth;
             count++;
         }
@@ -676,7 +676,7 @@
         identityAvail = prowEl.clientWidth - fixed - PHONE_SPEED_PX - PHONE_GAP_PX * (count + 1);
     }
     $: if ($isPhone && prowEl && Object.keys(_surahMap).length) { void lang; void pickSurahLabel; measureSurahWidth(); }
-    $: playerFit.set(decideFit(identityAvail, $playerIdentityWidths, PHONE_SPEED_PX + PHONE_GAP_PX));
+    $: playerFit.set(decideFit(identityAvail, $playerIdentityWidths, PHONE_SPEED_PX + PHONE_GAP_PX, $playerOptionalWanted));
     let rowObserver: ResizeObserver | null = null;
     let rowMutations: MutationObserver | null = null;
     /** Watch the row and every control in it: the surah cell settles to its

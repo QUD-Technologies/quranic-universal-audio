@@ -4,7 +4,8 @@
  * The row is ▶ · reciter · surah · [tab actions] · speed · ⋯. The reciter
  * identity reports the width it needs (names alone, and the riwayah/style
  * corner on top), BottomPlayer measures what the row leaves it, and
- * `decideFit` gives up, in order: the riwayah/style corner; speed (moved into
+ * `decideFit` gives up, in order: the tab's optional control (Mushaf full
+ * screen, which stays in ⋯); the riwayah/style corner; speed (moved into
  * ⋯); the second name (only the locale's own language stays). The name itself
  * is never shortened — past that it wraps.
  *
@@ -28,19 +29,28 @@ export interface PlayerFit {
     speedInMore: boolean;
     /** Only the locale's own name — the other one would wrap the row tall. */
     oneName: boolean;
+    /** The tab's optional control (`playerOptionalWanted`) gets a row cell. */
+    optionalInRow: boolean;
 }
 
-const FIT_ALL: PlayerFit = { showTags: true, speedInMore: false, oneName: false };
+const FIT_ALL: PlayerFit = { showTags: true, speedInMore: false, oneName: false, optionalInRow: true };
 
+/** A tab sets this while it has an optional row control to offer (one 40px
+ *  icon, marked `data-fit="optional"`); it shows only when `optionalInRow`. */
+export const playerOptionalWanted = writable(false);
 export const playerIdentityWidths = writable<IdentityWidths>({ names: 0, oneName: 0, tags: 0 });
 export const playerFit = writable<PlayerFit>(FIT_ALL);
 
-/** `avail` = the identity's width while speed stays in the row; `speedRoom` =
- *  what moving speed into ⋯ gives back (its width + one gap). */
-export function decideFit(avail: number, w: IdentityWidths, speedRoom: number): PlayerFit {
-    if (w.names <= 0 || w.names + w.tags <= avail) return FIT_ALL;
-    if (w.names <= avail) return { showTags: false, speedInMore: false, oneName: false };
-    return { showTags: false, speedInMore: true, oneName: w.names > avail + speedRoom };
+/** `avail` = the identity's width with speed in the row and no optional
+ *  control; `cellRoom` = what one 40px cell takes (its width + one gap);
+ *  `optional` = whether the tab offers an optional control. */
+export function decideFit(avail: number, w: IdentityWidths, cellRoom: number, optional = false): PlayerFit {
+    if (w.names <= 0) return FIT_ALL;
+    if (w.names + w.tags <= avail - (optional ? cellRoom : 0)) return FIT_ALL;
+    const fit = { showTags: false, speedInMore: false, oneName: false, optionalInRow: false };
+    if (w.names + w.tags <= avail) return { ...fit, showTags: true };
+    if (w.names <= avail) return fit;
+    return { ...fit, speedInMore: true, oneName: w.names > avail + cellRoom };
 }
 
 /** Widest of `labels` drawn in `font` (a computed CSS font shorthand). */

@@ -1137,7 +1137,7 @@ import type { Segment } from '../../../../lib/types/view-models';
     // Waṣl/waqf cards (Cross-verse, Low Confidence Waqf) are answered with the
     // boundary chips — no Flag there.
     $: isBoundaryCard = !!(validationCategory && IssueRegistry[validationCategory]?.boundaryFilter);
-    // Flag is on every card; focusing a flagged card reveals its comment.
+    // Flag is on every card but waṣl/waqf; a flagged card always prints its comment.
     $: phoneShowFlag = !isContext && !isBoundaryCard;
     let phoneActions: PhoneAction[] = [];
     $: phoneActions = isContext ? [] : [
@@ -1327,7 +1327,7 @@ import type { Segment } from '../../../../lib/types/view-models';
                     <PhoneRowActions actions={phoneActions} />
                 </div>
             {/if}
-            {#if isFlagged && !flagEditing && highlighted}
+            {#if isFlagged && !flagEditing}
                 <div class="seg-flag-note">
                     <MobileIcon name="flag" size={14} />
                     <span>{seg.flag?.comment}</span>

@@ -29,6 +29,7 @@
     import { recitationAvailable } from '../../../lib/recitation-animation/recitation-settings';
     import { isHafs } from '../../../lib/riwayat';
     import { playerContext } from '../../../lib/stores/player-context';
+    import { playerFit } from '../../../lib/stores/player-fit';
     import { mushafFullscreen } from '../mushaf/fullscreen.svelte';
     import MushafRepeatPanel from '../mushaf/MushafRepeatPanel.svelte';
     import { mushafRepeat } from '../mushaf/repeat.svelte';
@@ -123,7 +124,9 @@
     {#if $mushafActive}
         <section class="sheet-section" aria-label={t.repeat}>
             {@render navRow(t.repeat, t.repeatValue, () => (panel = 'repeat'))}
-            <SheetSwitch label={t.full} on={mushafFullscreen.on} onToggle={then(() => mushafFullscreen.toggle())} />
+            {#if !$playerFit.optionalInRow}
+                <SheetSwitch label={t.full} on={mushafFullscreen.on} onToggle={then(() => mushafFullscreen.toggle())} />
+            {/if}
         </section>
     {/if}
     <section class="sheet-section" aria-label={t.display}>
