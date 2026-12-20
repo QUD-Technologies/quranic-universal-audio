@@ -59,6 +59,9 @@
         rebuildCumHeights,
         topSpacerValue,
     } from '../../../../lib/utils/list-virtualization';
+    import Icon from '../../../../lib/icons/Icon.svelte';
+    import { isPhone } from '../../../../lib/stores/viewport';
+    import { hideHistoryView } from '../../utils/history/actions';
     import EditChainRow from './EditChainRow.svelte';
     import HistoryBatch from './HistoryBatch.svelte';
     import HistoryFilters from './HistoryFilters.svelte';
@@ -286,6 +289,14 @@
     use:waveformContainer
 >
     <AudioElement bind:this={audio} preload="metadata" />
+
+    {#if $isPhone}
+        <!-- Phone: the footer's History toggle lives in the ⋯ sheet, so the
+             way back sits at the top of the view itself. -->
+        <button type="button" class="seg-history-phone-back" on:click={hideHistoryView}>
+            <Icon name="arrow-left" size={16} />{tr($localeStore, m.segments_footer_history_back_title())}
+        </button>
+    {/if}
 
     <div id="seg-history-stats" class="seg-history-stats">
         {#if summary}

@@ -384,9 +384,17 @@
         margin: 0;
         font-size: 0.95rem;
     }
+    .ref-nomatch,
+    .ref-cancel {
+        color: var(--text-secondary);
+        background: var(--panel-2);
+        border: 1px solid var(--border-default);
+    }
     .ref-nomatch {
         margin-inline-end: auto !important;
         color: var(--bad-fg);
+        border-color: var(--bad-fg);
+        background: transparent;
     }
     .ref-apply {
         color: var(--accent-fg);

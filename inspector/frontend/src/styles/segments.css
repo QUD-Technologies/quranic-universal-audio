@@ -660,7 +660,7 @@
         max-height: calc(100dvh - var(--seg-phone-chrome, 190px));
         padding-inline-end: 0;
     }
-    .seg-row {
+    .seg-row:not(.mode-history) {
         --conf-color: var(--text-faint);
         --conf-tint: var(--neutral-tint);
         gap: 8px;
@@ -668,11 +668,11 @@
         background: linear-gradient(var(--conf-tint), var(--conf-tint)), var(--panel);
         box-shadow: inset 4px 0 0 var(--conf-color);
     }
-    .seg-row:hover {
+    .seg-row:not(.mode-history):hover {
         background: linear-gradient(var(--conf-tint), var(--conf-tint)), var(--panel);
     }
-    .seg-row.playing,
-    .seg-row.seg-edit-target {
+    .seg-row:not(.mode-history).playing,
+    .seg-row:not(.mode-history).seg-edit-target {
         background: linear-gradient(var(--conf-tint), var(--conf-tint)), var(--panel-2);
     }
     .seg-row:has(> .seg-text.conf-high) { --conf-color: var(--ok-fg); --conf-tint: var(--ok-tint); }
@@ -680,8 +680,9 @@
     .seg-row:has(> .seg-text.conf-low) { --conf-color: var(--bad-fg); --conf-tint: var(--bad-tint); }
     .seg-row:has(> .seg-text.conf-fail) { --conf-color: var(--text-faint); --conf-tint: var(--neutral-tint); }
 
-    .seg-left,
-    .seg-text {
+    /* History / save-preview rows keep their own compact diff-card layout. */
+    .seg-row:not(.mode-history) > .seg-left,
+    .seg-row:not(.mode-history) > .seg-text {
         display: contents;
     }
     .seg-text-meta { order: 1; }
@@ -744,6 +745,36 @@
     .seg-edit-inline .seg-edit-buttons .seg-side-pick {
         height: 44px;
         min-width: 44px;
+    }
+    /* Tools (nudges, replay, side / region picks) on the first line(s);
+     * Cancel ⟷ Apply anchored to the edges of the last line. */
+    .seg-edit-inline .seg-edit-buttons {
+        justify-content: center;
+    }
+    .seg-edit-inline .seg-edit-buttons > * {
+        order: 1;
+    }
+    /* Zero-height full-width item: forces Cancel / Apply onto their own line. */
+    .seg-edit-inline .seg-edit-buttons::before {
+        content: '';
+        order: 2;
+        flex-basis: 100%;
+        height: 0;
+    }
+    .seg-edit-inline .seg-edit-buttons .btn-cancel,
+    .seg-edit-inline .seg-edit-buttons .btn-confirm {
+        order: 3;
+    }
+    .seg-edit-inline .seg-edit-buttons .btn-cancel {
+        flex: 1 1 0;
+        margin-right: 0;
+    }
+    .seg-edit-inline .seg-edit-buttons .btn-confirm {
+        flex: 1 1 0;
+        margin-left: 0;
+    }
+    .seg-edit-inline .seg-edit-buttons .seg-edit-status {
+        order: 4;
     }
 }
 

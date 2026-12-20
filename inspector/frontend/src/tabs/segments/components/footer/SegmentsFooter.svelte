@@ -766,6 +766,7 @@
                             >{:else}<span class="loc-empty">{ayahAllLabel}</span>{/if}
                         </button>
                         {#if ayahOpen}
+                            <div class="pop-scrim" role="presentation" on:click={() => (ayahOpen = false)}></div>
                             <div class="pop pop-ayah" role="dialog" aria-label={ayahPickerAriaLabel}>
                                 <input
                                     bind:this={ayahFilterInput}
@@ -1490,6 +1491,7 @@
     /* ---------- Phone (≤ 640px): two rows ----------
        Row 1: reciter (full name, wraps) · marked-ready pill + quality · Save.
        Row 2: play · surah · ayah · speed · ⋯ (everything else is in the sheet). */
+    .pop-scrim { display: none; }
     .more-cell {
         width: 44px;
         height: 44px;
@@ -1579,7 +1581,13 @@
             width: calc(100vw - 32px);
             max-height: 70dvh;
             z-index: 300;
-            box-shadow: var(--shadow-pop), 0 0 0 100vmax var(--scrim);
+        }
+        .pop-scrim {
+            display: block;
+            position: fixed;
+            inset: 0;
+            z-index: 299;
+            background: var(--scrim);
         }
         .ayah-search {
             display: none;

@@ -580,5 +580,9 @@
   "segments_mobile_more_autoscroll": "Follow the playing segment",
   "segments_mobile_more_chime": "Chime between segments",
   "segments_mobile_context_short": "Context",
-  "segments_mobile_fill_short": "Fill"
+  "segments_mobile_fill_short": "Fill",
+  "segments_mobile_legend_title": "On a phone",
+  "segments_mobile_legend_play": "Play / pause",
+  "segments_mobile_legend_flag": "Flag (on the selected card)",
+  "segments_mobile_legend_tips": "Tap a card to play it; tap its waveform to play from that point. While adjusting or splitting, drag the lines with your finger and pinch the waveform to zoom."
 }

@@ -604,5 +604,9 @@
   "segments_mobile_more_autoscroll": "متابعة المقطع قيد التشغيل",
   "segments_mobile_more_chime": "تنبيه صوتي بين المقاطع",
   "segments_mobile_context_short": "السياق",
-  "segments_mobile_fill_short": "إكمال"
+  "segments_mobile_fill_short": "إكمال",
+  "segments_mobile_legend_title": "على الهاتف",
+  "segments_mobile_legend_play": "تشغيل / إيقاف مؤقت",
+  "segments_mobile_legend_flag": "تعليم (على البطاقة المحددة)",
+  "segments_mobile_legend_tips": "انقر على البطاقة لتشغيلها، وعلى موجتها للتشغيل من تلك النقطة. أثناء الضبط أو التقسيم، اسحب الخطوط بإصبعك وباعد بين إصبعين على الموجة للتكبير."
 }

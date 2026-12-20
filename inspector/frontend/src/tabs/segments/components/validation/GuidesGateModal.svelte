@@ -351,6 +351,10 @@
         .guides-gate-backdrop {
             padding: 0;
         }
+        .guides-gate-body {
+            flex: 1;
+            overflow-y: auto;
+        }
         .guides-gate-modal {
             width: 100vw;
             height: 100dvh;
