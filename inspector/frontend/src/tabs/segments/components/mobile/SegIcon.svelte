@@ -5,7 +5,7 @@
         | 'play' | 'pause' | 'adjust' | 'split' | 'merge-up' | 'merge-down'
         | 'delete' | 'flag' | 'edit' | 'more' | 'check' | 'ignore' | 'context'
         | 'fill' | 'fill-up' | 'fill-down' | 'close' | 'minus' | 'plus' | 'history'
-        | 'no-match' | 'auto' | 'goto';
+        | 'no-match' | 'auto' | 'goto' | 'timing';
 </script>
 
 <script lang="ts">
@@ -57,6 +57,8 @@
         <circle cx="12" cy="12" r="8.5" /><path d="M6 18 18 6" />
     {:else if name === 'goto'}
         <path d="M5 12h12M12.5 6.5 18 12l-5.5 5.5M20.5 5v14" />
+    {:else if name === 'timing'}
+        <path d="M3 18h18M7 18v-4M12 18V8M17 18v-6M5 5h4M15 5h4" />
     {:else if name === 'auto'}
         <rect x="3" y="7" width="18" height="10" rx="2" /><path d="M12 3v4M12 17v4M9.5 14.5l2.5-5 2.5 5M10.3 13h3.4" />
     {/if}

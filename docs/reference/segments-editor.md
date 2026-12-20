@@ -42,6 +42,8 @@ Service modules live in domain subpackages (`services/segments/`, `services/acti
 
 When adding a service module, drop it in the subpackage and add one re-export line in `services/__init__.py`.
 
+Phone (≤ 640px) editing reuses every command below through touch surfaces — icon action row, touch trim/split gestures, `PhoneRefEditor` for re-reference / No match — see `frontend.md` → *Phone layout*.
+
 ## Edit operations
 
 Each user action dispatches a `SegmentCommand` through `applyCommand`. `confidence` is set to `1.0` by every command that resolves an alignment (split children inherit parent confidence unchanged until ref-edited). FE edit modules build the command + dispatch; the reducer owns mutation.

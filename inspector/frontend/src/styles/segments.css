@@ -692,6 +692,14 @@
     .seg-edit-inline { order: 4; }
     .seg-flag-note,
     .seg-flag-editor { order: 5; }
+    /* Review-sample word timing editor: header, wide scrolling canvas, then
+       the toolbar (hint on its own line, 44px Cancel/Save). */
+    .word-editor-toolbar,
+    .word-editor-error { order: 4; }
+    .word-editor-toolbar { flex-wrap: wrap; }
+    .seg-row .word-editor-toolbar .word-editor-hint { order: -1; flex-basis: 100%; }
+    .word-editor-toolbar .btn { min-height: 44px; min-width: 44px; }
+    .seg-row .word-editor-toolbar .word-editor-actions { flex: 1; justify-content: flex-end; }
 
     .seg-text-meta {
         width: 100%;

@@ -351,6 +351,8 @@ import type { Segment } from '../../../../lib/types/view-models';
         $quranRefs?.verse_word_counts,
         $quranRefs?.verse_marker_prefix ?? '۝',
     );
+    $: canEditWordTimings = $isSampleMode && instanceRole === 'main' && reviewWordTimings.length > 0
+        && reviewDisplayWords.length === reviewWordTimings.length;
     // Outside review samples the highlight follows the stored segment times.
     $: if (!$isSampleMode) ensureWordTimes($selectedReciter, rowChapter);
     $: storedWords = $isSampleMode ? [] : timesForCard($wordTimes, rowChapter, seg);
@@ -1124,6 +1126,7 @@ import type { Segment } from '../../../../lib/types/view-models';
         { key: 'merge-prev', icon: 'merge-up' as const, label: mergeUpButtonLabel, title: mergePrevTitle, disabled: mergePrevDisabled, onClick: onMergePrevClick, gated: true },
         { key: 'merge-next', icon: 'merge-down' as const, label: mergeDownButtonLabel, title: mergeNextTitle, disabled: mergeNextDisabled, onClick: onMergeNextClick, gated: true },
         { key: 'delete', icon: 'delete' as const, label: deleteButtonLabel, onClick: onDeleteClick, gated: true, tone: 'danger' as const },
+        ...(canEditWordTimings ? [{ key: 'word-times', icon: 'timing' as const, label: tr($localeStore, m.segments_word_edit_button()), onClick: toggleWordEditor, gated: true, disabled: !!$editMode }] : []),
         ...(phoneShowFlag ? [{ key: 'flag', icon: 'flag' as const, label: flagAriaLabel, onClick: openFlagEditor, tone: 'warn' as const, pressed: isFlagged, disabled: isFlagged && !canEditFlag }] : []),
     ];
 
@@ -1360,7 +1363,7 @@ import type { Segment } from '../../../../lib/types/view-models';
                             </span>
                         {/if}
                     </div>
-                        {#if $isSampleMode && instanceRole === 'main' && reviewWordTimings.length > 0 && reviewDisplayWords.length === reviewWordTimings.length}
+                        {#if canEditWordTimings}
                             <button class="btn btn-sm seg-word-edit-btn" class:is-open={wordEditing} use:editGate
                                 disabled={!!$editMode && !wordEditing}
                                 on:click|stopPropagation={toggleWordEditor}>{tr($localeStore, wordEditing ? m.segments_word_close_button() : m.segments_word_edit_button())}</button>

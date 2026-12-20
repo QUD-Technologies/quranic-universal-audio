@@ -23,7 +23,7 @@
     import { getAdjacentSegments } from '../../stores/chapter';
     import { setPendingOp } from '../../stores/dirty';
     import { clearEdit, pendingChainTargets, pendingWaslConfirm } from '../../stores/edit';
-    import { isMainAudioPlaying } from '../../stores/playback';
+    import { segPort } from '../../stores/playback';
     import {
         _normalizeRef,
         _toArabicNumeral,
@@ -148,14 +148,19 @@
     }
 
     // ---- audio loop ----
-    let looping = false;
-    const playing = $derived(looping && $isMainAudioPlaying);
+    // Own play/pause state: the shared isMainAudioPlaying store ignores
+    // pauses while an edit mode is active (it guards trim/split loop
+    // seek-backs), so it can't drive this button.
+    let looping = $state(false);
+    let playing = $state(false);
     function togglePlay(): void {
         if (!looping) {
             looping = true;
             startWordTimingPreview(seg, chapter, seg.time_start, seg.time_end);
+            playing = true;
         } else {
             onSegPlayClick();
+            playing = !segPort.paused;
         }
     }
     onDestroy(() => {

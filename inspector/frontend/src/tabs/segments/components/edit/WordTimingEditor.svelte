@@ -117,5 +117,11 @@
     .word-lock { position: absolute; top: -10px; right: -10px; z-index: 3; display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 1px solid var(--accent); border-radius: 50%; background: var(--elevated); color: var(--accent); cursor: pointer; }
     .word-lock:hover, .word-lock:focus-visible, .word-lock.is-locked { border-color: var(--accent); background: var(--accent); color: var(--accent-fg); }
     .arabic { font-family: var(--font-quran, 'DigitalKhatt', 'Traditional Arabic', serif); font-size: 1.5rem; line-height: 1.6; white-space: nowrap; }
+    /* Touch: wider invisible grab zone around each 2px boundary, bigger lock. */
+    @media (pointer: coarse) {
+        .word-boundary { width: 32px; }
+        .word-boundary::before { inset: 0 15px; }
+        .word-lock { width: 32px; height: 32px; top: -14px; right: -14px; }
+    }
     .timing { font-family: var(--font-mono); font-size: 10px; color: var(--text-muted); direction: ltr; }
 </style>

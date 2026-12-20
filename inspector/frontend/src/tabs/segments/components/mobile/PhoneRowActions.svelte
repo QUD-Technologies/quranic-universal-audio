@@ -8,7 +8,8 @@
      *
      * Sized for a 360px phone: up to seven 44px buttons fit the card's inner
      * width, so the optional Go-to (accordion rows) and Flag (focused or
-     * flagged rows) never wrap.
+     * flagged rows) fit on one line. Review samples add Word timings; the
+     * row wraps rather than overflow when all eight are shown.
      */
     import { editGate } from '../../../../lib/actions/editGate';
     import SegIcon, { type SegIconName } from './SegIcon.svelte';
@@ -47,6 +48,7 @@
 <style>
     .phone-actions {
         display: flex;
+        flex-wrap: wrap;
         justify-content: space-between;
         gap: 4px;
         width: 100%;

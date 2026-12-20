@@ -72,6 +72,15 @@ body {
     .container {
         padding: 8px 12px;
     }
+    /* iOS Safari zooms the page into any focused text field under 16px.
+       One rule covers every input/textarea/select (time edits, flag notes,
+       history filters, reply boxes, mark-ready form) so none can regress. The :not()s only lift specificity
+       above component-scoped font sizes. */
+    input:not([type='range']):not([type='checkbox']):not([type='radio']),
+    textarea:not([hidden]):not([readonly]),
+    select:not([hidden]):not([multiple]) {
+        font-size: 16px;
+    }
 }
 
 header {
