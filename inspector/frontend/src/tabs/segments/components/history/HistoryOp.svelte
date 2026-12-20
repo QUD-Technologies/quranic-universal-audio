@@ -26,7 +26,9 @@
     import type { PreviewPlaybackContext } from '../../utils/playback/preview';
     import { onOpUndoClick } from '../../utils/save/undo';
     import SegmentRow from '../list/SegmentRow.svelte';
+    import { isPhone } from '../../../../lib/stores/viewport';
     import HistoryArrows from './HistoryArrows.svelte';
+    import HistorySeparator from './HistorySeparator.svelte';
     import JoinVerdicts from './JoinVerdicts.svelte';
 
     // Props ------------------------------------------------------------------
@@ -196,13 +198,17 @@
             {/each}
         </div>
 
-        <div class="seg-history-arrows">
-            <HistoryArrows
-                beforeCards={arrowsBefore}
-                afterCards={arrowsAfter}
-                {emptyEl}
-            />
-        </div>
+        {#if $isPhone}
+            <HistorySeparator before={diff.before.length} after={diff.after.length} />
+        {:else}
+            <div class="seg-history-arrows">
+                <HistoryArrows
+                    beforeCards={arrowsBefore}
+                    afterCards={arrowsAfter}
+                    {emptyEl}
+                />
+            </div>
+        {/if}
 
         <div class="seg-history-after">
             {#if diff.after.length === 0}

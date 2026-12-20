@@ -498,4 +498,12 @@
         0%, 100% { opacity: 1; }
         50%      { opacity: 0.35; }
     }
+    /* Phone: the cut trigger is a 40px target. */
+    @media (max-width: 640px) {
+        .cut-btn {
+            min-height: 40px;
+            padding: 0 var(--s-4);
+            font-size: var(--fs-body);
+        }
+    }
 </style>

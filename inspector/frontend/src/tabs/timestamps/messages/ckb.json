@@ -393,5 +393,12 @@
   "ts_profile_madd_title": "مەد",
   "ts_profile_ghunnah_title": "غوننە",
   "ts_profile_pauses_title": "وەستانەکان",
-  "ts_profile_average": "تێکڕای درێژی"
+  "ts_profile_average": "تێکڕای درێژی",
+  "ts_phone_section_display": "پیشاندان",
+  "ts_phone_section_reciter": "قورئانخوێن",
+  "ts_phone_wipe": "ڕووناکردنەوەی بەردەوام",
+  "ts_phone_mushaf_tajweed": "ڕەنگەکانی تەجوید",
+  "ts_phone_fullscreen_enter": "پڕی شاشە",
+  "ts_phone_fullscreen_exit": "دەرچوون لە پڕی شاشە",
+  "ts_phone_juz_hint": "بازدانی هەڕەمەکی تەنها لە جوزئە هەڵبژێردراوەکاندا دەبێت. دەست لە هەر جوزئێک بدە بۆ دروستکردنی مەودایەکی تایبەت."
 }

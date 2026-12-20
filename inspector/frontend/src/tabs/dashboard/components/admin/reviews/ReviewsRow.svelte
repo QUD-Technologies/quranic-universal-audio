@@ -292,4 +292,66 @@
         border-color: var(--border-default);
         color: var(--text-primary);
     }
+
+    /* Phone: a card that never truncates — full names wrap, the combo line
+     * wraps, and the reviewer + Segments share the last 40px row.
+     *   name ............ age
+     *   arabic name
+     *   riwayah · style · channel
+     *   (AV) reviewer ... [Segments] */
+    @media (max-width: 640px) {
+        .row {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            grid-template-areas:
+                'name age'
+                'ar ar'
+                'meta meta'
+                'who btn';
+            column-gap: var(--s-3);
+            row-gap: 2px;
+            padding: var(--s-3) var(--s-2);
+        }
+        .identity,
+        .id-name,
+        .row-meta,
+        .actions {
+            display: contents;
+        }
+        .name-en {
+            grid-area: name;
+            white-space: normal;
+            overflow-wrap: anywhere;
+            font-size: var(--fs-row);
+        }
+        .name-ar {
+            grid-area: ar;
+            justify-self: start;
+            white-space: normal;
+        }
+        .id-meta {
+            grid-area: meta;
+            flex-wrap: wrap;
+            row-gap: 0;
+        }
+        .reviewer {
+            grid-area: who;
+            align-self: center;
+        }
+        .age {
+            grid-area: age;
+            align-self: start;
+            padding-top: 2px;
+        }
+        .actions .btn {
+            grid-area: btn;
+            height: 40px;
+            margin-top: var(--s-2);
+            padding: 0 var(--s-4);
+            font-size: var(--fs-body);
+        }
+        .reviewer {
+            margin-top: var(--s-2);
+        }
+    }
 </style>

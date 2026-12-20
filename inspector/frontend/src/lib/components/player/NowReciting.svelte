@@ -13,6 +13,11 @@
      * motion (glide) toggle sits on the filmstrip itself, right of the bookmark
      * buttons. Config + collapse state are shared via the recitation store; below
      * the handle sit the line + the filmstrip.
+     *
+     * Phones show only the line + a full-width filmstrip in the default hybrid
+     * motion: the handle controls and filmstrip buttons are hidden (the
+     * Timestamps ⋯ sheet carries the reading-line settings); the handle row
+     * survives only to carry the contextual missing-words pill.
      */
     import { tick } from 'svelte';
 
@@ -41,6 +46,7 @@
         granIconName,
         motionIconName,
         recitationAvailable,
+        recitationCharsAvailable,
         recitationAyahAt,
         recitationAyahs,
         recitationConfigStore,
@@ -72,6 +78,7 @@
     } from '../../stores/bookmarks';
     import { nowRecitingSuppressed } from '../../stores/now-reciting-suppressed';
     import { playerContext } from '../../stores/player-context';
+    import { isPhone } from '../../stores/viewport';
     import { progressHoverMs, progressScrubMs } from '../../stores/progress-hover';
     import { activeTab } from '../../utils/active-tab';
     import { TAB_NAMES } from '../../utils/constants';
@@ -112,6 +119,8 @@
     const config = $derived({
         ...rawConfig,
         ...(charsAvailable ? {} : { granularity: 'word' as const }),
+        // Phones have no motion toggle — always the default hybrid glide.
+        ...($isPhone ? { filmstripMotion: 'hybrid' as const } : {}),
         fontFamily: editionFontStack(editionSlug),
     });
     // Recitation-correct cell geometry + per-verse word fractions, rebuilt once
@@ -279,6 +288,7 @@
     // Publish availability so the footer controls show exactly when shown.
     $effect(() => {
         recitationAvailable.set(shown);
+        recitationCharsAvailable.set(charsAvailable);
     });
 
     // Progress-bar drag release while paused. The bar seeks straight through
@@ -304,7 +314,7 @@
 </script>
 
 {#if shown}
-    <div class="now-reciting" bind:clientHeight={rootH} style={accentVarText(config.highlightColor, $theme$)}>
+    <div class="now-reciting" class:nr-collapsed={!$recitationOpen} bind:clientHeight={rootH} style={accentVarText(config.highlightColor, $theme$)}>
         <!-- Handle row: the recitation display controls flank the collapse chip.
              Left = silent policy · word/letter · upcoming-eye; right = size− · size+. Collapsing
              hides the recitation LINE *and* this settings row (only the chip
@@ -450,7 +460,7 @@
         position: fixed;
         left: 0;
         right: 0;
-        bottom: var(--player-h, 92px);
+        bottom: calc(var(--player-h, 92px) + var(--shell-links-h, 0px));
         z-index: 109; /* just under the footer (110) */
         background: var(--panel);
         border-top: 1px solid var(--border-quiet);
@@ -564,5 +574,22 @@
     }
     .chev.open {
         transform: rotate(0deg); /* expanded → points down (collapse) */
+    }
+
+    @media (max-width: 640px) {
+        .now-reciting {
+            padding: 2px var(--s-3) var(--s-1);
+            box-shadow: none;
+        }
+        /* The handle keeps only the collapse chip (the settings live in the
+           player's ⋯ sheet). Its hit area reaches 40px around the slim pill:
+           open, over the line's text; collapsed, the row itself grows to
+           40px so the area stays off the filmstrip below. */
+        .nr-ctrls,
+        .strip-bm { display: none; }
+        .collapse-chip { position: relative; width: 48px; height: 18px; }
+        .collapse-chip::after { content: ''; position: absolute; inset: -11px -8px; }
+        .nr-collapsed .nr-handle { min-height: 40px; }
+        .strip-wrap { padding-top: 0; }
     }
 </style>

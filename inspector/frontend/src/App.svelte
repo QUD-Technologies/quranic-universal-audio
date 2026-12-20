@@ -13,6 +13,8 @@
     import InfoModal from './lib/components/info/InfoModal.svelte';
     import LocaleSwitcher from './lib/components/LocaleSwitcher.svelte';
     import BottomPlayer from './lib/components/player/BottomPlayer.svelte';
+    import DashboardPhoneActions from './lib/components/player/DashboardPhoneActions.svelte';
+    import DashboardPhoneMore from './lib/components/player/DashboardPhoneMore.svelte';
     import NowReciting from './lib/components/player/NowReciting.svelte';
     import PlayerMetaChip from './lib/components/player/PlayerMetaChip.svelte';
     import SignInModal from './lib/components/SignInModal.svelte';
@@ -32,6 +34,8 @@
     import TimestampsFooterLeft from './tabs/timestamps/components/TimestampsFooterLeft.svelte';
     import TimestampsFooterOpenSegments from './tabs/timestamps/components/TimestampsFooterOpenSegments.svelte';
     import TimestampsFooterReport from './tabs/timestamps/components/TimestampsFooterReport.svelte';
+    import TimestampsPhoneActions from './tabs/timestamps/components/TimestampsPhoneActions.svelte';
+    import TimestampsPhoneMore from './tabs/timestamps/components/TimestampsPhoneMore.svelte';
     import TimestampsTab from './tabs/timestamps/TimestampsTab.svelte';
 
     // `activeTab` follows the shared store so external navigation (e.g. the
@@ -192,7 +196,37 @@
                     <TimestampsFooterOpenSegments />
                 {/if}
             </svelte:fragment>
+            <!-- Phone rows (BottomPlayer renders these instead of the slots above). -->
+            <svelte:fragment slot="phone-identity">
+                {#if activeTab === TAB_NAMES.TIMESTAMPS}
+                    <TimestampsFooterLeft phone />
+                {:else}
+                    <PlayerMetaChip
+                        reciter={$playerContext.reciter}
+                        delivery={$playerContext.delivery}
+                        on:select={onCombinationSelect}
+                    />
+                {/if}
+            </svelte:fragment>
+            <svelte:fragment slot="phone-more" let:download let:canDownload>
+                {#if activeTab === TAB_NAMES.TIMESTAMPS}
+                    <TimestampsPhoneMore {download} {canDownload} />
+                {:else}
+                    <DashboardPhoneMore {download} {canDownload} />
+                {/if}
+            </svelte:fragment>
+            <svelte:fragment slot="phone-actions">
+                {#if activeTab === TAB_NAMES.TIMESTAMPS}
+                    <TimestampsPhoneActions />
+                {:else}
+                    <DashboardPhoneActions />
+                {/if}
+            </svelte:fragment>
         </BottomPlayer>
+        <!-- Phone-only project links, pinned under the player on Dashboard. -->
+        {#if activeTab === TAB_NAMES.DASHBOARD}
+            <div class="shell-links"><ExternalLinks variant="strip" /></div>
+        {/if}
     </div>
 
 </div>
@@ -245,5 +279,67 @@
     }
     header.rail-aligned .auth-controls {
         padding-inline-end: var(--gutter);
+    }
+    /* ≤ 900px: links + controls on one row, the three tabs as a full-width
+       row under it (one centered row of all three no longer fits). */
+    @media (max-width: 900px) {
+        /* The logo column never shrinks; the controls cluster takes the rest
+           and wraps (only the dev-mode role picker ever needs to). */
+        header {
+            grid-template-columns: auto minmax(0, 1fr);
+            row-gap: var(--s-2);
+        }
+        header :global(.link-rail) { grid-column: 1; grid-row: 1; }
+        .auth-controls {
+            grid-column: 2;
+            grid-row: 1;
+            min-width: 0;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+            row-gap: var(--s-1);
+        }
+        .tab-bar {
+            grid-column: 1 / -1;
+            grid-row: 2;
+            justify-self: stretch;
+            margin-bottom: 0;
+        }
+        .tab-bar :global(.tab-btn) {
+            flex: 1 1 0;
+            min-width: 0;
+        }
+    }
+    .shell-links { display: none; }
+    /* Phone: the brand link icons drop out (the QUD³ mark stays) and the
+       controls tighten up. The links move to a pinned strip under the
+       Dashboard player; its height lifts the player stack via --shell-links-h. */
+    @media (max-width: 640px) {
+        :global(:root:has(.shell-links)) { --shell-links-h: 40px; }
+        .shell-links {
+            display: block;
+            position: fixed;
+            inset-inline: 0;
+            bottom: 0;
+            z-index: 110;
+            height: var(--shell-links-h);
+            background: var(--panel);
+            border-top: 1px solid var(--border-quiet);
+        }
+        header :global(.link-rail .link:not([data-brand='qud'])) { display: none; }
+        header :global(.link-rail .link[data-brand='qud']::after) { display: none; }
+        header.rail-aligned :global(.link-rail) { padding-inline-start: 0; }
+        header { column-gap: var(--s-2); }
+        .auth-controls { gap: var(--s-1); }
+        header.rail-aligned .auth-controls { padding-inline-end: 0; }
+        .tab-bar :global(.tab-btn) {
+            padding: 10px var(--s-1);
+            font-size: var(--fs-row);
+        }
+        /* Touch targets ≥ 40px (the locale switch sizes itself). */
+        header :global(.link-rail .link),
+        header :global(.theme-toggle) {
+            min-width: 40px;
+            min-height: 40px;
+        }
     }
 </style>

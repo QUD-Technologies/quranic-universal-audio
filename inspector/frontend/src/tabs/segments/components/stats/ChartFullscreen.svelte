@@ -157,4 +157,13 @@
         font-weight: 600;
         color: #e0e0e0;
     }
+    /* Phone: the expanded chart takes the whole screen. */
+    @media (max-width: 640px) {
+        .seg-stats-fs-inner {
+            width: 100vw;
+            max-width: none;
+            height: 100dvh;
+            border-radius: 0;
+        }
+    }
 </style>

@@ -1,5 +1,5 @@
 /**
- * Mouse-wheel zoom for the trim-mode canvas.
+ * Mouse-wheel / pinch zoom for the trim-mode canvas.
  *
  * Narrows / widens `_trimWindow.viewStart..viewEnd` (the visible time range)
  * within the hard `[windowStart, windowEnd]` clamp, centered on the time
@@ -32,11 +32,18 @@ import type { SegCanvas } from '../../types/segments-waveform';
 import { TRIM_MIN_VIEW_MS, TRIM_WHEEL_ZOOM_FACTOR } from '../constants';
 import { drawTrimWaveform } from '../waveform/trim-draw';
 
-export function applyWheelZoom(
-    canvas: SegCanvas,
-    mouseClientX: number,
-    deltaY: number,
-): void {
+/** Range multiplier for one wheel tick: wheel-in (deltaY < 0) narrows. */
+export function wheelZoomFactor(deltaY: number): number {
+    return deltaY < 0 ? TRIM_WHEEL_ZOOM_FACTOR : 1 / TRIM_WHEEL_ZOOM_FACTOR;
+}
+
+export function applyWheelZoom(canvas: SegCanvas, mouseClientX: number, deltaY: number): void {
+    zoomTrimView(canvas, mouseClientX, wheelZoomFactor(deltaY));
+}
+
+/** Multiply the visible range by `factor` (< 1 zooms in), anchored on the
+ *  time under `clientX`. Shared by wheel zoom and touch pinch zoom. */
+export function zoomTrimView(canvas: SegCanvas, mouseClientX: number, factor: number): void {
     const tw = canvas._trimWindow;
     if (!tw) return;
 
@@ -47,8 +54,6 @@ export function applyWheelZoom(
 
     const totalRange = tw.windowEnd - tw.windowStart;
     const curRange = tw.viewEnd - tw.viewStart;
-    // Negative deltaY = wheel-in (zoom in, narrow view); positive = wheel-out.
-    const factor = deltaY < 0 ? TRIM_WHEEL_ZOOM_FACTOR : 1 / TRIM_WHEEL_ZOOM_FACTOR;
     let newRange = curRange * factor;
     newRange = Math.max(TRIM_MIN_VIEW_MS, Math.min(newRange, totalRange));
     if (newRange === curRange) return; // already at limit

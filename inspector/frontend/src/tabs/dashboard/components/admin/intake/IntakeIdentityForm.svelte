@@ -5,6 +5,8 @@
      * then needs a display name (and optionally a URL).
      */
     import { untrack } from 'svelte';
+    import PhoneSelect from '../../../../../lib/components/mobile/PhoneSelect.svelte';
+    import { isPhone } from '../../../../../lib/stores/viewport';
     import type { PlanIdentity, PlanOption } from '../../../../../lib/types/generated/schemas';
 
     interface Props {
@@ -30,6 +32,17 @@
     let newSource = $state(untrack(() => !!identity.source && !isKnownSource(identity.source)));
     const sourceSelect = $derived(newSource ? NEW_SOURCE : (identity.source ?? ''));
     const channelKnown = $derived(channelOptions.some((o) => o.slug === identity.channel));
+
+    // Phone: the same choices as the native selects, for PhoneSelect.
+    const channelChoices = $derived([
+        ...(channelKnown ? [] : [{ value: identity.channel ?? '', label: identity.channel || '— choose —' }]),
+        ...channelOptions.map((o) => ({ value: o.slug, label: o.label })),
+    ]);
+    const sourceChoices = $derived([
+        ...(!newSource && !isKnownSource(identity.source) ? [{ value: '', label: '— choose —' }] : []),
+        ...sourceOptions.map((o) => ({ value: o.slug, label: o.label })),
+        { value: NEW_SOURCE, label: 'New source…' },
+    ]);
 
     function pickSource(value: string): void {
         if (value === NEW_SOURCE) {
@@ -71,6 +84,19 @@
             </label>
         {/if}
 
+        {#if $isPhone}
+            <!-- A div, not a label: PhoneSelect's card would re-trigger a label. -->
+            <div class="field">
+                <span>Channel</span>
+                <PhoneSelect label="Channel" value={identity.channel ?? ''} options={channelChoices}
+                    {disabled} onChange={(v) => (identity.channel = v)} />
+            </div>
+            <div class="field">
+                <span>Source</span>
+                <PhoneSelect label="Source" value={sourceSelect} options={sourceChoices}
+                    {disabled} onChange={pickSource} />
+            </div>
+        {:else}
         <label>
             <span>Channel</span>
             <select bind:value={identity.channel}>
@@ -95,6 +121,7 @@
                 <option value={NEW_SOURCE}>New source…</option>
             </select>
         </label>
+        {/if}
 
         <label>
             <span>Recording year</span>
@@ -126,8 +153,8 @@
     .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: var(--s-2) var(--s-3); }
     .new-source { padding: var(--s-2); border: 1px dashed var(--border-default); border-radius: var(--r-2); }
     .wide { grid-column: 1 / -1; }
-    label { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-    label > span { font-size: 10.5px; color: var(--text-faint); }
+    label, .field { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+    label > span, .field > span { font-size: 10.5px; color: var(--text-faint); }
     label em { font-style: normal; color: var(--text-muted); }
     input, select {
         width: 100%; padding: 4px 8px;
@@ -139,4 +166,13 @@
     input:focus, select:focus { outline: none; border-color: var(--accent); }
     input::placeholder { color: var(--text-faint); }
     input:disabled, select:disabled { opacity: 0.6; }
+    /* Phone: 44px fields at 16px (no zoom-on-focus). */
+    @media (max-width: 640px) {
+        .grid { grid-template-columns: minmax(0, 1fr); }
+        input, select {
+            min-height: 44px;
+            font-size: 16px;
+        }
+        label > span, .field > span { font-size: var(--fs-meta); }
+    }
 </style>

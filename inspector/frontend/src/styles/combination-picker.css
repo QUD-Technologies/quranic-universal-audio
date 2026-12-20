@@ -188,3 +188,47 @@
     color: var(--accent);
 }
 
+
+/* ---------- Phone (≤ 640px) ----------
+   Row: names (stacked chip) on the left, coverage / hours / aligned date in
+   the right column, then claimer / quality / review pills on their own line
+   below (the ::after is the line break). Layout of the top bar lives in
+   CombinationPicker's scoped styles. */
+@media (max-width: 640px) {
+    .picker-controls {
+        gap: var(--s-2);
+        padding: var(--s-2) var(--s-3);
+    }
+    .combo-row {
+        flex-wrap: wrap;
+        align-items: flex-start;
+        gap: 0 var(--s-3);
+        padding: var(--s-3) var(--s-4);
+    }
+    .combo-row > :first-child {
+        flex: 1 1 0;
+        min-width: 0;
+    }
+    /* Coverage · hours on one line, aligned date below: two lines, so the
+       figures never outgrow a one-name chip and push the pills down. */
+    .combo-row .row-figures {
+        order: 1;
+        display: grid;
+        grid-template-columns: auto auto;
+        column-gap: var(--s-2);
+        justify-items: end;
+    }
+    .combo-row .row-figures .aligned {
+        grid-column: 1 / -1;
+    }
+    .combo-row::after {
+        content: '';
+        order: 2;
+        flex-basis: 100%;
+    }
+    .combo-row > :not(:first-child):not(.row-figures) {
+        order: 3;
+        margin-top: var(--s-2);
+        margin-inline-end: var(--s-2);
+    }
+}

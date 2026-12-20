@@ -10,6 +10,13 @@
      * Owns the dashPort, binds the <audio> element, subscribes to
      * player-context for source changes, drives controls via dashPort,
      * and updates positionMs / isPlaying via port event subscriptions.
+     *
+     * Phones get two rows instead of the desktop grid: identity (slot
+     * `phone-identity`) + tab actions (`phone-actions`), then play · surah ·
+     * speed · `phone-more`. Every control is 40px with right-aligned 40px
+     * trailing columns, so the two rows' icons line up. The progress rail
+     * shows only when there is no filmstrip to seek with. The measured height
+     * is published as `--player-h` so the stack above it sits flush.
      */
     import { onDestroy, onMount } from 'svelte';
 
@@ -40,6 +47,7 @@
     import { exitLoop, loopTarget } from '../../playback/loop';
     import { recycleAsShadow } from '../../playback/shadow-audio';
     import {
+        recitationAvailable,
         recitationAyahAt,
         recitationAyahs,
         recitationAyahStarts,
@@ -59,12 +67,15 @@
         setSpeed,
     } from '../../stores/player-context';
     import { progressHoverMs, progressScrubMs } from '../../stores/progress-hover';
+    import { isPhone } from '../../stores/viewport';
     import type { PublicDelivery } from '../../types/generated/schemas';
     import { getActiveTab } from '../../utils/active-tab';
     import { TAB_NAMES } from '../../utils/constants';
     import { DASHBOARD_SPEEDS } from '../../utils/speed-control';
     import { getSurahInfo, surahInfoReady } from '../../utils/surah-info';
+    import MobileIcon from '../mobile/MobileIcon.svelte';
     import HighlightColorPicker from './HighlightColorPicker.svelte';
+    import LoadingSpinner from './LoadingSpinner.svelte';
     import PlayerControls from './PlayerControls.svelte';
     import PlayerMetaChip from './PlayerMetaChip.svelte';
     import PlayerProgress from './PlayerProgress.svelte';
@@ -614,13 +625,75 @@
     // (a numeric HUD chip, not flowing prose), so RTL never reorders it.
     $: speedLabel = tr(lang, localizeDigits(`${$playerContext.speed}×`));
     $: downloadLabel = tr(lang, m.common_player_download_label());
+    $: playLabel = tr(lang, $playerContext.isPlaying ? m.common_action_pause() : m.common_action_play());
+    $: canPlay = $playerContext.delivery !== null && $playerContext.surahNum !== null;
+
+    // Phone: publish the real player height so NowReciting and the tab
+    // paddings stack flush on it. Desktop (and a hidden player, height 0)
+    // falls back to the static `--player-h` token.
+    let playerH = 0;
+    $: syncPlayerHeight($isPhone ? playerH : 0);
+    function syncPlayerHeight(h: number): void {
+        const root = document.documentElement.style;
+        if (h > 0) root.setProperty('--player-h', `${h}px`);
+        else root.removeProperty('--player-h');
+    }
+    onDestroy(() => syncPlayerHeight(0));
 </script>
 
 <div
     class="player"
+    class:phone={$isPhone}
     class:has-reciter={$playerContext.reciter !== null}
     style={accentVarText($recitationConfigStore.highlightColor, $theme$)}
+    bind:offsetHeight={playerH}
 >
+    {#if $isPhone}
+        {#if !$recitationAvailable}
+            <PlayerProgress
+                positionMs={$playerContext.positionMs}
+                durationMs={$playerContext.durationMs}
+                on:seek={onSeekFromBar}
+            />
+        {/if}
+        <div class="prow">
+            <div class="pid"><slot name="phone-identity" /></div>
+            <slot name="phone-actions" />
+        </div>
+        <div class="prow">
+            <button
+                type="button"
+                class="pplay"
+                aria-label={playLabel}
+                aria-busy={$playerContext.isLoading}
+                disabled={!canPlay || $playerContext.isLoading}
+                on:click={togglePlay}
+            >{#if $playerContext.isLoading}<LoadingSpinner color="var(--accent-fg)" />{:else}<MobileIcon
+                    name={$playerContext.isPlaying ? 'pause' : 'play'} size={22} />{/if}</button>
+            <div class="surah-trigger-wrap psurah" use:clickOutside={() => (surahPopoverOpen = false)}>
+                <SurahPicker
+                    surahNums={surahNums}
+                    value={$playerContext.surahNum}
+                    label={surahTriggerLabel}
+                    hasValue={!!$playerContext.surahNum}
+                    disabled={surahNums.length === 0}
+                    open={surahPopoverOpen}
+                    ontoggle={() => (surahPopoverOpen = !surahPopoverOpen)}
+                    onchange={onSurahChange}
+                    onhover={warmSurah}
+                />
+            </div>
+            <button
+                type="button"
+                class="speed-btn pspeed"
+                dir="ltr"
+                on:click={cycleSpeed}
+                title={speedTitle}
+                aria-label={speedTitle}
+            >{speedLabel}</button>
+            <slot name="phone-more" download={downloadSurah} {canDownload} />
+        </div>
+    {:else}
     <PlayerProgress
         positionMs={$playerContext.positionMs}
         durationMs={$playerContext.durationMs}
@@ -735,6 +808,7 @@
             </div>
         </div>
     </div>
+    {/if}
 
     <audio bind:this={audioEl} preload="none"></audio>
 </div>
@@ -742,7 +816,8 @@
 <style>
     .player {
         position: fixed;
-        bottom: 0;
+        /* lifted above the phone Dashboard links strip (0 elsewhere) */
+        bottom: var(--shell-links-h, 0px);
         left: 0;
         right: 0;
         background: var(--panel);
@@ -848,4 +923,67 @@
      * combination picker on click — losing the bucket button doesn't
      * cost a navigation affordance. */
     audio { display: none; }
+
+    /* ── Phone: two rows of 40px controls ─────────────────────────────── */
+    .player.phone {
+        gap: var(--s-2);
+        padding: var(--s-2) var(--s-3);
+        box-shadow: none;
+    }
+    /* The rail (shown only without a filmstrip) gets a finger-sized hit row. */
+    .player.phone :global(.progress .bar) { height: 28px; }
+    /* Same gap + same 40px trailing widths in both rows, so the trailing
+       icon columns line up from the inline-end edge. `stretch` keeps every
+       control on one top/bottom edge when a wrapping name grows the row. */
+    .prow {
+        display: flex;
+        align-items: stretch;
+        gap: var(--s-2);
+        min-height: 40px;
+    }
+    .pid {
+        flex: 1 1 auto;
+        min-width: 0;
+        display: flex;
+    }
+    .pplay {
+        flex: 0 0 40px;
+        width: 40px;
+        height: 40px;
+        align-self: center;
+        display: grid;
+        place-items: center;
+        padding: 0;
+        color: var(--accent-fg);
+        background: var(--accent);
+        border: 0;
+        border-radius: 50%;
+        cursor: pointer;
+    }
+    .pplay:disabled { opacity: 0.35; cursor: not-allowed; }
+    .pplay[aria-busy='true']:disabled { opacity: 1; cursor: progress; }
+    .psurah {
+        flex: 1 1 auto;
+        min-width: 0;
+        display: flex;
+    }
+    .psurah :global(.surah-picker) { flex: 1 1 auto; display: flex; min-width: 0; }
+    .psurah :global(.trigger) {
+        flex: 1 1 auto;
+        justify-content: center;
+        min-width: 0;
+        min-height: 40px;
+        font-size: var(--fs-body);
+        background: var(--panel-2);
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+    .pspeed {
+        flex: 0 0 40px;
+        min-width: 0;
+        width: 40px;
+        padding: 0;
+        font-size: 12px;
+        background: var(--panel-2);
+    }
 </style>

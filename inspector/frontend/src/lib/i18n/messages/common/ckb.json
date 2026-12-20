@@ -394,5 +394,15 @@
   "common_review_pill_low": "دڵنیایی نزم {count}",
   "common_review_pill_low_hint": "{under} لە خوار سنووری دڵنیایی بنەڕەت · {v2} دڵنیایی نزم v2",
   "common_review_pill_flagged": "نیشانەکراو {count}",
-  "common_review_pill_flagged_hint": "بەشەکان بە نیشانەیەکی کراوە"
+  "common_review_pill_flagged_hint": "بەشەکان بە نیشانەیەکی کراوە",
+  "common_picker_filter_button": "پاڵاوتن و ڕیزکردن",
+  "common_picker_filter_button_active": "پاڵاوتن و ڕیزکردن، {count} چالاک",
+  "common_picker_reset": "ڕێکخستنەوە",
+  "common_picker_show_results": "پیشاندانی ئەنجامەکان ({count})",
+  "common_picker_search_placeholder_short": "گەڕان بۆ قورئانخوێن",
+  "common_player_open_in_timestamps": "کردنەوە لە نیشانەکاتەکان",
+  "common_player_more_title": "زیاتر",
+  "common_player_section_line": "هێڵی خوێندنەوە",
+  "common_player_section_playback": "لێدان",
+  "common_player_upcoming": "دەقی داهاتوو"
 }

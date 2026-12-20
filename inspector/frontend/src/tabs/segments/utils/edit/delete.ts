@@ -11,6 +11,7 @@
 
 import { get } from 'svelte/store';
 
+import * as m from '../../../../lib/paraglide/messages';
 import type { Segment } from '../../../../lib/types/view-models';
 import { applyCommand } from '../../domain/apply-command';
 import {
@@ -49,7 +50,7 @@ export function deleteSegment(
     const currentChapter = parseInt(chStr);
     const label = seg.chapter ? `${seg.chapter}:#${seg.index}` : `#${seg.index}`;
 
-    if (!confirm(`Delete segment ${label} (${formatRef(seg.matched_ref) || 'no match'})?`)) return;
+    if (!confirm(m.segments_row_delete_confirm({ label, ref: formatRef(seg.matched_ref) }))) return;
 
     const uid = seg.segment_uid;
     if (!uid) { return; }

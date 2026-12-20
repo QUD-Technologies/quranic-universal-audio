@@ -95,4 +95,9 @@
     }
     .text { font-size: var(--fs-meta); color: var(--text-secondary); line-height: var(--lh-normal); }
     .check.checked .text { color: var(--text-primary); }
+    @media (max-width: 640px) {
+        .lede,
+        .text { font-size: var(--fs-body); }
+        .box { width: 20px; height: 20px; }
+    }
 </style>

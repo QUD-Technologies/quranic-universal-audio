@@ -25,6 +25,11 @@ export const EDIT_MIN_DURATION_MS = 50;
 export const EDIT_NUDGE_MS = 50;
 /** Hit radius for trim drag handles (px). */
 export const TRIM_HANDLE_HIT_RADIUS_PX = 12;
+/** Hit radius for split cursor lines under a mouse (px). */
+export const SPLIT_CURSOR_HIT_RADIUS_PX = 15;
+/** Hit radius for trim / split handles under a finger, in CSS px (converted
+ *  to canvas px at hit time). A fingertip covers ~44 px, so half of that. */
+export const TOUCH_HANDLE_HIT_RADIUS_CSS_PX = 22;
 
 /** Minimum visible window for trim-canvas mouse-wheel zoom (ms). At this
  *  width, further wheel-in is a no-op. 500 ms keeps even fast-recitation

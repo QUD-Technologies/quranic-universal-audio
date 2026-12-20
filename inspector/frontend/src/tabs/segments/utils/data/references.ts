@@ -3,6 +3,7 @@ import { get } from 'svelte/store';
 import type { SpecialName } from '../../../../lib/recitation-animation/special-label';
 import { type QuranRefs, quranRefs } from '../../../../lib/refs/quran-refs';
 import type { Ref, VerseRef } from '../../../../lib/types/view-models';
+import * as m from '../../../../lib/paraglide/messages';
 import { _ARABIC_DIGITS } from '../constants';
 
 /** Parsed canonical segment ref. */
@@ -237,7 +238,7 @@ export function _addVerseMarkers(text: string | null | undefined, ref: Ref | nul
 }
 
 export function formatRef(ref: Ref | null | undefined, vwc?: VerseWordCounts): string {
-    if (!ref) return '(no match)';
+    if (!ref) return m.segments_row_no_match_fallback();
     if (!vwc) return ref;
     const parts = ref.split('-');
     if (parts.length !== 2 || !parts[0] || !parts[1]) return ref;

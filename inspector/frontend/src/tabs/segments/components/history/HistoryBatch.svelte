@@ -39,7 +39,9 @@
     import { deriveOpIssueDelta } from '../../utils/validation/classified-issues';
     import SegmentRow from '../list/SegmentRow.svelte';
     import GuideFlagButton from './GuideFlagButton.svelte';
+    import { isPhone } from '../../../../lib/stores/viewport';
     import HistoryOp from './HistoryOp.svelte';
+    import HistorySeparator from './HistorySeparator.svelte';
 
     // Props ------------------------------------------------------------------
 
@@ -200,6 +202,9 @@
                             />
                         {/if}
                     </div>
+                    {#if $isPhone}
+                        <HistorySeparator before={group.length} after={0} />
+                    {/if}
                     <div class="seg-history-after">
                         {#if canExpandStrip}
                             <button

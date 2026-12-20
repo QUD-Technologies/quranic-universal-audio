@@ -50,9 +50,12 @@
         stagedSplitFor,
         savedPicks,
     } from '../../utils/validation/staged-split';
+    import { isPhone } from '../../../../lib/stores/viewport';
+    import type { PhoneAction } from '../mobile/PhoneRowActions.svelte';
     import SegmentRow from '../list/SegmentRow.svelte';
     import BoundaryEvidence from './BoundaryEvidence.svelte';
     import WaslBoundary from './WaslBoundary.svelte';
+    import CardActionLabel from '../mobile/CardActionLabel.svelte';
 
     const dispatch = createEventDispatcher<{ contextchange: boolean }>();
 
@@ -475,6 +478,10 @@
         : m.segments_validation_ignore_default_title());
     $: ignoreButtonLabel = tr($localeStore, isAlreadyIgnored ? m.segments_validation_ignored_label() : m.segments_validation_ignore_button());
     $: contextToggleLabel = tr($localeStore, showContext ? m.segments_validation_hide_context_button() : m.segments_validation_show_context_button());
+    // Phone: Context rides the lead row's icon actions instead of a wide button.
+    let contextAction: PhoneAction[] = [];
+    $: contextAction = [{ key: 'context', icon: 'context', label: contextToggleLabel, onClick: toggleContext, pressed: showContext }];
+    $: contextShortLabel = tr($localeStore, m.segments_mobile_context_short());
 </script>
 
 <div style:opacity={isAlreadyIgnored || settled ? 0.5 : null}>
@@ -504,6 +511,7 @@
             {@const memStaged = isStagedSegment(mem)}
             <SegmentRow
                 seg={mem}
+                phoneExtraActions={i === 0 ? contextAction : []}
                 showGotoBtn={true}
                 showPlayBtn={true}
                 showChapter={true}
@@ -560,13 +568,18 @@
                 class="val-action-btn ignore-btn"
                 disabled={isAlreadyIgnored || isDirtySegment}
                 title={ignoreTitle}
+                aria-label={ignoreButtonLabel}
                 use:editGate
                 on:click={handleIgnore}
-            >{ignoreButtonLabel}</button>
+            ><CardActionLabel icon="ignore" short={ignoreButtonLabel} full={ignoreButtonLabel} /></button>
         {/if}
-        <button
-            class="val-action-btn val-action-btn-muted val-ctx-toggle-btn"
-            on:click={toggleContext}
-        >{contextToggleLabel}</button>
+        {#if !$isPhone}
+            <button
+                class="val-action-btn val-action-btn-muted val-ctx-toggle-btn"
+                aria-label={contextToggleLabel}
+                aria-pressed={showContext}
+                on:click={toggleContext}
+            ><CardActionLabel icon="context" short={contextShortLabel} full={contextToggleLabel} /></button>
+        {/if}
     </div>
 </div>

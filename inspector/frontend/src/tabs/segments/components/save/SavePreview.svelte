@@ -51,10 +51,10 @@
     ) as DisplayEntry[];
 
     // Summary stat cards ----------------------------------------------------
-    $: summaryCards = tr($localeStore, computeSummarycards());
+    $: summaryCards = tr($localeStore, computeSummarycards($savePreviewData));
 
-    function computeSummarycards(): Array<{ value: number | string; label: string }> | null {
-        const d = $savePreviewData;
+    // `d` is a parameter so the reactive line above re-runs when the preview data arrives.
+    function computeSummarycards(d: typeof $savePreviewData): Array<{ value: number | string; label: string }> | null {
         if (!d) return null;
         return [
             { value: d.summary.total_operations, label: m.segments_save_preview_stat_operations() },

@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { createEventDispatcher, onDestroy, onMount, tick } from 'svelte';
+    import { type Component, createEventDispatcher, onDestroy, onMount, tick } from 'svelte';
     import { get } from 'svelte/store';
 
     import { recordGuideViewed } from '../../../../lib/api/guide-views';
@@ -15,6 +15,7 @@
     import EditingGuideContentAr from '../../guides/editing/EditingGuideContent.ar.svelte';
     import FlaggingGuideContent from '../../guides/editing/FlaggingGuideContent.svelte';
     import FlaggingGuideContentAr from '../../guides/editing/FlaggingGuideContent.ar.svelte';
+    import MobileGuideContent from '../../guides/editing/MobileGuideContent.svelte';
     import { getGuideExample } from '../../guides/examples';
     import { exampleContextLabel, exampleDescription, exampleTitle } from '../../guides/examples/example-labels';
     import { guideTitleFromBlocks, parseGuideSource } from '../../guides/parser';
@@ -34,16 +35,17 @@
     // Custom guide bodies, keyed by the `::component{name="…"}` directive name.
     // Lets a guide (the editing guide) render a bespoke illustrated component
     // instead of the data-driven example cards.
-    const GUIDE_COMPONENTS: Record<string, typeof EditingGuideContent> = {
+    const GUIDE_COMPONENTS: Record<string, Component> = {
         'editing-guide': EditingGuideContent,
         'flagging-demo': FlaggingGuideContent,
+        'mobile-guide': MobileGuideContent,
         overview: OverviewContent,
     };
 
     // Locale-aware body pick: the illustrated editing/flagging guides have Arabic
     // sibling components (their prose is inline, not message-keyed). OverviewContent
     // localizes itself (picks overview.ar.md), so it needs no sibling.
-    function guideComponent(name: string, locale: string): typeof EditingGuideContent | null {
+    function guideComponent(name: string, locale: string): Component | null {
         if (locale === 'ckb') {
             if (name === 'editing-guide') return EditingGuideContentCkb;
             if (name === 'flagging-demo') return FlaggingGuideContentCkb;
@@ -489,6 +491,26 @@
         .accordion-guide-body {
             padding-inline-start: 14px;
             padding-inline-end: 14px;
+        }
+    }
+
+    /* Phone: full-screen. */
+    @media (max-width: 640px) {
+        .accordion-guide-backdrop {
+            padding: 0;
+        }
+        .accordion-guide-modal {
+            width: 100vw;
+            height: 100dvh;
+            max-height: none;
+            border: none;
+            border-radius: 0;
+        }
+    }
+    @media (max-width: 640px) {
+        .accordion-guide-close {
+            min-width: 44px;
+            min-height: 44px;
         }
     }
 </style>

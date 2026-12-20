@@ -394,5 +394,15 @@
   "common_review_pill_low": "Low conf {count}",
   "common_review_pill_low_hint": "{under} under the default confidence threshold · {v2} Low Confidence v2",
   "common_review_pill_flagged": "Flagged {count}",
-  "common_review_pill_flagged_hint": "Segments with an open flag"
+  "common_review_pill_flagged_hint": "Segments with an open flag",
+  "common_picker_filter_button": "Filter & sort",
+  "common_picker_filter_button_active": "Filter & sort, {count} active",
+  "common_picker_reset": "Reset",
+  "common_picker_show_results": "Show results ({count})",
+  "common_picker_search_placeholder_short": "Search reciters",
+  "common_player_open_in_timestamps": "Open in Timestamps",
+  "common_player_more_title": "More",
+  "common_player_section_line": "Reading line",
+  "common_player_section_playback": "Playback",
+  "common_player_upcoming": "Upcoming text"
 }

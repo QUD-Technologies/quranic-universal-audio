@@ -122,6 +122,10 @@ import type { Segment } from '../../../../lib/types/view-models';
     import SplitPanel from '../edit/SplitPanel.svelte';
     import TrimPanel from '../edit/TrimPanel.svelte';
     import TimeRange from './TimeRange.svelte';
+    import { isPhone } from '../../../../lib/stores/viewport';
+    import PhoneRefEditor from '../mobile/PhoneRefEditor.svelte';
+    import PhoneRowActions, { type PhoneAction } from '../mobile/PhoneRowActions.svelte';
+    import MobileIcon from '../../../../lib/components/mobile/MobileIcon.svelte';
 
     // ---- Required ----
     export let seg: Segment;
@@ -130,6 +134,9 @@ import type { Segment } from '../../../../lib/types/view-models';
     export let showChapter: boolean = false;
     export let showPlayBtn: boolean = true;
     export let showGotoBtn: boolean = false;
+    /** Phone only: card-level actions (e.g. an issue card's Context toggle)
+     *  appended to this row's icon actions. */
+    export let phoneExtraActions: PhoneAction[] = [];
     export let isContext: boolean = false;
     export let contextLabel: string = '';
     export let isNeighbour: boolean = false;
@@ -281,6 +288,15 @@ import type { Segment } from '../../../../lib/types/view-models';
     // inside the row, the `.seg-edit-target` class binding, and the hiding of
     // the row control footer during persistent drag modes.
     $: isEditingThisRow = isInitiatingEditRow && $editMode !== null;
+    // Phone: entering trim/split brings the card to the top of the list so
+    // the canvas and its Cancel/Apply bar are fully in view.
+    let phoneEditScrolled: string | null = null;
+    $: if (!isEditingThisRow) phoneEditScrolled = null;
+    $: if ($isPhone && isEditingThisRow && ($editMode === 'trim' || $editMode === 'split')
+        && phoneEditScrolled !== $editMode) {
+        phoneEditScrolled = $editMode;
+        void tick().then(() => rowEl?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
+    }
     $: editSegCanvas = canvasEl as SegCanvas | undefined;
 
     // Derived values. Seg-derived reactives also subscribe to $segAllData via
@@ -347,6 +363,8 @@ import type { Segment } from '../../../../lib/types/view-models';
         $quranRefs?.verse_word_counts,
         $quranRefs?.verse_marker_prefix ?? '۝',
     );
+    $: canEditWordTimings = $isSampleMode && instanceRole === 'main' && reviewWordTimings.length > 0
+        && reviewDisplayWords.length === reviewWordTimings.length;
     // Outside review samples the highlight follows the stored segment times.
     $: if (!$isSampleMode) ensureWordTimes($selectedReciter, rowChapter);
     $: storedWords = $isSampleMode ? [] : timesForCard($wordTimes, rowChapter, seg);
@@ -524,7 +542,10 @@ import type { Segment } from '../../../../lib/types/view-models';
     $: mergeDownButtonLabel = tr($localeStore, m.segments_row_merge_down_button());
     $: editRefButtonLabel = tr($localeStore, m.segments_row_edit_ref_button());
     $: flagPlaceholder = tr($localeStore, m.segments_row_flag_placeholder());
-    $: flagHint = tr($localeStore, isFlagged ? m.segments_row_flag_hint_clear() : m.segments_row_flag_hint_required());
+    // "Comment required" only while the draft is still empty.
+    $: flagHint = isFlagged
+        ? tr($localeStore, m.segments_row_flag_hint_clear())
+        : (flagDraft.trim() ? '' : tr($localeStore, m.segments_row_flag_hint_required()));
     $: flagApplyLabel = tr($localeStore, isFlagged && flagDraft.trim().length === 0
         ? m.segments_row_flag_remove_button()
         : isFlagged ? m.segments_row_flag_update_button() : m.segments_row_flag_apply_button());
@@ -577,7 +598,8 @@ import type { Segment } from '../../../../lib/types/view-models';
     $: rowFlashKey = chapterIndexKey(rowChapter, seg.index);
     $: isFlashing = !readOnly && $flashSegmentIndices.has(rowFlashKey);
     $: highlighted = isPlaying || isFlashing;
-    $: playGlyph = (previewPlaying || (isPlaying && $isMainAudioPlaying))
+    $: playActive = previewPlaying || (isPlaying && $isMainAudioPlaying);
+    $: playGlyph = playActive
         ? '\u25A0'
         : '\u25B6';
 
@@ -1106,11 +1128,38 @@ import type { Segment } from '../../../../lib/types/view-models';
         }
     }
 
+    // ---------------------------------------------------------------------
+    // Phone card (≤ 640px): one icon row instead of the play/flag stack +
+    // 3×2 text grid. Edit Ref moves to the ✎ beside the ref, Play (and Go to
+    // chapter, on validation cards) to the meta line. Flag joins the row once the card is focused or flagged.
+    // ---------------------------------------------------------------------
+    $: phoneShowFlag = !isContext && (highlighted || isFlagged || flagEditing);
+    let phoneActions: PhoneAction[] = [];
+    $: phoneActions = isContext ? [] : [
+        { key: 'adjust', icon: 'adjust' as const, label: adjustButtonLabel, onClick: onAdjustClick, gated: true },
+        { key: 'split', icon: (isAutoSplit ? 'auto' : 'split') as 'auto' | 'split', label: splitButtonLabel, onClick: onSplitClick, gated: true, tone: isAutoSplit ? 'accent' as const : undefined },
+        {
+            key: 'merge', icon: 'merge' as const, label: tr($localeStore, m.segments_row_merge_button()), gated: true,
+            choices: [
+                { key: 'merge-prev', icon: 'merge-up' as const, label: tr($localeStore, m.segments_row_merge_prev_choice()), title: mergePrevTitle, disabled: mergePrevDisabled, onClick: onMergePrevClick },
+                { key: 'merge-next', icon: 'merge-down' as const, label: tr($localeStore, m.segments_row_merge_next_choice()), title: mergeNextTitle, disabled: mergeNextDisabled, onClick: onMergeNextClick },
+            ],
+        },
+        { key: 'delete', icon: 'delete' as const, label: deleteButtonLabel, onClick: onDeleteClick, gated: true, tone: 'danger' as const },
+        ...(canEditWordTimings ? [{ key: 'word-times', icon: 'timing' as const, label: tr($localeStore, m.segments_word_edit_button()), onClick: toggleWordEditor, gated: true, disabled: !!$editMode }] : []),
+        ...phoneExtraActions,
+        ...(phoneShowFlag ? [{ key: 'flag', icon: 'flag' as const, label: flagAriaLabel, onClick: openFlagEditor, tone: 'warn' as const, pressed: isFlagged, disabled: isFlagged && !canEditFlag }] : []),
+    ];
+
     function onRowClick(e: MouseEvent): void {
         if (wordEditing) return;
         if (get(editMode) || readOnly) return;
         const t = e.target as Element;
         if (t.closest('.seg-row-controls') || t.closest('canvas') || t.closest('.seg-text-ref')) return;
+        if (t.closest('.seg-meta-btn') || t.closest('.seg-flag-editor')) return;
+        // Phone: a tap on the focused card is not a restart — the explicit
+        // play/pause in its meta line owns playback once the card is active.
+        if (get(isPhone) && highlighted) return;
         playFromSegment(seg.index, rowChapter, staged ? seg.time_start : undefined, {
             isAccordionPlay: instanceRole !== 'main',
             accordionSiblings,
@@ -1267,6 +1316,37 @@ import type { Segment } from '../../../../lib/types/view-models';
             <TrimPanel {seg} canvas={editSegCanvas} />
         {:else if isEditingThisRow && $editMode === 'split' && editSegCanvas}
             <SplitPanel {seg} canvas={editSegCanvas} />
+        {:else if !readOnly && $isPhone}
+            {#if phoneActions.length > 0}
+                <div class="seg-row-controls seg-row-controls-phone">
+                    <PhoneRowActions actions={phoneActions} />
+                </div>
+            {/if}
+            {#if isFlagged && !flagEditing}
+                <div class="seg-flag-note">
+                    <MobileIcon name="flag" size={14} />
+                    <span>{seg.flag?.comment}</span>
+                </div>
+            {/if}
+            {#if flagEditing}
+                <!-- svelte-ignore a11y-click-events-have-key-events a11y-no-static-element-interactions -->
+                <div class="seg-flag-editor" on:click={(e) => e.stopPropagation()}>
+                    <textarea
+                        class="seg-flag-input"
+                        bind:value={flagDraft}
+                        rows="3"
+                        placeholder={flagPlaceholder}
+                        on:keydown={onFlagKeydown}
+                    ></textarea>
+                    <div class="seg-flag-editor-foot">
+                        <span class="seg-flag-hint">{flagHint}</span>
+                        <span class="seg-flag-editor-actions">
+                            <button class="btn btn-sm seg-flag-cancel" on:click|stopPropagation={cancelFlagEditor}>{tr($localeStore, m.common_action_cancel())}</button>
+                            <button class="btn btn-sm seg-flag-apply" disabled={flagApplyDisabled} on:click|stopPropagation={applyFlagEditor}>{flagApplyLabel}</button>
+                        </span>
+                    </div>
+                </div>
+            {/if}
         {:else if !readOnly}
             <div class="seg-row-controls">
                 {#if showPlayBtn || showGotoBtn || !isContext}
@@ -1304,7 +1384,7 @@ import type { Segment } from '../../../../lib/types/view-models';
                             </span>
                         {/if}
                     </div>
-                        {#if $isSampleMode && instanceRole === 'main' && reviewWordTimings.length > 0 && reviewDisplayWords.length === reviewWordTimings.length}
+                        {#if canEditWordTimings}
                             <button class="btn btn-sm seg-word-edit-btn" class:is-open={wordEditing} use:editGate
                                 disabled={!!$editMode && !wordEditing}
                                 on:click|stopPropagation={toggleWordEditor}>{tr($localeStore, wordEditing ? m.segments_word_close_button() : m.segments_word_edit_button())}</button>
@@ -1366,17 +1446,38 @@ import type { Segment } from '../../../../lib/types/view-models';
             <div class="seg-text-header">
                 <span class="seg-text-index">{indexLabel}</span>
                 <span class="seg-text-sep">|</span>
-                {#if isEditingThisRow && $editMode === 'reference'}
+                {#if isEditingThisRow && $editMode === 'reference' && !$isPhone}
                     <ReferenceEditor {seg} on:preview={(e) => previewState = e.detail} />
                 {:else}
                     <!-- svelte-ignore a11y-click-events-have-key-events a11y-no-static-element-interactions -->
                     <span class="seg-text-ref" class:seg-history-changed={changedRef} use:editGate on:click={onRefTextClick}>{formatRef(seg.matched_ref, $quranRefs?.verse_word_counts)}</span>
+                    {#if $isPhone && !readOnly && !isContext}
+                        <button type="button" class="seg-meta-btn seg-ref-edit-btn" aria-label={editRefButtonLabel}
+                            title={editRefButtonLabel} use:editGate on:click={onEditRefClick}><MobileIcon name="edit" size={16} /></button>
+                    {/if}
+                    {#if isEditingThisRow && $editMode === 'reference' && $isPhone}
+                        <PhoneRefEditor {seg} chapter={rowChapter} />
+                    {/if}
                 {/if}
                 <span class="seg-text-sep">|</span>
                 <span class="seg-text-conf {confClass}" class:seg-history-changed={changedConf}>{confText}</span>
                 {#each rowChips as chip (chip)}
                     <span class="seg-chip" class:seg-chip-warn={chip !== 'repetition'}>{chipLabel(chip)}</span>
                 {/each}
+                {#if $isPhone && !readOnly && (showPlayBtn || (showGotoBtn && !isContext))}
+                    <span class="seg-meta-trail">
+                        {#if showGotoBtn && !isContext}
+                            <button type="button" class="seg-meta-btn seg-meta-goto" aria-label={gotoButtonLabel}
+                                title={gotoButtonLabel} on:click={onGotoClick}><MobileIcon name="goto" size={18} /></button>
+                        {/if}
+                        {#if showPlayBtn}
+                            <button type="button" class="seg-meta-btn seg-meta-play" class:is-playing={playActive}
+                                aria-label={playButtonTitle} title={playButtonTitle} on:click={onPlayClick}>
+                                <MobileIcon name={playActive ? 'pause' : 'play'} size={18} />
+                            </button>
+                        {/if}
+                    </span>
+                {/if}
             </div>
             <div class="seg-text-times" class:seg-history-changed={changedDur} title={durTitle}>
                 <TimeRange
@@ -1425,6 +1526,79 @@ import type { Segment } from '../../../../lib/types/view-models';
 </div>
 
 <style>
+    /* ---- Phone card (≤ 640px) ---- */
+    .seg-meta-btn {
+        display: inline-grid;
+        place-items: center;
+        width: 36px;
+        height: 40px; /* one height with goto + play on the meta line */
+        padding: 0;
+        color: var(--accent);
+        background: transparent;
+        border: 1px solid transparent;
+        border-radius: var(--r-2);
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+    }
+    .seg-ref-edit-btn {
+        margin-inline-start: -6px;
+    }
+    /* Go to + Play: pinned to the line end and never split across lines. */
+    .seg-meta-trail {
+        display: inline-flex;
+        align-items: center;
+        gap: 2px;
+        margin-inline-start: auto;
+    }
+    .seg-meta-play {
+        width: 40px;
+        height: 40px;
+        background: var(--panel-2);
+        border-color: var(--border-default);
+        border-radius: 50%;
+    }
+    /* Narrow so goto + play still fit beside a long cross-verse ref. */
+    .seg-meta-goto {
+        width: 30px;
+        height: 40px;
+    }
+    :global([dir='rtl']) .seg-meta-goto :global(svg) {
+        transform: scaleX(-1);
+    }
+    .seg-meta-play.is-playing {
+        color: var(--accent-fg);
+        background: var(--accent);
+        border-color: var(--accent);
+    }
+    .seg-row-controls-phone {
+        display: block;
+    }
+    .seg-flag-note {
+        display: flex;
+        align-items: flex-start;
+        gap: 6px;
+        padding: 6px 8px;
+        font-size: var(--fs-meta);
+        line-height: var(--lh-normal);
+        color: var(--text-primary);
+        background: var(--state-warn-bg);
+        border: 1px solid var(--state-warn-border);
+        border-radius: var(--r-2);
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+    }
+    .seg-flag-note :global(.mobile-icon) {
+        margin-top: 2px;
+        color: var(--state-warn-fg);
+    }
+    @media (max-width: 640px) {
+        .seg-flag-input {
+            font-size: 16px; /* below 16px iOS zooms the page on focus */
+        }
+        .seg-flag-editor-actions .btn {
+            min-height: 44px;
+        }
+    }
     .seg-word-timing-pending {
         display: inline-flex;
         vertical-align: middle;

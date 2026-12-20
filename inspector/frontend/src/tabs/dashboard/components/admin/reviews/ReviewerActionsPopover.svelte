@@ -638,4 +638,34 @@
         color: var(--text-muted);
     }
     .btn-cancel:hover:not(:disabled) { color: var(--text-primary); border-color: var(--border-default); }
+    /* Phone: a centered card over the page (no anchor that can run off
+     * screen); every row and button is a 40–44px target. */
+    @media (max-width: 640px) {
+        .popover {
+            position: fixed;
+            top: 50%;
+            left: var(--s-3);
+            right: var(--s-3);
+            transform: translateY(-50%);
+            min-width: 0;
+            max-width: none;
+            max-height: 80dvh;
+            overflow-y: auto;
+            z-index: 160;
+            box-shadow: 0 24px 64px oklch(0 0 0 / 0.5);
+        }
+        .menu-item,
+        .user-row {
+            min-height: 44px;
+        }
+        .search {
+            min-height: 44px;
+        }
+        .back,
+        .link-btn,
+        .btn-primary,
+        .btn-cancel {
+            min-height: 40px;
+        }
+    }
 </style>

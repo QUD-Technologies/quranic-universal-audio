@@ -33,7 +33,9 @@
     import { classifiedIssuesOf } from '../../utils/validation/classified-issues';
     import SegmentRow from '../list/SegmentRow.svelte';
     import GuideFlagButton from './GuideFlagButton.svelte';
+    import { isPhone } from '../../../../lib/stores/viewport';
     import HistoryArrows from './HistoryArrows.svelte';
+    import HistorySeparator from './HistorySeparator.svelte';
     import JoinVerdicts from './JoinVerdicts.svelte';
 
     // Props ------------------------------------------------------------------
@@ -105,6 +107,12 @@
             hlEnd: leaf.time_end,
         };
     }
+
+    // Phone separator count: a merge chain shows only its root card, but
+    // the label states how many segments went in.
+    $: separatorBefore = isMerge
+        ? (chain.ops.find(co => co.op.op_type === 'merge_segments')?.op.targets_before?.length ?? 1)
+        : (rootSnap ? 1 : 0);
 
     // Merge highlight for the result card
     $: leafMergeHL = (() => {
@@ -221,7 +229,7 @@
             <span class="seg-history-batch-time">{chainDateLabel}</span>
         {/if}
         {#if chapter != null}
-            <span class="seg-history-batch-chapter">{surahOptionText(chapter)}</span>
+            <span class="seg-history-batch-chapter">{surahOptionText(chapter, $localeStore)}</span>
         {/if}
         <span class="seg-history-batch-ops-count">{chainBadgeText}</span>
         {#each valDelta.improved as cat}
@@ -270,13 +278,17 @@
                 {/if}
             </div>
 
-            <div class="seg-history-arrows">
-                <HistoryArrows
-                    beforeCards={arrowsBefore}
-                    afterCards={arrowsAfter}
-                    emptyEl={null}
-                />
-            </div>
+            {#if $isPhone}
+                <HistorySeparator before={separatorBefore} after={leafSnaps.length} />
+            {:else}
+                <div class="seg-history-arrows">
+                    <HistoryArrows
+                        beforeCards={arrowsBefore}
+                        afterCards={arrowsAfter}
+                        emptyEl={null}
+                    />
+                </div>
+            {/if}
 
             <div class="seg-history-after">
                 {#if leafSnaps.length === 0}

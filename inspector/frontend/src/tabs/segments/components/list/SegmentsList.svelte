@@ -413,7 +413,7 @@
                     <div class="seg-silence-gap-wrapper">
                         <div class="seg-silence-gap">
                             &#9208; {Math.round(t?.silence_after_ms ?? 0)}ms
-                            (raw: {Math.round(t?.silence_after_raw_ms ?? 0)}ms)
+                            <span class="seg-silence-raw">(raw: {Math.round(t?.silence_after_raw_ms ?? 0)}ms)</span>
                         </div>
                     </div>
                 {/if}

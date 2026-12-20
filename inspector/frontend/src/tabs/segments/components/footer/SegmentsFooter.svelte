@@ -32,6 +32,7 @@
     import LoadingSpinner from '../../../../lib/components/player/LoadingSpinner.svelte';
     import SurahPicker from '../../../../lib/components/player/SurahPicker.svelte';
     import ReciterChip from '../../../../lib/components/ReciterChip.svelte';
+    import PhoneReciterIdentity from '../../../../lib/components/mobile/PhoneReciterIdentity.svelte';
     import Icon from '../../../../lib/icons/Icon.svelte';
     import type { IconName } from '../../../../lib/icons/index';
     import { editingMode } from '../../../../lib/stores/editing-mode';
@@ -86,6 +87,9 @@
     import QualityStatusControl from './QualityStatusControl.svelte';
     import MarkReadyModal from './MarkReadyModal.svelte';
     import ShortcutsGuide from './ShortcutsGuide.svelte';
+    import { hasFinePointer, isPhone } from '../../../../lib/stores/viewport';
+    import PhoneMoreSheet from '../mobile/PhoneMoreSheet.svelte';
+    import MobileIcon from '../../../../lib/components/mobile/MobileIcon.svelte';
 
     export let reciterTask: ReciterTask | null = null;
     export let chipActionBusy: '' | 'unclaim' | 'mark' = '';
@@ -116,6 +120,8 @@
     }>();
 
     let pickerOpen = false;
+    /** Phone ⋯ sheet (claim lifecycle, history, auto-save, playback prefs). */
+    let moreOpen = false;
     let markReadyOpen = false;
     let surahOpen = false;
     let ayahOpen = false;
@@ -432,7 +438,8 @@
         surahOpen = false;
         ayahOpen = true;
         await tick();
-        ayahFilterInput?.focus();
+        // Touch-only: no keyboard — the grid is the picker.
+        if (get(hasFinePointer)) ayahFilterInput?.focus();
     }
 
     function onAyahPick(v: number): void {
@@ -492,8 +499,17 @@
     $: saveLabel = tr($localeStore, $isDirtyStore
         ? $autoSaveEnabled && get(saveButtonLabel) === 'Save'
             ? m.segments_footer_save_saving()
-            : $saveButtonLabel
+            : localizedSaveLabel($saveButtonLabel)
         : m.segments_footer_save_saved());
+
+    /** The save store carries the 'Save' / 'Saving...' sentinels (and
+     *  already-localized success messages); render the sentinels in the UI
+     *  locale. */
+    function localizedSaveLabel(raw: string): string {
+        if (raw === 'Save') return m.common_action_save();
+        if (raw === 'Saving...') return m.segments_footer_save_saving();
+        return raw;
+    }
 
     // Play button glyph: pause when normal-mode audio is playing OR an
     // edit-mode preview loop is in its "play" state. `editPreviewPlaying`
@@ -512,6 +528,8 @@
     $: awaitingAdminTitle = tr($localeStore, m.segments_footer_awaiting_admin_title());
     $: markedReadyPill = tr($localeStore, m.segments_footer_marked_ready_pill());
     $: markedReadyHint = tr($localeStore, m.segments_footer_marked_ready_hint());
+    $: markedReadyShort = tr($localeStore, m.segments_mobile_marked_ready());
+    $: moreLabel = tr($localeStore, m.segments_mobile_more_title());
     $: markReadyTitle = tr($localeStore, reciterTask?.predicates.can_skip_mark_ready_gates
         ? m.segments_footer_mark_ready_owner_title()
         : m.segments_footer_mark_ready_review_title());
@@ -588,7 +606,7 @@
         <span class="time dur">{fmt(totalMs)}</span>
     </div>
 
-    <div class="row">
+    <div class="row" class:previewing={showSavePreview}>
         <!-- Left zone: reciter identity + actions + playback prefs -->
         <div class="zone zone-left">
             <button
@@ -604,6 +622,14 @@
                         <span class="sample-tag">{sampleTag}</span>
                         <span class="sample-name">{$activeSample?.name ?? $selectedReciter}</span>
                     </span>
+                {:else if hasReciter && contextName && $isPhone}
+                    <PhoneReciterIdentity
+                        nameEn={contextName}
+                        nameAr={contextNameAr}
+                        riwayah={tr($localeStore, vocabLabel('riwayah', contextRiwayah))}
+                        style={tr($localeStore, vocabLabel('style', contextStyle))}
+                        bucket={contextBucket}
+                    />
                 {:else if hasReciter && contextName}
                     <ReciterChip
                         name={contextName}
@@ -619,12 +645,18 @@
                 {/if}
             </button>
 
-            {#if hasReciter && !showSavePreview && !$isSampleMode}
+            <!-- Phone: only the post-mark-ready state (pill + quality) stays in the
+                 row; claim / mark ready / unclaim live in the ⋯ sheet. -->
+            {#if hasReciter && !showSavePreview && !$isSampleMode && (!$isPhone || reciterTask?.row.marked_ready)}
                 <div class="reciter-actions">
                     {#if reciterTask?.row.marked_ready}
                         <span class="status-pill marked-ready" title={awaitingAdminTitle}>
-                            <span class="pill-main">{markedReadyPill}</span>
-                            <span class="pill-hint">{markedReadyHint}</span>
+                            {#if $isPhone}
+                                <span class="pill-main">{markedReadyShort}</span>
+                            {:else}
+                                <span class="pill-main">{markedReadyPill}</span>
+                                <span class="pill-hint">{markedReadyHint}</span>
+                            {/if}
                         </span>
                     {:else}
                         <ClaimButton slug={$selectedReciter || ''} task={reciterTask} {onClaimed} />
@@ -664,7 +696,9 @@
                      location) even under RTL, matching the transport-stays-LTR decision. -->
                 <div class="transport" dir="ltr" use:clickOutside={() => { surahOpen = false; ayahOpen = false; }}>
                     <div class="transport-left">
-                        <ShortcutsGuide />
+                        {#if $hasFinePointer && !$isPhone}
+                            <ShortcutsGuide />
+                        {/if}
                         <button
                             type="button"
                             class="speed-cell"
@@ -673,6 +707,17 @@
                             title={speedTitle}
                             aria-label={speedAriaLabel}>{speedLabel}</button
                         >
+                        {#if $isPhone}
+                            <button
+                                type="button"
+                                class="more-cell"
+                                aria-haspopup="dialog"
+                                aria-expanded={moreOpen}
+                                aria-label={moreLabel}
+                                title={moreLabel}
+                                on:click={() => (moreOpen = true)}
+                            ><MobileIcon name="more" /></button>
+                        {:else}
                         <button
                             type="button"
                             class="pref-cell"
@@ -698,6 +743,7 @@
                             title={endChimeTitle}
                             on:click={handleEndChimeToggle}
                         ><Icon name="whistle" size={16} /></button>
+                        {/if}
                     </div>
 
                     <button
@@ -737,6 +783,7 @@
                             >{:else}<span class="loc-empty">{ayahAllLabel}</span>{/if}
                         </button>
                         {#if ayahOpen}
+                            <div class="pop-scrim" role="presentation" on:click={() => (ayahOpen = false)}></div>
                             <div class="pop pop-ayah" role="dialog" aria-label={ayahPickerAriaLabel}>
                                 <input
                                     bind:this={ayahFilterInput}
@@ -773,6 +820,7 @@
                         <button class="action ghost" on:click={() => hideSavePreview()}>{cancelLabel}</button>
                         <button class="action primary" on:click={confirmSaveFromPreview}>{saveConfirmLabel}</button>
                     {:else}
+                        {#if !$isPhone}
                         <button
                             type="button"
                             class="utility"
@@ -789,9 +837,11 @@
                                 <span class="util-label">{historyLabel}</span>
                             {/if}
                         </button>
+                        {/if}
 
                         {#if writeable}
                             <div class="save-group">
+                                {#if !$isPhone}
                                 <button
                                     type="button"
                                     class="autosave-toggle"
@@ -804,6 +854,7 @@
                                     <Icon name="bolt" size={12} />
                                     <span>{autosaveLabel}</span>
                                 </button>
+                                {/if}
 
                                 <button
                                     type="button"
@@ -841,6 +892,25 @@
         title={m.common_picker_switch_reciter_title()}
         on:select={onPickerSelect}
         on:close={() => (pickerOpen = false)}
+    />
+{/if}
+
+{#if $isPhone}
+    <PhoneMoreSheet
+        open={moreOpen}
+        slug={$selectedReciter || ''}
+        task={reciterTask}
+        busy={chipActionBusy !== ''}
+        {writeable}
+        onClose={() => (moreOpen = false)}
+        onClaimed={onClaimed}
+        onMarkReady={onMarkReady}
+        onUnclaim={onUnclaim}
+        onQualityChanged={() => dispatch('qualityChanged')}
+        onToggleHistory={toggleHistory}
+        onToggleAutoPlay={handleAutoPlayToggle}
+        onToggleAutoScroll={handleAutoScrollToggle}
+        onToggleChime={handleEndChimeToggle}
     />
 {/if}
 
@@ -1432,6 +1502,158 @@
         }
         .action.save {
             min-width: 92px;
+        }
+    }
+
+    /* ---------- Phone (≤ 640px): two rows ----------
+       Row 1: reciter (full name, wraps) · marked-ready pill + quality · Save.
+       Row 2: play · surah · ayah · speed · ⋯ (everything else is in the sheet). */
+    .pop-scrim { display: none; }
+    .more-cell {
+        width: 44px;
+        height: 44px;
+        display: inline-grid;
+        place-items: center;
+        color: var(--text-secondary);
+        background: transparent;
+        border: 1px solid var(--border-quiet);
+        border-radius: var(--r-2);
+        cursor: pointer;
+    }
+    @media (max-width: 640px) {
+        .segs-footer {
+            padding: 0 12px calc(6px + env(safe-area-inset-bottom, 0px));
+        }
+        .row {
+            grid-template-columns: minmax(0, 1fr) auto;
+            grid-template-areas:
+                'id save'
+                'transport transport';
+            gap: 6px 8px;
+            height: auto;
+            padding: 4px 0 0;
+        }
+        .zone-left {
+            grid-area: id;
+            flex-wrap: wrap;
+            gap: 6px;
+            min-width: 0;
+        }
+        /* Save matches the identity box's height so their edges line up. */
+        .zone-right {
+            grid-area: save;
+            align-self: stretch;
+            align-items: stretch;
+            display: flex;
+            max-height: 64px;
+        }
+        .zone-right .save-cluster,
+        .zone-right .save-group {
+            align-items: stretch;
+        }
+        /* Save preview: Cancel / Confirm take the whole first row; the
+           reciter is already named in the preview's own heads. */
+        .row.previewing {
+            grid-template-areas:
+                'save save'
+                'transport transport';
+        }
+        .row.previewing .zone-left {
+            display: none;
+        }
+        .row.previewing .zone-right {
+            justify-self: stretch;
+        }
+        .row.previewing .save-cluster {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            width: 100%;
+        }
+        .row.previewing .save-cluster .action {
+            justify-content: center;
+            min-height: 44px;
+        }
+        .controls {
+            grid-area: transport;
+        }
+        /* The identity spans the whole row up to Save (PhoneReciterIdentity). */
+        .identity {
+            flex: 1 1 100%;
+            min-width: 0;
+            padding: 6px var(--s-3);
+            border-radius: var(--r-3);
+            text-align: start;
+        }
+        .reciter-actions {
+            flex-wrap: wrap;
+            flex-shrink: 1;
+        }
+        .status-pill.marked-ready {
+            padding: 3px 10px;
+        }
+        .action.save {
+            min-height: 40px;
+            min-width: 0;
+            height: auto;
+        }
+        .transport {
+            display: flex;
+            width: 100%;
+            gap: 8px;
+        }
+        .play-btn {
+            order: 0;
+            flex: none;
+            width: 44px;
+            height: 44px;
+        }
+        .transport-right {
+            order: 1;
+            flex: 1;
+            min-width: 0;
+            position: static;
+        }
+        .transport-left {
+            order: 2;
+            gap: 8px;
+        }
+        .speed-cell,
+        .loc-cell {
+            height: 44px;
+            min-width: 44px;
+        }
+        /* Ayah grid as a centered selector over a scrim; no search box. */
+        .pop-ayah {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            right: auto;
+            bottom: auto;
+            transform: translate(-50%, -50%);
+            width: calc(100vw - 32px);
+            max-height: 70dvh;
+            z-index: 300;
+        }
+        .pop-scrim {
+            display: block;
+            position: fixed;
+            inset: 0;
+            z-index: 299;
+            background: var(--scrim);
+        }
+        .ayah-search {
+            display: none;
+        }
+        .ayah-grid {
+            overflow-y: auto;
+            grid-template-columns: repeat(auto-fill, minmax(52px, 1fr));
+            gap: 6px;
+        }
+        .ayah-cell {
+            min-height: 48px;
+            font-size: 1rem;
         }
     }
 </style>

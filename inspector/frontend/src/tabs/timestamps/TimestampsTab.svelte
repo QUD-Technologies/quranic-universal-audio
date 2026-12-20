@@ -48,6 +48,7 @@
     import { getActiveTab, activeTab as activeTabStore } from '../../lib/utils/active-tab';
     import { modelForTheme, resolveHighlightVars } from '../../lib/utils/highlight-model';
     import { themeStore, THEME_CHANGE_EVENT } from '../../lib/stores/theme.svelte';
+    import { isPhone } from '../../lib/stores/viewport';
     import { LS_KEYS, TAB_NAMES } from '../../lib/utils/constants';
     import { shouldHandleKey } from '../../lib/utils/keyboard-guard';
     import { prewarmVersePeaks } from '../../lib/utils/peaks-fetch';
@@ -1188,7 +1189,8 @@
         {#if $mushafActive}
             <MushafView />
         {:else}
-        {#if $tsValidation}
+        <!-- Validation review is a desktop task; phones read and listen. -->
+        {#if $tsValidation && !$isPhone}
             <div class="ts-validation-row">
                 <TsValidationPanel
                     doc={$tsValidation}

@@ -6,6 +6,7 @@ import crossVerseGuide from './accordion/cross_verse.guide';
 import failedGuide from './accordion/failed.guide';
 import flaggingGuide from './accordion/flagging.guide';
 import generalEditingGuide from './accordion/general_editing.guide';
+import mobileControlsGuide from './accordion/mobile_controls.guide';
 import lowConfidenceGuide from './accordion/low_confidence.guide';
 import lowConfidenceV2Guide from './accordion/low_confidence_v2.guide';
 import missedWaqfGuide from './accordion/missed_waqf.guide';
@@ -19,6 +20,7 @@ import repetitionsGuide from './accordion/repetitions.guide';
 const accordionGuides: Readonly<Record<string, string>> = Object.freeze({
     overview: overviewGuide,
     general_editing: generalEditingGuide,
+    mobile_controls: mobileControlsGuide,
     failed: failedGuide,
     missing_verses: missingVersesGuide,
     missing_words: missingWordsGuide,
@@ -108,6 +110,7 @@ export function guideViewKey(category: string): string {
 export const ALL_GUIDE_KEYS: readonly string[] = Object.freeze([
     'overview',
     'general_editing',
+    'mobile_controls',
     'failed',
     'missing_verses',
     'missing_words',
@@ -129,6 +132,13 @@ export const ALL_GUIDE_KEYS: readonly string[] = Object.freeze([
 const REVIEW_ONLY_GUIDE_KEYS: ReadonlySet<string> = new Set(['cross_verse', 'missed_waqf']);
 
 /**
+ * Guides required only on a phone: the touch controls differ from the desktop
+ * card, so a reviewer who already read every desktop guide still reads this
+ * once before their first phone edit.
+ */
+export const PHONE_GUIDE_KEYS: readonly string[] = Object.freeze(['mobile_controls']);
+
+/**
  * The distinct guides a reviewer must read once before editing — the gate set.
  * `ALL_GUIDE_KEYS` minus the guides for owner-only validation categories
  * (`IssueRegistry[cat].ownerOnly`), which are invisible to non-owners, and
@@ -138,8 +148,14 @@ const REVIEW_ONLY_GUIDE_KEYS: ReadonlySet<string> = new Set(['cross_verse', 'mis
  * `ALL_GUIDE_KEYS` (badge-only).
  */
 export const REQUIRED_GUIDE_KEYS: readonly string[] = Object.freeze(
-    ALL_GUIDE_KEYS.filter((k) => !IssueRegistry[k]?.ownerOnly && !REVIEW_ONLY_GUIDE_KEYS.has(k)),
+    ALL_GUIDE_KEYS.filter((k) => !IssueRegistry[k]?.ownerOnly && !REVIEW_ONLY_GUIDE_KEYS.has(k)
+        && !PHONE_GUIDE_KEYS.includes(k)),
 );
+
+/** The gate set for this device: on a phone the phone guides come first. */
+export function requiredGuideKeys(phone: boolean): readonly string[] {
+    return phone ? [...PHONE_GUIDE_KEYS, ...REQUIRED_GUIDE_KEYS] : REQUIRED_GUIDE_KEYS;
+}
 
 /** True iff this user has opened the guide for `category` (alias-aware). */
 export function isGuideRead(guidesRead: readonly string[], category: string): boolean {
@@ -147,6 +163,6 @@ export function isGuideRead(guidesRead: readonly string[], category: string): bo
 }
 
 /** True iff every required guide has been read — the edit-gate predicate. */
-export function allGuidesRead(guidesRead: readonly string[]): boolean {
-    return REQUIRED_GUIDE_KEYS.every((k) => guidesRead.includes(k));
+export function allGuidesRead(guidesRead: readonly string[], phone = false): boolean {
+    return requiredGuideKeys(phone).every((k) => guidesRead.includes(k));
 }

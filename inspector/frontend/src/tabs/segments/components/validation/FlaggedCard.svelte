@@ -23,6 +23,8 @@ import type { Segment } from '../../../../lib/types/view-models';
     import { relativeTime } from '../../../../lib/utils/relative-time';
     import { getAdjacentSegments, segAllData } from '../../stores/chapter';
     import { flagSegment } from '../../utils/edit/flag';
+    import { isPhone } from '../../../../lib/stores/viewport';
+    import type { PhoneAction } from '../mobile/PhoneRowActions.svelte';
     import SegmentRow from '../list/SegmentRow.svelte';
 
     interface Props {
@@ -68,6 +70,11 @@ import type { Segment } from '../../../../lib/types/view-models';
 
     // ---- Context (prev / next neighbours), same shape as GenericIssueCard ----
     let showContext = $state(false);
+    // Phone: Context rides the row's icon actions instead of a wide button.
+    const contextAction: PhoneAction[] = $derived([{
+        key: 'context', icon: 'context', label: L.ctxToggle, pressed: showContext,
+        onClick: () => (showContext = !showContext),
+    }]);
     const adjacent = $derived.by(() => {
         void $segAllData;
         if (!showContext || seg.chapter == null) return { prev: null, next: null };
@@ -160,6 +167,7 @@ import type { Segment } from '../../../../lib/types/view-models';
         showChapter={true}
         accordionSiblings={siblings}
         onCardToggleContext={() => (showContext = !showContext)}
+        phoneExtraActions={contextAction}
     />
     {#if adjacent.next}
         <SegmentRow
@@ -171,12 +179,14 @@ import type { Segment } from '../../../../lib/types/view-models';
             accordionSiblings={siblings}
         />
     {/if}
-    <div class="val-card-actions">
-        <button
-            class="val-action-btn val-action-btn-muted val-ctx-toggle-btn"
-            onclick={() => (showContext = !showContext)}
-        >{L.ctxToggle}</button>
-    </div>
+    {#if !$isPhone}
+        <div class="val-card-actions">
+            <button
+                class="val-action-btn val-action-btn-muted val-ctx-toggle-btn"
+                onclick={() => (showContext = !showContext)}
+            >{L.ctxToggle}</button>
+        </div>
+    {/if}
 
     {#if flag}
         {@const rootName = authorName(flag.author)}

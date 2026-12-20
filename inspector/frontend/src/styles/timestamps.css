@@ -20,6 +20,23 @@
     cursor: crosshair;
 }
 
+/* Phones: the waveform is a thin strip pinned to the top while the cells
+   scroll under it (peaks + playhead + current word only — see
+   TimestampsWaveform). The page canvas behind the rest colour keeps the
+   scrolling cells from showing through. */
+@media (max-width: 640px) {
+    #waveform-canvas { height: 40px; }
+    .visualization {
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        border-radius: 6px;
+        background: linear-gradient(var(--hl-cell-rest), var(--hl-cell-rest)), var(--canvas);
+        box-shadow: 0 -8px 0 var(--canvas), 0 8px 0 var(--canvas);
+    }
+    .waveform-words-row { gap: var(--s-3); }
+}
+
 .visualization.ts-pan-grabbing,
 .visualization.ts-pan-grabbing * {
     cursor: grabbing !important;

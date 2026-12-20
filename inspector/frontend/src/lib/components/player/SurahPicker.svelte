@@ -61,6 +61,9 @@
         onclick={ontoggle}
     >{label}</button>
     {#if open}
+        <!-- Phone-only scrim (display:none above 640px): a real element so a
+             dismissing tap never lands on whatever sits underneath. -->
+        <div class="pop-scrim" role="presentation" onclick={ontoggle}></div>
         <div class="pop" dir={popDir}>
             <SurahPopover {surahNums} {value} {onchange} {onhover} />
         </div>
@@ -99,6 +102,7 @@
         padding: 0 10px;
     }
 
+    .pop-scrim { display: none; }
     .pop {
         position: absolute;
         bottom: calc(100% + var(--s-2));
@@ -113,5 +117,26 @@
         border-radius: var(--r-3);
         box-shadow: var(--shadow-pop);
         z-index: 50;
+    }
+    /* Phone: the list opens as a centered selector over a scrim (the huge
+     * spread shadow) instead of a dropup that would overflow the screen. */
+    @media (max-width: 640px) {
+        .compact .trigger { height: 44px; font-size: 0.9rem; }
+        .pop {
+            position: fixed;
+            bottom: auto;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: calc(100vw - 32px);
+            z-index: 300;
+        }
+        .pop-scrim {
+            display: block;
+            position: fixed;
+            inset: 0;
+            z-index: 299;
+            background: var(--scrim);
+        }
     }
 </style>

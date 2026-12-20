@@ -240,11 +240,11 @@
                     {#if draft.auto_gen_ts.enabled}
                         <div class="settings">
                             <label class="check">
-                                <input type="checkbox" bind:checked={draft.auto_gen_ts.gate_by_comments} />
+                                <input type="checkbox" class="ui-check" bind:checked={draft.auto_gen_ts.gate_by_comments} />
                                 <span>Skip when the reviewer left a comment</span>
                             </label>
                             <label class="check">
-                                <input type="checkbox" bind:checked={draft.auto_gen_ts.gate_by_flags} />
+                                <input type="checkbox" class="ui-check" bind:checked={draft.auto_gen_ts.gate_by_flags} />
                                 <span>Skip when any segment is flagged</span>
                             </label>
                         </div>
@@ -350,7 +350,7 @@
                     <!-- Release contents also apply to manual cuts when the schedule is off. -->
                     <div class="settings">
                         <label class="check">
-                            <input type="checkbox" bind:checked={draft.gh_cut.include_letter_timestamps} />
+                            <input type="checkbox" class="ui-check" bind:checked={draft.gh_cut.include_letter_timestamps} />
                             <span>{(i18n.locale, m.dashboard_release_include_letter_timestamps())}</span>
                         </label>
                         <span class="desc">{(i18n.locale, m.dashboard_release_letter_timestamps_hint())}</span>
@@ -680,4 +680,67 @@
     .save:hover:not(:disabled) { background: var(--accent-tint); }
     .save:disabled,
     .discard:disabled { opacity: 0.5; cursor: not-allowed; }
+    /* Phone: every control is a 40px target. The switch keeps its look but
+     * grows to an iOS-sized track inside a 40px-tall button; the settings
+     * drop their switch-width indent so fields get the full card width. */
+    @media (max-width: 640px) {
+        .switch {
+            position: relative;
+            width: 52px;
+            height: 40px;
+            margin-top: -8px;
+            padding: 0;
+            border: 0;
+            background: transparent;
+        }
+        .switch::before {
+            content: '';
+            position: absolute;
+            inset-inline: 0;
+            top: 6px;
+            height: 28px;
+            box-sizing: border-box;
+            border: 1px solid var(--border-strong);
+            border-radius: 999px;
+            background: var(--canvas-inset);
+        }
+        .switch[aria-checked='true'] { background: transparent; }
+        .switch[aria-checked='true']::before {
+            background: var(--accent-tint);
+            border-color: var(--accent);
+        }
+        .switch .knob {
+            position: absolute;
+            top: 10px;
+            left: 4px;
+            width: 20px;
+            height: 20px;
+        }
+        .switch[aria-checked='true'] .knob { transform: translateX(24px); }
+        .settings { padding-left: 0; }
+        .check,
+        .radio {
+            min-height: 40px;
+            font-size: var(--fs-body);
+        }
+        .check input,
+        .radio input {
+            width: 20px;
+            height: 20px;
+        }
+        .field input,
+        .field.wide input {
+            box-sizing: border-box;
+            height: 40px;
+            font-size: 16px;
+        }
+        .field.wide input { width: min(200px, 100%); }
+        .discard,
+        .save,
+        .retry {
+            min-height: 40px;
+            padding: 0 var(--s-4);
+            font-size: var(--fs-body);
+        }
+    }
 </style>

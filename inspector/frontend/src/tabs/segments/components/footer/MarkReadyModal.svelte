@@ -414,4 +414,25 @@
     .primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
     .primary:hover:not(:disabled) { background: var(--accent-strong); border-color: var(--accent-strong); }
     .primary:disabled, .ghost:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    /* Phone: full-screen form. */
+    @media (max-width: 640px) {
+        .backdrop {
+            padding: 0;
+        }
+        .dialog {
+            width: 100vw;
+            height: 100dvh;
+            max-height: none;
+            border: none;
+            border-radius: 0;
+            padding: var(--s-4);
+        }
+    }
+    @media (max-width: 640px) {
+        .close {
+            min-width: 44px;
+            min-height: 44px;
+        }
+    }
 </style>

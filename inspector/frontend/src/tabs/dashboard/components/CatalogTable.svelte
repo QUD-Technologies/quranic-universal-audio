@@ -220,6 +220,10 @@
            list to a viewport-tall scroll box — keeps virtualization alive. */
         .catalog { height: calc(100dvh - 220px); flex: none; }
     }
+    /* Phone: the parent sizes the list to the screen; fill it. */
+    @media (max-width: 640px) {
+        .catalog { height: auto; flex: 1 1 auto; margin-top: 0; border-top: none; }
+    }
     .empty {
         padding: var(--s-12) var(--gutter);
         text-align: center;

@@ -15,9 +15,13 @@
     import { localeStore, tr } from '$lib/i18n/locale-store';
     import * as m from '$lib/paraglide/messages';
 
+    import { vocabLabel } from '$lib/i18n/vocab';
+
+    import { isPhone } from '../stores/viewport';
     import type { PublicDelivery, PublicReciter } from '../types/generated/schemas';
     import { BUCKET_PRIORITY, type PublicBucket } from '../types/public-bucket';
     import { countryName } from '../utils/delivery-label';
+    import MobileIcon from './mobile/MobileIcon.svelte';
     import StatePill from './StatePill.svelte';
 
     export let reciter: PublicReciter;
@@ -51,6 +55,28 @@
     $: riwayahLabel = tr($localeStore, localizeDigits(m.common_reciter_row_riwayah_count({ count: riwayahCount })));
     $: styleLabel = tr($localeStore, localizeDigits(m.common_reciter_row_style_count({ count: styleCount })));
 
+    // Phone meta line: one plain-text line instead of three count chips. A
+    // dimension with a single value names it ("Hafs An Asim") — more useful
+    // than "1 riwayah"; the combination count only appears when there are
+    // several (one combination is already fully described by the other two).
+    $: phoneMeta = $isPhone
+        ? computePhoneMeta(visibleDeliveries, [combinationLabel, riwayahLabel, styleLabel])
+        : '';
+
+    function computePhoneMeta(
+        dels: PublicDelivery[],
+        [combos, riwayahsLabel, stylesLabel]: [string, string, string],
+    ): string {
+        if (dels.length === 0) return '';
+        const riwayahs = [...new Set(dels.map((d) => d.riwayah))];
+        const styles = [...new Set(dels.map((d) => d.style))];
+        const parts: string[] = [];
+        if (dels.length > 1) parts.push(combos);
+        parts.push(riwayahs.length === 1 && riwayahs[0] ? vocabLabel('riwayah', riwayahs[0]) : riwayahsLabel);
+        parts.push(styles.length === 1 && styles[0] ? vocabLabel('style', styles[0]) : stylesLabel);
+        return parts.filter(Boolean).join(' · ');
+    }
+
     function computeVisibleBuckets(dels: PublicDelivery[]): PublicBucket[] {
         const present = new Set<PublicBucket>(dels.map((d) => d.bucket));
         const nonSuppressible = [...present].filter((b) => !SUPPRESSIBLE.has(b));
@@ -62,6 +88,7 @@
 
 <div
     class="row"
+    class:no-ar={!reciter.name_ar}
     role="button"
     tabindex="0"
     on:click={() => dispatch('click')}
@@ -79,7 +106,7 @@
             aria-label={playAriaLabel}
             on:click={onPlay}
             disabled={combinationCount === 0}
-        >▶</button>
+        ><MobileIcon name="play" size={$isPhone ? 18 : 14} /></button>
     {:else}
         <span class="play-spacer" aria-hidden="true"></span>
     {/if}
@@ -94,6 +121,9 @@
                 <span class="country">{countryName(reciter.country, $localeStore)}</span>
             {/if}
         </div>
+        {#if phoneMeta}
+            <p class="meta">{phoneMeta}</p>
+        {/if}
         {#if visibleBuckets.length > 0}
             <div class="states">
                 {#each visibleBuckets as bucket (bucket)}
@@ -210,5 +240,66 @@
     }
     @media (max-width: 720px) {
         .pill { font-size: 10.5px; padding: 1px 6px; }
+    }
+    /* Phone: names get the full width and wrap — never one word per line,
+       never ellipsized. Arabic name first (the reciter's own name, in the
+       Arabic face), English under it, state pills top-end, then one meta
+       line. Country lives in the detail page. */
+    @media (max-width: 640px) {
+        .row {
+            grid-template-columns: 40px minmax(0, 1fr) auto;
+            grid-template-areas:
+                "play ar states"
+                "play en en"
+                "play meta meta";
+            column-gap: var(--s-3);
+            row-gap: 2px;
+            align-items: start;
+            padding: var(--s-3) var(--s-2);
+            margin-inline: 0;
+            border-radius: var(--r-2);
+        }
+        .row.no-ar {
+            grid-template-areas:
+                "play en states"
+                "play meta meta";
+        }
+        .left, .name-line { display: contents; }
+        .play, .play-spacer {
+            grid-area: play;
+            align-self: center;
+            width: 40px;
+            height: 40px;
+        }
+        .name-ar {
+            grid-area: ar;
+            justify-self: start;
+            font-size: 1.15rem;
+            line-height: 1.45;
+            color: var(--text-primary);
+        }
+        .name {
+            grid-area: en;
+            justify-self: start;
+            font-size: var(--fs-row);
+            line-height: 1.35;
+            color: var(--text-secondary);
+        }
+        .row.no-ar .name { color: var(--text-primary); }
+        .country, .right { display: none; }
+        .states {
+            grid-area: states;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 4px;
+            padding-top: 3px;
+        }
+        .meta {
+            grid-area: meta;
+            margin: 2px 0 0;
+            font-size: var(--fs-meta);
+            line-height: 1.4;
+            color: var(--text-muted);
+        }
     }
 </style>

@@ -36,7 +36,7 @@ import {
 } from '../../stores/edit';
 import { segPort } from '../../stores/playback';
 import type { SegCanvas } from '../../types/segments-waveform';
-import { EDIT_MIN_DURATION_MS, EDIT_SNAP_MS, TRIM_HANDLE_HIT_RADIUS_PX } from '../constants';
+import { EDIT_MIN_DURATION_MS, EDIT_SNAP_MS } from '../constants';
 import {
     editPreviewPlaying,
     setPreviewJustSeeked,
@@ -44,8 +44,9 @@ import {
 } from '../playback/play-range';
 import { _ensureTrimBaseCache, drawTrimWaveform } from '../waveform/trim-draw';
 import { _fetchPeaksForClick } from '../waveform/utils';
+import { attachEditCanvasGestures, handleHitRadius } from './canvas-gestures';
 import { _playRange, attachPreviewLoop, exitEditMode, finalizeEdit } from './common';
-import { applyWheelZoom } from './trim-zoom';
+import { zoomTrimView } from './trim-zoom';
 
 // Re-export draw functions so registration sites and other callers still work.
 export { _ensureTrimBaseCache, drawTrimWaveform };
@@ -197,14 +198,13 @@ export function enterTrimMode(seg: Segment, row: HTMLElement, mountId: symbol | 
 }
 
 // ---------------------------------------------------------------------------
-// setupTrimDragHandles — mouse event handlers for trim handles
+// setupTrimDragHandles — pointer (mouse + touch) handlers for trim handles
 // ---------------------------------------------------------------------------
 
 export function setupTrimDragHandles(canvas: SegCanvas, seg: Segment): void {
     void seg; // reserved for future per-seg snap tuning
     let dragging: 'start' | 'end' | null = null;
     let didDrag = false;
-    const HANDLE_THRESHOLD = TRIM_HANDLE_HIT_RADIUS_PX;
 
     /** Visible x-coords of the start + end cursors, with strict per-side
      *  clipping when the cursor's actual time is outside the visible window:
@@ -225,27 +225,32 @@ export function setupTrimDragHandles(canvas: SegCanvas, seg: Segment): void {
         };
     }
 
-    function onMousedown(e: MouseEvent): void {
-        const rect = canvas.getBoundingClientRect();
-        const x = (e.clientX - rect.left) * (canvas.width / rect.width);
+    /** Nearest handle within the pointer's hit radius (finger > mouse). */
+    function _pickHandle(x: number, pointerType: string): 'start' | 'end' | null {
+        const r = handleHitRadius(canvas, pointerType);
         const { startX, endX } = _getHandleXs();
-        didDrag = false;
+        const ds = Math.abs(x - startX);
+        const de = Math.abs(x - endX);
+        if (ds >= r && de >= r) return null;
+        return ds <= de ? 'start' : 'end';
+    }
 
-        if (Math.abs(x - startX) < HANDLE_THRESHOLD) dragging = 'start';
-        else if (Math.abs(x - endX) < HANDLE_THRESHOLD) dragging = 'end';
+    function onDown(x: number, e: PointerEvent): void {
+        if (!canvas._trimWindow) return;
+        didDrag = false;
+        dragging = _pickHandle(x, e.pointerType);
         if (dragging) canvas.style.cursor = 'col-resize';
     }
 
-    function onMousemove(e: MouseEvent): void {
-        const rect = canvas.getBoundingClientRect();
-        const x = (e.clientX - rect.left) * (canvas.width / rect.width);
+    function onMove(x: number, e: PointerEvent): void {
         const tw = canvas._trimWindow;
         if (!tw) return;
         const width = canvas.width;
 
         if (!dragging) {
-            const { startX, endX } = _getHandleXs();
-            canvas.style.cursor = (Math.abs(x - startX) < HANDLE_THRESHOLD || Math.abs(x - endX) < HANDLE_THRESHOLD) ? 'col-resize' : 'pointer';
+            if (e.pointerType === 'mouse') {
+                canvas.style.cursor = _pickHandle(x, 'mouse') ? 'col-resize' : 'pointer';
+            }
             return;
         }
         didDrag = true;
@@ -264,12 +269,9 @@ export function setupTrimDragHandles(canvas: SegCanvas, seg: Segment): void {
         drawTrimWaveform(canvas);
     }
 
-    function onMouseup(e: MouseEvent): void {
-        if (!dragging && !didDrag) {
-            const rect = canvas.getBoundingClientRect();
-            const x = (e.clientX - rect.left) * (canvas.width / rect.width);
-            const tw = canvas._trimWindow;
-            if (!tw) return;
+    function onUp(x: number): void {
+        const tw = canvas._trimWindow;
+        if (!dragging && !didDrag && tw) {
             // Click-to-seek also uses the visible window for pixel→time.
             const timeAtX = tw.viewStart + (x / canvas.width) * (tw.viewEnd - tw.viewStart);
             const snapped = Math.round(timeAtX / EDIT_SNAP_MS) * EDIT_SNAP_MS;
@@ -278,31 +280,15 @@ export function setupTrimDragHandles(canvas: SegCanvas, seg: Segment): void {
         dragging = null;
         canvas.style.cursor = '';
     }
-    function onMouseleave(): void { dragging = null; canvas.style.cursor = ''; }
 
-    /** Wheel zoom on the trim canvas. Suppressed mid-drag (req #8) so a
-     *  user can't accidentally rescale the time-axis underneath an in-flight
-     *  cursor drag. `passive: false` is required so `preventDefault()` can
-     *  stop the page from scrolling while the wheel is over the canvas. */
-    function onWheel(e: WheelEvent): void {
-        if (dragging) return;
-        e.preventDefault();
-        applyWheelZoom(canvas, e.clientX, e.deltaY);
-    }
-
-    canvas.addEventListener('mousedown', onMousedown);
-    canvas.addEventListener('mousemove', onMousemove);
-    canvas.addEventListener('mouseup', onMouseup);
-    canvas.addEventListener('mouseleave', onMouseleave);
-    canvas.addEventListener('wheel', onWheel, { passive: false });
-
-    canvas._editCleanup = (): void => {
-        canvas.removeEventListener('mousedown', onMousedown);
-        canvas.removeEventListener('mousemove', onMousemove);
-        canvas.removeEventListener('mouseup', onMouseup);
-        canvas.removeEventListener('mouseleave', onMouseleave);
-        canvas.removeEventListener('wheel', onWheel);
-    };
+    canvas._editCleanup = attachEditCanvasGestures(canvas, {
+        onDown,
+        onMove,
+        onUp,
+        onCancel: () => { dragging = null; didDrag = false; canvas.style.cursor = ''; },
+        onZoom: (clientX, factor) => zoomTrimView(canvas, clientX, factor),
+        isDragging: () => dragging !== null,
+    });
 }
 
 // ---------------------------------------------------------------------------

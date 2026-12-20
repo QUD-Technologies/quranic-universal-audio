@@ -84,4 +84,10 @@ describe('allGuidesRead', () => {
     it('ignores extra/unknown keys beyond the required set', () => {
         expect(allGuidesRead([...REQUIRED_GUIDE_KEYS, 'audio_bleeding'])).toBe(true);
     });
+
+    it('is false on a phone until the phone guide is read, even with every desktop guide', () => {
+        expect(REQUIRED_GUIDE_KEYS).not.toContain('mobile_controls');
+        expect(allGuidesRead([...REQUIRED_GUIDE_KEYS], true)).toBe(false);
+        expect(allGuidesRead([...REQUIRED_GUIDE_KEYS, 'mobile_controls'], true)).toBe(true);
+    });
 });

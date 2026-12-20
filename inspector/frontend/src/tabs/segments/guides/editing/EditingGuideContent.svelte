@@ -20,6 +20,7 @@
 <div class="eg-root">
     <div class="eg-banner">📖 Required reading — a quick tour of editing before you start.</div>
 
+
     <!-- What is a segment -->
     <p>
         A <strong>segment</strong> is the basic unit the pipeline produces. It listens for

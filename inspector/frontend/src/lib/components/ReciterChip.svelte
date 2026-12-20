@@ -42,6 +42,12 @@
     /** Visual variant. `default` is the full chip; `compact` shrinks the
      *  flag circle for use inside dense rows (the catalog table). */
     export let variant: 'default' | 'compact' = 'default';
+    /** Wrap long names / sublines onto more lines instead of ellipsizing —
+     *  for narrow (phone) hosts where the full name must stay readable. */
+    export let wrap = false;
+    /** Phone rows: no flag avatar, Arabic name over English (both in full),
+     *  delivery subline under them. */
+    export let stacked = false;
 
     // Legacy catalog rows store the country as a full English name
     // ("Saudi Arabia") rather than the ISO-2 code the schema documents.
@@ -63,7 +69,8 @@
         : '';
 </script>
 
-<div class="chip" class:compact={variant === 'compact'}>
+<div class="chip" class:compact={variant === 'compact'} class:wrap class:stacked>
+    {#if !stacked}
     <span class="flag" title={flagTitle}>
         {#if flag}
             <span class="flag-emoji" aria-hidden="true">{flag}</span>
@@ -73,8 +80,13 @@
             <span class="flag-initials" aria-hidden="true">{initials}</span>
         {/if}
     </span>
+    {/if}
 
     <div class="text">
+        {#if stacked}
+            {#if nameAr}<div class="line line-top"><span class="name-ar" dir="rtl">{nameAr}</span></div>{/if}
+            <div class="line line-en"><span class="name-en">{name}</span></div>
+        {:else}
         <div class="line line-top">
             <span class="name-en">{name}</span>
             {#if nameAr}
@@ -82,6 +94,7 @@
                 <span class="name-ar" dir="rtl">{nameAr}</span>
             {/if}
         </div>
+        {/if}
         {#if displaySubline || hasState}
             <div class="line line-bot">
                 {#if displaySubline}
@@ -217,6 +230,35 @@
     .compact .line-top { font-size: var(--fs-body); }
     .compact .name-ar  { font-size: var(--fs-body); }
     .compact .line-bot { font-size: 11px; }
+
+    /* ---------- Wrap variant: never truncate ---------- */
+    .wrap .line-top {
+        flex-wrap: wrap;
+        row-gap: 0;
+    }
+    .wrap .dot {
+        display: none;
+    }
+    .wrap .name-en,
+    .wrap .name-ar,
+    .wrap .line-bot .subline {
+        overflow: visible;
+        text-overflow: clip;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    /* ---------- Stacked (phone rows) ---------- */
+    .stacked .text { gap: 1px; }
+    .stacked .line-top .name-ar {
+        color: var(--text-primary);
+        font-weight: 500;
+    }
+    .stacked .line-en {
+        font-size: var(--fs-meta);
+        color: var(--text-secondary);
+    }
+    .stacked .line-bot { margin-top: 2px; }
 
     /* ---------- Switch hint ---------- */
     .switch {

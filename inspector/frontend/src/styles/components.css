@@ -320,3 +320,46 @@
 .reciter-select .ss-input {
     width: 520px;
 }
+
+/* ============ Themed checkbox ============
+   A native checkbox paints a white box in dark mode (no color-scheme is set);
+   `.ui-check` draws it from tokens in both themes; 20px on touch. */
+.ui-check {
+    appearance: none;
+    flex: none;
+    display: inline-grid;
+    place-content: center;
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    border: 1.5px solid var(--border-strong);
+    border-radius: var(--r-1);
+    background: var(--canvas-inset);
+    cursor: pointer;
+}
+.ui-check:checked {
+    background: var(--accent);
+    border-color: var(--accent);
+}
+.ui-check:checked::after {
+    content: '';
+    width: 5px;
+    height: 10px;
+    border: solid var(--accent-fg);
+    border-width: 0 2px 2px 0;
+    transform: translateY(-1px) rotate(45deg);
+}
+.ui-check:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+.ui-check:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+@media (pointer: coarse) {
+    .ui-check {
+        width: 20px;
+        height: 20px;
+    }
+}

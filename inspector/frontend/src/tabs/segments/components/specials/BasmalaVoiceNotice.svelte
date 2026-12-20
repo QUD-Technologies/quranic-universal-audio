@@ -249,4 +249,14 @@
     .bv-error {
         color: var(--state-error-fg);
     }
+
+    /* Phone: wrap the notice and give its buttons finger-sized targets. */
+    @media (max-width: 640px) {
+        .bv-notice {
+            flex-wrap: wrap;
+        }
+        .bv-btn {
+            min-height: 44px;
+        }
+    }
 </style>

@@ -11,18 +11,28 @@
      * recitation the open drop-up carries the readings side panel
      * (ReadingProfile) at its side, at the drop-up's height. The
      * bookmark + panel buttons live on the now-reciting filmstrip.
+     *
+     * `phone` renders the picker trigger alone (names only, filling the
+     * player's first row); shuffle moves to TimestampsPhoneActions. Its picker
+     * is a full-screen page (back arrow, search + riwayah filter button, one
+     * column of stacked names); the riwayah chips move to a bottom sheet and
+     * Readings to the ⋯ sheet.
      */
     import { onMount, tick } from 'svelte';
-    import { get } from 'svelte/store';
 
     import { clickOutside } from '../../../lib/actions/click-outside';
+    import MobileIcon from '../../../lib/components/mobile/MobileIcon.svelte';
+    import PhoneReciterIdentity from '../../../lib/components/mobile/PhoneReciterIdentity.svelte';
+    import PhoneSheet from '../../../lib/components/mobile/PhoneSheet.svelte';
+    import Modal from '../../../lib/components/Modal.svelte';
     import ReciterChip from '../../../lib/components/ReciterChip.svelte';
     import SearchInput from '../../../lib/components/SearchInput.svelte';
+    import { localizeDigits } from '../../../lib/i18n/format';
     import { i18n } from '../../../lib/i18n/locale.svelte';
     import * as m from '../../../lib/paraglide/messages';
-    import { dashPort } from '../../../lib/playback/dash-port';
     import { isHafs } from '../../../lib/riwayat';
     import { playerContext } from '../../../lib/stores/player-context';
+    import { hasFinePointer } from '../../../lib/stores/viewport';
     import { LS_KEYS } from '../../../lib/utils/constants';
     import { combinationCompact, vocabLabel } from '../../../lib/utils/delivery-label';
     import { filterByFields } from '../../../lib/utils/fuzzy-match';
@@ -34,7 +44,7 @@
         type TsPublishedEntry,
     } from '../services/ts-published';
     import { mushafActive } from '../stores/mushaf';
-    import { cycleShuffle, requestManualShuffle, shuffleMode } from '../stores/shuffle';
+    import { shuffleMode, tapShuffle } from '../stores/shuffle';
     import JuzPicker from './JuzPicker.svelte';
     import ReadingProfile from './ReadingProfile.svelte';
 
@@ -50,12 +60,15 @@
         ]),
     );
 
+    let { phone = false }: { phone?: boolean } = $props();
+
     let manifestSlugs = $state(new Set<string>());
     let pickerOpen = $state(false);
     let juzOpen = $state(false);
     let pickerSearch = $state('');
     /** Selected riwayah slug, or '' for "All". */
     let pickerRiwayah = $state('');
+    let filterOpen = $state(false);
     let searchInputEl: SearchInput | null = $state(null);
 
     onMount(() => {
@@ -115,7 +128,8 @@
         pickerSearch = '';
         pickerRiwayah = '';
         await tick();
-        searchInputEl?.focus();
+        // Never pop a phone keyboard over the list unasked.
+        if ($hasFinePointer) searchInputEl?.focus();
     }
 
     function pick(e: TsPublishedEntry): void {
@@ -137,16 +151,12 @@
         juzOpen = !juzOpen;
     }
 
-    function onShuffleClick(): void {
-        const wasPaused = dashPort.paused;
-        cycleShuffle();
-        if (wasPaused && get(shuffleMode) !== 0) requestManualShuffle();
-    }
 </script>
 
-<div class="tfl">
+<div class="tfl" class:phone>
     <!-- Reciter picker (published only, no state pill) -->
-    <div class="picker-wrap" use:clickOutside={closePicker}>
+    <!-- The phone picker is a portaled modal: clicks in it are not "outside". -->
+    <div class="picker-wrap" use:clickOutside={() => { if (!phone) closePicker(); }}>
         <button
             type="button" class="picker-trigger" class:interactive={hasMany}
             onclick={togglePicker}
@@ -154,7 +164,13 @@
             aria-haspopup={hasMany ? 'listbox' : undefined}
             aria-expanded={hasMany ? pickerOpen : undefined}
         >
-            {#if curEntry}
+            {#if curEntry && phone}
+                <PhoneReciterIdentity
+                    nameEn={curEntry.reciter.name}
+                    nameAr={curEntry.reciter.name_ar}
+                    switchable={hasMany}
+                />
+            {:else if curEntry}
                 <ReciterChip
                     name={curEntry.reciter.name}
                     nameAr={curEntry.reciter.name_ar}
@@ -168,7 +184,7 @@
             {/if}
         </button>
 
-        {#if pickerOpen && hasMany}
+        {#if pickerOpen && hasMany && !phone}
             <div class="dropup-shell" class:with-readings={showReadings}>
             <div class="dropup" role="listbox" aria-label={m.ts_footer_picker_listbox_aria_label()}>
                 <div class="dropup-search">
@@ -199,7 +215,7 @@
                                 onclick={() => { pickerRiwayah = pickerRiwayah === c.slug ? '' : c.slug; }}
                             >
                                 {c.label}
-                                <span class="chip-n">{c.count}</span>
+                                <span class="chip-n">{localizeDigits(c.count, i18n.locale)}</span>
                             </button>
                         {/each}
                     </div>
@@ -232,13 +248,78 @@
         {/if}
     </div>
 
+    {#if phone}
+        <Modal open={pickerOpen && hasMany} title={m.ts_footer_picker_listbox_aria_label()} backOnPhone on:close={closePicker}>
+            <div class="ph-picker">
+                <div class="ph-top">
+                    <div class="ph-search">
+                        <SearchInput
+                            bind:this={searchInputEl}
+                            value={pickerSearch}
+                            placeholder={m.ts_footer_picker_search_placeholder()}
+                            count={filteredEntries.length}
+                            total={riwayahEntries.length}
+                            ariaLabel={m.ts_footer_picker_search_aria_label()}
+                            on:input={(e) => { pickerSearch = e.detail; }}
+                        />
+                    </div>
+                    {#if riwayahChips.length > 1}
+                        <button
+                            type="button" class="ph-filter" class:on={!!pickerRiwayah}
+                            aria-label={m.ts_footer_picker_riwayah_aria_label()}
+                            title={m.ts_footer_picker_riwayah_aria_label()}
+                            onclick={() => (filterOpen = true)}
+                        >
+                            <MobileIcon name="filter" />
+                            {#if pickerRiwayah}<span class="ph-badge">{localizeDigits(1, i18n.locale)}</span>{/if}
+                        </button>
+                    {/if}
+                </div>
+                <div class="ph-list" role="listbox" aria-label={m.ts_footer_picker_listbox_aria_label()}>
+                    {#each filteredEntries as e (e.delivery.slug)}
+                        <button
+                            type="button" class="opt ph-opt" class:active={e.delivery.slug === curSlug}
+                            role="option" aria-selected={e.delivery.slug === curSlug}
+                            onclick={() => pick(e)}
+                        >
+                            <ReciterChip
+                                name={e.reciter.name}
+                                nameAr={e.reciter.name_ar}
+                                subline={combinationCompact(e.delivery)}
+                                bucket={null}
+                                stacked
+                                wrap
+                            />
+                        </button>
+                    {:else}
+                        <p class="empty">{m.ts_footer_picker_no_results()}</p>
+                    {/each}
+                </div>
+            </div>
+        </Modal>
+        <PhoneSheet open={filterOpen} title={m.ts_footer_picker_riwayah_aria_label()} onClose={() => (filterOpen = false)}>
+            <section class="sheet-section">
+                {#each [{ slug: '', label: m.ts_footer_picker_riwayah_all(), count: entries.length }, ...riwayahChips] as c (c.slug)}
+                    <button
+                        type="button" class="sheet-row" role="radio" aria-checked={pickerRiwayah === c.slug}
+                        class:on={pickerRiwayah === c.slug}
+                        onclick={() => { pickerRiwayah = c.slug; filterOpen = false; }}
+                    >
+                        <span class="row-label">{c.label}</span>
+                        <span class="chip-n">{localizeDigits(c.count, i18n.locale)}</span>
+                    </button>
+                {/each}
+            </section>
+        </PhoneSheet>
+    {/if}
+
     <!-- Tri-state shuffle cycle (double-height, right of the picker). The
          Mushaf view reads on in order, so shuffle is off there. -->
-    {#if !$mushafActive}
+    {#if !$mushafActive && !phone}
     <button
         type="button" class="shuffle-btn" class:on={$shuffleMode !== 0}
         aria-label={SHUFFLE_LABEL[$shuffleMode]} title={SHUFFLE_LABEL[$shuffleMode]}
-        onclick={onShuffleClick}
+        onclick={tapShuffle}
     ><span class="shuffle-imgs">
             <!-- Both glyphs render once (decoded at mount); the cycle only flips
                  which is visible via CSS — no src swap, so no per-toggle decode. -->
@@ -429,4 +510,51 @@
     }
     .opt:hover { background: var(--accent-tint-soft); }
     .opt.active { background: var(--accent-tint); }
+
+    /* Phone: the trigger fills the player's identity cell at row height. */
+    .tfl.phone { flex: 1 1 auto; display: flex; }
+    .tfl.phone .picker-wrap { flex: 1 1 auto; display: flex; }
+    .tfl.phone .picker-trigger {
+        flex: 1 1 auto;
+        min-height: 40px;
+        padding: 2px 10px;
+        border-radius: var(--r-2);
+    }
+    .tfl.phone .picker-trigger:disabled { opacity: 1; }
+    .tfl.phone .muted { padding-inline: 0; overflow-wrap: anywhere; }
+
+    /* Phone picker page: search + filter on one 40px row, then the list. */
+    .ph-picker { display: flex; flex-direction: column; gap: var(--s-2); min-height: 0; padding: var(--s-2) var(--s-3); }
+    .ph-top { display: flex; align-items: stretch; gap: var(--s-2); }
+    .ph-search { flex: 1 1 auto; min-width: 0; }
+    .ph-search :global(.search-input) { height: 40px; }
+    .ph-search :global(input) { font-size: 16px; }
+    .ph-filter {
+        position: relative;
+        flex: 0 0 40px;
+        display: grid;
+        place-items: center;
+        padding: 0;
+        color: var(--text-secondary);
+        background: var(--panel-2);
+        border: 1px solid var(--border-default);
+        border-radius: var(--r-2);
+        cursor: pointer;
+    }
+    .ph-filter.on { color: var(--accent); border-color: var(--accent); }
+    .ph-badge {
+        position: absolute;
+        top: -6px;
+        inset-inline-end: -6px;
+        min-width: 18px;
+        height: 18px;
+        font-size: 11px;
+        font-weight: 600;
+        line-height: 18px;
+        color: var(--accent-fg);
+        background: var(--accent);
+        border-radius: 9px;
+    }
+    .ph-list { display: flex; flex-direction: column; gap: 2px; }
+    .ph-opt { min-height: 48px; }
 </style>

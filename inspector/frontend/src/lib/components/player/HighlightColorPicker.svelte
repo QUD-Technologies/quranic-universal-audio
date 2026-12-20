@@ -11,7 +11,8 @@
      *
      * Renders the droplet trigger + a small upward popover (preset swatches + two
      * OKLCh sliders whose tracks preview the actual landed colours). Used by
-     * `NowReciting`'s control row.
+     * `NowReciting`'s control row. `inline` renders the swatches + sliders on
+     * their own, always shown (the Timestamps phone ⋯ sheet).
      */
     import * as m from '$lib/paraglide/messages';
     import { i18n } from '$lib/i18n/locale.svelte';
@@ -25,6 +26,8 @@
     const LOCK_L = (DEFAULT_HIGHLIGHT_MODEL.bandMinL + DEFAULT_HIGHLIGHT_MODEL.bandMaxL) / 2;
     const C_MAX = 0.22;
     const PRESETS = SHIPPED_HIGHLIGHT_PRESETS;
+
+    let { inline = false }: { inline?: boolean } = $props();
 
     const config = $derived($recitationConfigStore);
     const colourLabel = $derived((i18n.locale, m.common_player_highlight_colour_label()));
@@ -91,58 +94,64 @@
     });
 </script>
 
-<div class="hl-pick" bind:this={root}>
-    <button
-        type="button"
-        class="trigger"
-        aria-label={colourLabel}
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        title={colourLabel}
-        style:color={config.highlightColor}
-        onclick={toggle}
-    ><ControlIcon name="droplet" /></button>
+{#snippet panel()}
+    <div class="sw-row">
+        {#each PRESETS as p (p)}
+            <button
+                type="button"
+                class="sw"
+                style:background={landed(p)}
+                aria-label={presetColorLabel}
+                onclick={() => pick(p)}
+            ></button>
+        {/each}
+    </div>
+    <label class="ax">
+        <span>{hueLabel}</span>
+        <input
+            type="range"
+            min="0"
+            max="360"
+            step="1"
+            value={seed.h}
+            style:background={hueTrack}
+            oninput={(e) => setSeed({ h: +e.currentTarget.value })}
+        />
+    </label>
+    <label class="ax">
+        <span>{saturationLabel}</span>
+        <input
+            type="range"
+            min="0"
+            max={C_MAX}
+            step="0.005"
+            value={seed.C}
+            style:background={satTrack}
+            oninput={(e) => setSeed({ C: +e.currentTarget.value })}
+        />
+    </label>
+{/snippet}
 
-    {#if open}
-        <div class="pop" role="dialog" aria-label={colourLabel}>
-            <div class="sw-row">
-                {#each PRESETS as p (p)}
-                    <button
-                        type="button"
-                        class="sw"
-                        style:background={landed(p)}
-                        aria-label={presetColorLabel}
-                        onclick={() => pick(p)}
-                    ></button>
-                {/each}
-            </div>
-            <label class="ax">
-                <span>{hueLabel}</span>
-                <input
-                    type="range"
-                    min="0"
-                    max="360"
-                    step="1"
-                    value={seed.h}
-                    style:background={hueTrack}
-                    oninput={(e) => setSeed({ h: +e.currentTarget.value })}
-                />
-            </label>
-            <label class="ax">
-                <span>{saturationLabel}</span>
-                <input
-                    type="range"
-                    min="0"
-                    max={C_MAX}
-                    step="0.005"
-                    value={seed.C}
-                    style:background={satTrack}
-                    oninput={(e) => setSeed({ C: +e.currentTarget.value })}
-                />
-            </label>
-        </div>
-    {/if}
-</div>
+{#if inline}
+    <div class="hl-inline">{@render panel()}</div>
+{:else}
+    <div class="hl-pick" bind:this={root}>
+        <button
+            type="button"
+            class="trigger"
+            aria-label={colourLabel}
+            aria-haspopup="dialog"
+            aria-expanded={open}
+            title={colourLabel}
+            style:color={config.highlightColor}
+            onclick={toggle}
+        ><ControlIcon name="droplet" /></button>
+
+        {#if open}
+            <div class="pop" role="dialog" aria-label={colourLabel}>{@render panel()}</div>
+        {/if}
+    </div>
+{/if}
 
 <style>
     .hl-pick {
@@ -229,4 +238,10 @@
         border: 2px solid var(--knob-ring);
         cursor: pointer;
     }
+    /* Inline (phone sheet): full-width sliders, finger-sized swatches. */
+    .hl-inline { display: flex; flex-direction: column; gap: var(--s-3); padding: var(--s-1) 0; }
+    /* Inline (phone sheet): 40px targets — two rows of four tiles. */
+    .hl-inline .sw-row { grid-template-columns: repeat(4, 1fr); gap: var(--s-2); }
+    .hl-inline .sw { aspect-ratio: auto; height: 40px; }
+    .hl-inline .ax input[type='range'] { height: 40px; }
 </style>

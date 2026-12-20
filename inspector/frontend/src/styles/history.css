@@ -436,3 +436,38 @@
 .seg-history-wasl-tag.on {
     color: var(--accent);
 }
+
+/* Phone (≤ 640px): before / after stack vertically so each card gets the full
+   width; the arrow turns to point down. */
+@media (max-width: 640px) {
+    .seg-history-diff {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 2px;
+    }
+    .seg-history-batches {
+        padding: 0 0 12px;
+        max-height: calc(100dvh - var(--seg-phone-chrome, 190px));
+    }
+    .seg-history-phone-back {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        min-height: 44px;
+        margin: 0 0 8px;
+        padding: 0 14px;
+        font-size: 0.95rem;
+        color: var(--accent);
+        background: var(--panel);
+        border: 1px solid var(--border-default);
+        border-radius: var(--r-2);
+        cursor: pointer;
+    }
+}
+[dir="rtl"] .seg-history-phone-back svg { transform: scaleX(-1); }
+
+/* Touch: Undo / Discard reach finger size. */
+@media (pointer: coarse) {
+    .seg-history-undo-btn {
+        min-height: 40px;
+    }
+}
