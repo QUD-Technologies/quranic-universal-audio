@@ -15,6 +15,7 @@
     import { i18n } from '../i18n/locale.svelte';
     import * as m from '../paraglide/messages';
     import { currentUser, isSignedIn } from '../stores/current-user';
+    import { isPhone } from '../stores/viewport';
     import DevRoleSwitcher from './DevRoleSwitcher.svelte';
 
     const user = $derived($currentUser);
@@ -25,11 +26,19 @@
     const signInShortLabel = $derived((i18n.locale, m.common_auth_sign_in()));
     const signOutLabel = $derived((i18n.locale, m.common_auth_sign_out()));
     const signedInTitle = $derived((i18n.locale, m.common_auth_signed_in_as_title({ login: user.login ?? '' })));
+    const signOutAsLabel = $derived((i18n.locale, m.common_auth_sign_out_as({ login: user.login ?? '' })));
 </script>
 
 {#if user.dev_mode}
     <!-- Local dev only — never rendered on the deployed Space. -->
     <DevRoleSwitcher />
+{:else if isSignedIn(user) && $isPhone}
+    <!-- Phone: the pill itself signs out (no separate icon — room for the row). -->
+    <button type="button" class="identity identity-btn" title={signOutAsLabel} aria-label={signOutAsLabel}
+            onclick={() => void signOut()}>
+        <span class="avatar" aria-hidden="true">{initial}</span>
+        <span class="name">{user.login}</span>
+    </button>
 {:else if isSignedIn(user)}
     <div class="identity" title={signedInTitle}>
         <span class="avatar" aria-hidden="true">{initial}</span>
@@ -72,6 +81,15 @@
         border-radius: var(--r-2);
         overflow: hidden;
         max-width: 260px;
+    }
+    .identity-btn {
+        font: inherit;
+        color: inherit;
+        padding-inline-end: 0;
+        cursor: pointer;
+    }
+    .identity-btn:active {
+        border-color: var(--bad-fg);
     }
     .avatar {
         flex: 0 0 auto;
@@ -169,7 +187,8 @@
         .identity,
         .signin { height: 40px; }
         .signout { width: 40px; }
-        .name { padding: 0 6px; }
+        .name { padding: 0 8px 0 6px; }
+        .identity { max-width: none; }
         .role { display: none; }
         /* "Sign in with Hugging Face" wraps the row in Arabic/Kurdish */
         .signin-long { display: none; }

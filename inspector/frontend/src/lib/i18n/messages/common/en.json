@@ -404,5 +404,11 @@
   "common_player_more_title": "More",
   "common_player_section_line": "Reading line",
   "common_player_section_playback": "Playback",
-  "common_player_upcoming": "Upcoming text"
+  "common_player_upcoming": "Upcoming text",
+  "common_header_prefs_label": "Language and theme",
+  "common_theme_label": "Theme",
+  "common_theme_option_system": "Follow device",
+  "common_theme_option_light": "Light",
+  "common_theme_option_dark": "Dark",
+  "common_auth_sign_out_as": "Sign out ({login})"
 }

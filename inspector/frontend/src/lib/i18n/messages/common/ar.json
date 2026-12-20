@@ -452,5 +452,11 @@
   "common_player_more_title": "المزيد",
   "common_player_section_line": "سطر التلاوة",
   "common_player_section_playback": "التشغيل",
-  "common_player_upcoming": "النص القادم"
+  "common_player_upcoming": "النص القادم",
+  "common_header_prefs_label": "اللغة والمظهر",
+  "common_theme_label": "المظهر",
+  "common_theme_option_system": "حسب الجهاز",
+  "common_theme_option_light": "فاتح",
+  "common_theme_option_dark": "داكن",
+  "common_auth_sign_out_as": "تسجيل الخروج ({login})"
 }
