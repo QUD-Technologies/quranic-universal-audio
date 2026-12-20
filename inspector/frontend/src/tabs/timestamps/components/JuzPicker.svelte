@@ -5,6 +5,7 @@
      * 6×5 grid of the 30 ajzāʾ, styled like the surah picker. Any cell click
      * switches to Custom (see `stores/shuffle-juz`). `open` is parent-owned so
      * the footer can keep it and the reciter drop-up mutually exclusive.
+     * `inline` renders the presets + grid alone, always shown (phone sheet).
      */
     import { onMount } from 'svelte';
 
@@ -15,11 +16,13 @@
     import { ALL_JUZ, type JuzStarts, loadJuzStarts } from '../../../lib/utils/juz';
     import { getSurahInfo, surahInfoReady } from '../../../lib/utils/surah-info';
     import { type JuzPreset, setJuzPreset, shuffleJuz, toggleJuz } from '../stores/shuffle-juz';
+    import { juzSummary } from '../utils/juz-summary';
 
-    let { open, ontoggle, onclose }: {
-        open: boolean;
-        ontoggle: () => void;
-        onclose: () => void;
+    let { open = false, ontoggle = () => {}, onclose = () => {}, inline = false }: {
+        open?: boolean;
+        ontoggle?: () => void;
+        onclose?: () => void;
+        inline?: boolean;
     } = $props();
 
     let namesReady = $state(false);
@@ -53,13 +56,7 @@
     const selected = $derived(new Set(preset === 'all' ? [] : $shuffleJuz.selected));
     const constrained = $derived(selected.size > 0);
 
-    const value = $derived.by(() => {
-        (void i18n.locale);
-        if (!constrained) return m.ts_footer_juz_value_all();
-        if (preset === 'amma') return m.ts_footer_juz_value_amma();
-        const sel = $shuffleJuz.selected;
-        return sel.length === 1 ? digits(sel[0]!) : m.ts_footer_juz_value_count({ n: digits(sel.length), total: digits(ALL_JUZ.length) });
-    });
+    const value = $derived((i18n.locale, juzSummary($shuffleJuz, digits)));
 
     const presets = $derived.by((): { key: JuzPreset; label: string }[] => {
         (void i18n.locale);
@@ -75,6 +72,41 @@
     }
 </script>
 
+{#snippet panelBody()}
+    <div class="head">
+        <span class="title">{m.ts_footer_juz_dialog_label()}</span>
+        <div class="chips" role="group">
+            {#each presets as p (p.key)}
+                <button
+                    type="button" class="chip" class:on={preset === p.key}
+                    aria-pressed={preset === p.key}
+                    onclick={() => setJuzPreset(p.key)}
+                >{p.label}</button>
+            {/each}
+        </div>
+    </div>
+    <div class="grid">
+        {#each cells as c (c.n)}
+            <button
+                type="button" class="cell" class:active={selected.has(c.n)}
+                aria-pressed={selected.has(c.n)}
+                aria-label={m.ts_mushaf_juz({ n: digits(c.n) })}
+                onclick={() => toggleJuz(c.n)}
+            >
+                <span class="top">
+                    <span class="num">{digits(c.n)}</span>
+                    <span class="ref">{c.ref}</span>
+                </span>
+                {#if c.name}<span class="name">{c.name}</span>{/if}
+            </button>
+        {/each}
+    </div>
+    <p class="hint">{m.ts_footer_juz_hint()}</p>
+{/snippet}
+
+{#if inline}
+    <div class="juz-inline" dir={rtl ? 'rtl' : 'ltr'}>{@render panelBody()}</div>
+{:else}
 <div class="juz-wrap" use:clickOutside={() => { if (open) onclose(); }}>
     <button
         type="button" class="juz-btn" class:on={constrained}
@@ -93,38 +125,11 @@
             aria-label={m.ts_footer_juz_dialog_label()}
             onkeydown={onKeydown}
         >
-            <div class="head">
-                <span class="title">{m.ts_footer_juz_dialog_label()}</span>
-                <div class="chips" role="group">
-                    {#each presets as p (p.key)}
-                        <button
-                            type="button" class="chip" class:on={preset === p.key}
-                            aria-pressed={preset === p.key}
-                            onclick={() => setJuzPreset(p.key)}
-                        >{p.label}</button>
-                    {/each}
-                </div>
-            </div>
-            <div class="grid">
-                {#each cells as c (c.n)}
-                    <button
-                        type="button" class="cell" class:active={selected.has(c.n)}
-                        aria-pressed={selected.has(c.n)}
-                        aria-label={m.ts_mushaf_juz({ n: digits(c.n) })}
-                        onclick={() => toggleJuz(c.n)}
-                    >
-                        <span class="top">
-                            <span class="num">{digits(c.n)}</span>
-                            <span class="ref">{c.ref}</span>
-                        </span>
-                        {#if c.name}<span class="name">{c.name}</span>{/if}
-                    </button>
-                {/each}
-            </div>
-            <p class="hint">{m.ts_footer_juz_hint()}</p>
+            {@render panelBody()}
         </div>
     {/if}
 </div>
+{/if}
 
 <style>
     .juz-wrap { position: relative; display: flex; }
@@ -273,4 +278,10 @@
         font-size: var(--fs-meta);
         color: var(--text-faint);
     }
+    /* Inline (phone sheet): the grid spans the sheet, presets on their own row. */
+    /* The sheet already titles it; five columns keep surah names whole. */
+    .juz-inline .title { display: none; }
+    .juz-inline .head { justify-content: flex-start; }
+    .juz-inline .chip { min-height: 36px; }
+    .juz-inline .grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 </style>

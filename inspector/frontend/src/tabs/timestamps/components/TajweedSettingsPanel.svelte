@@ -701,4 +701,24 @@
     .waqf-cap {
         flex: 1 1 auto;
     }
+
+    /* Phones: the panel fills a full-screen modal in one column, at finger size:
+       40px rows, a 40×24 switch (the sheets' size), a 32px colour chip. The
+       modal already titles it, and "hover a cell" means nothing on touch, so
+       the head keeps only Reset. */
+    @media (max-width: 640px) {
+        .tjs { min-width: 0; max-width: none; padding: 0 var(--s-3) var(--s-4); }
+        .tjs-cols { grid-template-columns: minmax(0, 1fr); }
+        .tjs-head { justify-content: flex-end; border-bottom: 0; }
+        .tjs-title { display: none; }
+        .tjs-reset { min-height: 36px; padding: 0 var(--s-3); font-size: var(--fs-meta); }
+        .tjs-row { min-height: 40px; margin-bottom: 0; font-size: var(--fs-body); white-space: normal; }
+        .tjs-control { gap: var(--s-2); }
+        .tjs-swatch { width: 32px; height: 32px; }
+        .tjs-toggle { width: 40px; height: 24px; }
+        .tjs-toggle .knob { width: 18px; height: 18px; margin: 2px; }
+        .tjs-toggle.on .knob { transform: translateX(16px); }
+        :global([dir='rtl']) .tjs-toggle.on .knob { transform: translateX(-16px); }
+        .tjs-h4 { min-height: 40px; }
+    }
 </style>

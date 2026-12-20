@@ -691,7 +691,7 @@
                 title={speedTitle}
                 aria-label={speedTitle}
             >{speedLabel}</button>
-            <slot name="phone-more" />
+            <slot name="phone-more" download={downloadSurah} {canDownload} />
         </div>
     {:else}
     <PlayerProgress

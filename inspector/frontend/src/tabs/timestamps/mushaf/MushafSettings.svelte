@@ -111,4 +111,13 @@
         color: var(--text-faint);
     }
     .ms-hint.active { color: var(--accent); }
+
+    /* Phones (inside the ⋯ sheet): full width, 40px choices, body-size labels. */
+    @media (max-width: 640px) {
+        .ms { width: 100%; max-width: none; gap: var(--s-3); }
+        .ms-row { grid-template-columns: 6.5em minmax(0, 1fr); }
+        .ms-label { font-size: var(--fs-body); }
+        .ms-seg { display: flex; }
+        .ms-seg button { min-height: 40px; font-size: var(--fs-body); white-space: normal; }
+    }
 </style>

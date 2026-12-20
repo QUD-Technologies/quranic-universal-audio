@@ -34,6 +34,7 @@
     import TimestampsFooterOpenSegments from './tabs/timestamps/components/TimestampsFooterOpenSegments.svelte';
     import TimestampsFooterReport from './tabs/timestamps/components/TimestampsFooterReport.svelte';
     import TimestampsPhoneActions from './tabs/timestamps/components/TimestampsPhoneActions.svelte';
+    import TimestampsPhoneMore from './tabs/timestamps/components/TimestampsPhoneMore.svelte';
     import TimestampsTab from './tabs/timestamps/TimestampsTab.svelte';
 
     // `activeTab` follows the shared store so external navigation (e.g. the
@@ -204,6 +205,11 @@
                         delivery={$playerContext.delivery}
                         on:select={onCombinationSelect}
                     />
+                {/if}
+            </svelte:fragment>
+            <svelte:fragment slot="phone-more" let:download let:canDownload>
+                {#if activeTab === TAB_NAMES.TIMESTAMPS}
+                    <TimestampsPhoneMore {download} {canDownload} />
                 {/if}
             </svelte:fragment>
             <svelte:fragment slot="phone-actions">
