@@ -31,6 +31,7 @@
         type SchemaDescriptor,
     } from '../../catalog/schema-descriptor';
     import { hasCapability } from '../../stores/capabilities';
+    import { hasFinePointer, isPhone } from '../../stores/viewport';
     import { currentUser } from '../../stores/current-user';
     import type { BucketCounts, PublicDelivery, PublicReciter, SegReviewSignal } from '../../types/generated/schemas';
     import type { PublicBucket } from '../../types/public-bucket';
@@ -48,6 +49,7 @@
     import StatePill from '../StatePill.svelte';
     import type { CombinationSelection, InitialFilter } from './combination-picker-types';
     import PickerFilterRail from './PickerFilterRail.svelte';
+    import PickerFilterSheet from './PickerFilterSheet.svelte';
     import PickerFooter from './PickerFooter.svelte';
     import PickerReviewStatus from './PickerReviewStatus.svelte';
     import PickerStateTabs from './PickerStateTabs.svelte';
@@ -154,7 +156,8 @@
             }
             activeFilters = activeFilters;
             await tick();
-            searchInputEl?.focus();
+            // Touch-only devices: don't raise the keyboard over the list on open.
+            if (get(hasFinePointer)) searchInputEl?.focus();
         } catch (e) {
             error = (e as Error).message ?? m.common_picker_load_error_fallback();
         } finally {
@@ -285,7 +288,9 @@
         return acc;
     }, {});
 
-    $: searchPlaceholder = tr($localeStore, m.common_picker_search_placeholder());
+    $: searchPlaceholder = tr($localeStore, $isPhone
+        ? m.common_picker_search_placeholder_short()
+        : m.common_picker_search_placeholder());
     $: loadingLabel = tr($localeStore, m.common_picker_loading());
     $: noMatchesLabel = tr($localeStore, m.common_picker_no_matches());
     $: sortLabel = tr($localeStore, m.common_picker_sort_label());
@@ -310,7 +315,27 @@
     }
 
     function onSortChange(e: Event): void {
-        sort = (e.currentTarget as HTMLSelectElement).value as PickerSort;
+        setSort((e.currentTarget as HTMLSelectElement).value as PickerSort);
+    }
+
+    // ---- Phone: state, sort and facets live in one Filter & sort sheet ----
+    let sheetOpen = false;
+    $: activeControlCount = (activeBucket ? 1 : 0) + (sort === 'default' ? 0 : 1)
+        + Object.values(activeFilters).reduce((n, set) => n + set.size, 0);
+    $: filterButtonLabel = tr($localeStore, activeControlCount > 0
+        ? m.common_picker_filter_button_active({ count: String(activeControlCount) })
+        : m.common_picker_filter_button());
+
+    function resetControls(): void {
+        activeBucket = null;
+        sort = 'default';
+        activeFilters = Object.fromEntries(Object.keys(activeFilters).map((k) => [k, new Set<string>()]));
+        focusedIdx = -1;
+        rememberPickerState(activeBucket, activeFilters, sort);
+    }
+
+    function setSort(next: PickerSort): void {
+        sort = next;
         focusedIdx = -1;
         rememberPickerState(activeBucket, activeFilters, sort);
     }
@@ -386,7 +411,7 @@
     }
 </script>
 
-<Modal {open} {title} on:close={onClose}>
+<Modal {open} {title} backOnPhone on:close={onClose}>
     <div
         class="picker modal-shell"
         role="dialog"
@@ -405,6 +430,16 @@
                     on:input={(e) => onSearchInput(e.detail)}
                 />
             </div>
+            {#if $isPhone}
+                <button type="button" class="picker-filter-btn" class:active={activeControlCount > 0}
+                    aria-label={filterButtonLabel} title={filterButtonLabel} on:click={() => (sheetOpen = true)}>
+                    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                        <path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0" />
+                        <circle cx="16" cy="6" r="2" /><circle cx="10" cy="12" r="2" /><circle cx="18" cy="18" r="2" />
+                    </svg>
+                    {#if activeControlCount > 0}<span class="picker-filter-count">{tr($localeStore, localizeDigits(activeControlCount))}</span>{/if}
+                </button>
+            {:else}
             <label class="picker-controls-sort">
                 <select value={sort} aria-label={sortLabel} on:change={onSortChange}>
                     {#each sortOptions as o (o.value)}
@@ -421,10 +456,11 @@
                     on:select={(e) => selectBucket(e.detail)}
                 />
             </div>
+            {/if}
         </div>
 
         <div class="body">
-            {#if descriptor}
+            {#if descriptor && !$isPhone}
                 <PickerFilterRail
                     axes={railAxes}
                     {activeFilters}
@@ -465,6 +501,8 @@
                                     subline={deliveryMeta(c.delivery)}
                                     bucket={c.delivery.bucket}
                                     variant="compact"
+                                    wrap={$isPhone}
+                                    stacked={$isPhone}
                                 />
                                 {#if st}
                                     <PickerReviewStatus login={st.login} markedReady={st.markedReady} />
@@ -508,6 +546,8 @@
                                     subline={deliveryMeta(c.delivery)}
                                     bucket={null}
                                     variant="compact"
+                                    wrap={$isPhone}
+                                    stacked={$isPhone}
                                 />
                                 {#if st}
                                     <PickerReviewStatus login={st.login} markedReady={st.markedReady} />
@@ -528,11 +568,32 @@
             </div>
         </div>
 
-        <footer class="foot">
-            <PickerFooter on:cancel={onClose} />
-        </footer>
+        {#if !$isPhone}
+            <footer class="foot">
+                <PickerFooter on:cancel={onClose} />
+            </footer>
+        {/if}
     </div>
 </Modal>
+
+<PickerFilterSheet
+    open={sheetOpen && $isPhone}
+    {activeBucket}
+    {allowedBuckets}
+    totalCount={allCombos.length}
+    counts={tabCounts}
+    {sort}
+    {sortOptions}
+    axes={railAxes}
+    {activeFilters}
+    perFacetCounts={facetResult.perFacetCounts}
+    resultCount={orderedRows.length}
+    onSelectBucket={selectBucket}
+    onSort={setSort}
+    onToggle={toggleFacet}
+    onReset={resetControls}
+    onClose={() => (sheetOpen = false)}
+/>
 
 <style>
     .picker {
@@ -593,5 +654,57 @@
         padding: var(--s-3) var(--s-6);
         border-top: 1px solid var(--border-quiet);
         flex-shrink: 0;
+    }
+
+    /* Phone: a two-row top — the header's back arrow, then search with the
+       Filter & sort button beside it. State, sort and facets live in
+       PickerFilterSheet; the list is one column. */
+    @media (max-width: 640px) {
+        .body {
+            display: flex;
+            flex-direction: column;
+        }
+        .list { flex: 1; min-height: 0; }
+        .picker-controls-search { flex: 1; width: auto; min-width: 0; }
+        .picker-controls-search :global(input) { font-size: 16px; }
+        .picker-controls-search :global(.search-input) { height: 44px; }
+        .picker-filter-btn {
+            position: relative;
+            display: grid;
+            place-items: center;
+            flex: none;
+            width: 44px;
+            height: 44px;
+            padding: 0;
+            color: var(--text-secondary);
+            background: var(--panel-2);
+            border: 1px solid var(--border-default);
+            border-radius: var(--r-2);
+            cursor: pointer;
+        }
+        .picker-filter-btn.active {
+            color: var(--accent);
+            border-color: var(--accent);
+        }
+        .picker-filter-btn svg {
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 1.8;
+            stroke-linecap: round;
+        }
+        .picker-filter-count {
+            position: absolute;
+            top: -6px;
+            inset-inline-end: -6px;
+            min-width: 18px;
+            height: 18px;
+            padding: 0 5px;
+            font-size: 11px;
+            font-weight: 600;
+            line-height: 18px;
+            color: var(--accent-fg);
+            background: var(--accent);
+            border-radius: 9px;
+        }
     }
 </style>

@@ -15,6 +15,8 @@
     import * as m from '$lib/paraglide/messages';
 
     import { portal } from '../actions/portal';
+    import Icon from '../icons/Icon.svelte';
+    import { isPhone } from '../stores/viewport';
 
     export let open = false;
     export let title: string | null = null;
@@ -29,6 +31,10 @@
     /** Raise the modal above other stacked overlays (e.g. opened on top of the
      * segments guides gate). Default keeps the normal layer. */
     export let elevated = false;
+    /** On phones the modal is a full page: show a leading back arrow instead
+     * of the trailing ×. */
+    export let backOnPhone = false;
+    $: showBack = backOnPhone && $isPhone;
 
     const dispatch = createEventDispatcher<{ close: void }>();
 
@@ -131,18 +137,28 @@
             tabindex="-1"
         >
             {#if title || $$slots.header}
-                <header class="modal-header">
+                <header class="modal-header" class:with-back={showBack}>
+                    {#if showBack}
+                        <button
+                            type="button"
+                            class="modal-back"
+                            aria-label={effectiveCloseLabel}
+                            on:click={() => dispatch('close')}
+                        ><Icon name="arrow-left" size={20} /></button>
+                    {/if}
                     {#if $$slots.header}
                         <slot name="header" />
                     {:else}
                         <h2 class="modal-title">{title}</h2>
                     {/if}
-                    <button
-                        type="button"
-                        class="modal-close"
-                        aria-label={effectiveCloseLabel}
-                        on:click={() => dispatch('close')}
-                    >×</button>
+                    {#if !showBack}
+                        <button
+                            type="button"
+                            class="modal-close"
+                            aria-label={effectiveCloseLabel}
+                            on:click={() => dispatch('close')}
+                        >×</button>
+                    {/if}
                 </header>
             {/if}
 
@@ -278,6 +294,27 @@
             width: 44px;
             height: 44px;
             font-size: 22px;
+        }
+        .modal-header.with-back {
+            justify-content: flex-start;
+            gap: var(--s-1);
+            padding-inline-start: var(--s-1);
+        }
+        .modal-back {
+            display: grid;
+            place-items: center;
+            width: 44px;
+            height: 44px;
+            flex: none;
+            padding: 0;
+            color: var(--text-secondary);
+            background: transparent;
+            border: none;
+            border-radius: var(--r-2);
+            cursor: pointer;
+        }
+        :global([dir='rtl']) .modal-back :global(svg) {
+            transform: scaleX(-1);
         }
         .modal-footer {
             padding: var(--s-2) var(--s-3) calc(var(--s-2) + env(safe-area-inset-bottom, 0px));

@@ -442,5 +442,10 @@
   "common_review_pill_low": "ثقة منخفضة {count}",
   "common_review_pill_low_hint": "{under} تحت حد الثقة الافتراضي · {v2} ثقة منخفضة v2",
   "common_review_pill_flagged": "معلَّم {count}",
-  "common_review_pill_flagged_hint": "مقاطع عليها علامة مفتوحة"
+  "common_review_pill_flagged_hint": "مقاطع عليها علامة مفتوحة",
+  "common_picker_filter_button": "التصفية والترتيب",
+  "common_picker_filter_button_active": "التصفية والترتيب، {count} نشطة",
+  "common_picker_reset": "إعادة الضبط",
+  "common_picker_show_results": "عرض النتائج ({count})",
+  "common_picker_search_placeholder_short": "ابحث عن قارئ"
 }
