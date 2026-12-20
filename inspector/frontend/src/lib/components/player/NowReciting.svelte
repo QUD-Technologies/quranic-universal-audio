@@ -13,6 +13,11 @@
      * motion (glide) toggle sits on the filmstrip itself, right of the bookmark
      * buttons. Config + collapse state are shared via the recitation store; below
      * the handle sit the line + the filmstrip.
+     *
+     * Phones show only the line + a full-width filmstrip in the default hybrid
+     * motion: the handle controls and filmstrip buttons are hidden (the
+     * Timestamps ⋯ sheet carries the reading-line settings); the handle row
+     * survives only to carry the contextual missing-words pill.
      */
     import { tick } from 'svelte';
 
@@ -72,6 +77,7 @@
     } from '../../stores/bookmarks';
     import { nowRecitingSuppressed } from '../../stores/now-reciting-suppressed';
     import { playerContext } from '../../stores/player-context';
+    import { isPhone } from '../../stores/viewport';
     import { progressHoverMs, progressScrubMs } from '../../stores/progress-hover';
     import { activeTab } from '../../utils/active-tab';
     import { TAB_NAMES } from '../../utils/constants';
@@ -112,6 +118,8 @@
     const config = $derived({
         ...rawConfig,
         ...(charsAvailable ? {} : { granularity: 'word' as const }),
+        // Phones have no motion toggle — always the default hybrid glide.
+        ...($isPhone ? { filmstripMotion: 'hybrid' as const } : {}),
         fontFamily: editionFontStack(editionSlug),
     });
     // Recitation-correct cell geometry + per-verse word fractions, rebuilt once
@@ -564,5 +572,18 @@
     }
     .chev.open {
         transform: rotate(0deg); /* expanded → points down (collapse) */
+    }
+
+    @media (max-width: 640px) {
+        .now-reciting {
+            padding: 2px var(--s-3) var(--s-1);
+            box-shadow: none;
+        }
+        .nr-ctrls,
+        .collapse-chip,
+        .strip-bm { display: none; }
+        .nr-handle { min-height: 0; justify-content: flex-start; }
+        .nr-missing-pill { position: static; transform: none; }
+        .strip-wrap { padding-top: 0; }
     }
 </style>
