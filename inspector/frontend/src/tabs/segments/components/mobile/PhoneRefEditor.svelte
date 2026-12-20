@@ -201,7 +201,7 @@
 </script>
 
 <Modal open size="narrow" title={t.title} on:close={cancel}>
-    <div class="ref-editor" dir="ltr">
+    <div class="ref-editor">
         <div class="ref-steppers">
             <Stepper label={t.surah} value={surah} min={1} max={SURAH_COUNT} onChange={setSurah} />
             <Stepper label={t.from} value={fromAyah} min={1} max={toAyah}
@@ -370,10 +370,16 @@
         font-size: var(--fs-meta);
         color: var(--bad-fg);
     }
+    /* "No match" on its own row, Cancel | Apply under it: fits the longest
+       (Kurdish) labels at 360px without clipping. */
     .ref-actions {
-        display: flex;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
         gap: var(--s-2);
         width: 100%;
+    }
+    .ref-actions .ref-nomatch {
+        grid-column: 1 / -1;
     }
     .ref-actions .btn {
         display: inline-flex;
@@ -391,7 +397,6 @@
         border: 1px solid var(--border-default);
     }
     .ref-nomatch {
-        margin-inline-end: auto !important;
         color: var(--bad-fg);
         border-color: var(--bad-fg);
         background: transparent;

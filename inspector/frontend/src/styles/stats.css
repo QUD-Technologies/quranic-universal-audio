@@ -148,3 +148,16 @@
     0%, 70% { opacity: 1; }
     100% { opacity: 0; }
 }
+
+/* Phone (≤ 640px): one chart per row; chart buttons finger-sized. */
+@media (max-width: 640px) {
+    .seg-stats-charts {
+        grid-template-columns: minmax(0, 1fr);
+        padding: 8px;
+    }
+    .seg-stats-chart-btn {
+        min-width: 36px;
+        min-height: 36px;
+        font-size: 0.9rem;
+    }
+}

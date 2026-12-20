@@ -183,4 +183,20 @@
         color: var(--text-primary);
         text-align: end;
     }
+
+    /* Phone: drop the explanatory hint and the time span (the waveform
+       already shows it); rows wrap instead of overflowing. */
+    @media (max-width: 640px) {
+        .cs-hint,
+        .cs-times {
+            display: none;
+        }
+        .cs-row {
+            flex-wrap: wrap;
+        }
+        .cs-play {
+            min-width: 44px;
+            min-height: 44px;
+        }
+    }
 </style>
