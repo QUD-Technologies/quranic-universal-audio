@@ -119,6 +119,7 @@ Deep, agent-facing reference docs live in `docs/reference/` (flat). **Read the o
 | [`editions.md`](docs/reference/editions.md) | multi-riwayah — the four editions, slug vocabularies, the `qua-domain` dependency, coordinate projection, per-surface changes, the word-profile shard |
 | [`validation.md`](docs/reference/validation.md) | validation engine, categories, persisted classifier fields, drift gates |
 | [`frontend.md`](docs/reference/frontend.md) | Svelte 5 SPA — dashboard/timestamps/segments tabs, lib, stores, charts |
+| [`multi-viewport.md`](docs/reference/multi-viewport.md) | any visible UI change — phone/tablet/desktop tiers, viewport stores, the rules for building both tiers together, shared mobile components, verification |
 | [`theming.md`](docs/reference/theming.md) | light/dark themes — token contract (`tokens.css` + `theme-light.css`), flash-free init, `themeStore`+toggle, `canvas-theme.ts` resolver, theme-conditional accent-derivation, the no-raw-color rule |
 | [`i18n.md`](docs/reference/i18n.md) | frontend i18n (Paraglide JS 2.x) — split-by-area message files + flat prefixed keys, compile/build-order wiring, locale rune + dir/lang plumbing, generated-output exclusions, do/don't-translate boundary, verification; strings-only now, RTL flip is a later workflow |
 | [`quran-data.md`](docs/reference/quran-data.md) | Hafs reference data — `talqeen-quran-data` pin/installer, `qua_shared/quran_text.py`, image/CI/job wiring, QPC→DK stops, integrity gate |

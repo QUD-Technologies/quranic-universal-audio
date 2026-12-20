@@ -1,0 +1,70 @@
+# Multi-viewport (phone · tablet · desktop)
+
+How the frontend serves phones and desktops from **one component tree**, and the rules for adding or changing UI so both stay correct. This is the maintenance contract — read it before touching any visible surface. Per-tab phone details live in their own docs (Segments: [`frontend.md`](frontend.md) → "Phone layout").
+
+## Tiers
+
+| Tier | Width | What it gets |
+|---|---|---|
+| Phone | ≤ 640px | The phone layout: reflowed, compacted, touch-first. |
+| Narrow | 641–900px | Desktop chrome; side-by-side columns stack. |
+| Desktop | > 900px | Unchanged desktop layout. |
+
+Touch sizing follows the **pointer**, not the width: `@media (pointer: coarse)` raises targets on any touch device (a tablet at 1024px included).
+
+**Where the tier is read** — `lib/stores/viewport.ts`: `isPhone`, `isNarrow`, `hasFinePointer` (`any-pointer: fine` ⇒ a keyboard/mouse is plausible). The px constants there and every CSS `@media (max-width: 640px | 900px)` move together.
+
+- **CSS first.** Layout differences are media queries in the component's `<style>` or the tab's stylesheet. Same markup, reflowed (`order`, `display: contents`, grid areas).
+- **`$isPhone` only when markup genuinely differs** — a control that exists only on one tier (phone icon row, ⋯ sheet, pill strip), or a prop that changes behaviour (`Modal backOnPhone`, `ReciterChip stacked`). Never use it to restyle.
+- **`hasFinePointer`** gates keyboard-only affordances (shortcut hints, autofocus that would pop a phone keyboard).
+
+## Rules for every change
+
+1. **Build both tiers in the same PR.** A new control, string or panel is checked at 390px and at desktop width before it ships. No "phone later".
+2. **One tree.** No `Mobile*` copy of a desktop component. Phone-only pieces are small leaf components (an icon row, a sheet, a strip) mounted beside the shared markup.
+3. **Phone state = desktop state.** A phone control writes the same store a desktop control writes (the pill strip sets `valUiOpenCategory`, exactly what toggling the accordion does). Never fork the logic behind a phone affordance.
+4. **No truncation of information the user needs.** Names, references, counts wrap or are deliberately shortened (short form chosen in code, e.g. narrator-only riwayah). No `text-overflow: ellipsis` on them.
+5. **Compact, don't cram.** On a phone: drop what is redundant (a time span the waveform already shows), shrink state text to one word or an icon, move rare actions behind one tap (⋯ sheet, chooser). Keep semantic colour.
+6. **No wasted rows.** A lone button never gets a row of its own — it joins the nearest row or moves into a sheet.
+7. **Targets ≥ 40–44px** on touch; **inputs ≥ 16px font** on phones (global rule in `styles/base.css` — don't override it down; iOS zooms otherwise).
+8. **No horizontal page scroll** at 360px in any locale. Only an inner strip (pills, tables) may scroll sideways, inside its own `overflow-x: auto`.
+9. **Gestures:** tap and vertical scroll only; no swipe actions. Drag/pinch only inside a focused editor surface that sets `touch-action: none` (trim/split canvas). Avoid the keyboard: steppers, tap/drag selection, custom selectors.
+10. **Every string localized** (en/ar/ckb) and checked **RTL**; directional icons mirror under `[dir='rtl']`.
+11. **Tokens only** — phone surfaces use the same `var(--token)` colours (see [`theming.md`](theming.md)).
+12. **Teach it.** A new or changed touch control updates the phone guide (`guides/editing/MobileGuideContent.svelte`); desktop-only behaviour updates the desktop guides.
+
+## Shared building blocks
+
+| Piece | Where | Use for |
+|---|---|---|
+| Viewport stores | `lib/stores/viewport.ts` | Tier checks in script/markup. |
+| Full-screen modal + back arrow | `lib/components/Modal.svelte` (`backOnPhone`) | Big panels (pickers, history, guides) go full-screen on phones with a leading back arrow. |
+| Filter & sort bottom sheet | `lib/components/picker/PickerFilterSheet.svelte` | Every sort/filter/state tab of a list behind one filter button with an active-count badge. |
+| Stacked reciter chip | `lib/components/ReciterChip.svelte` (`stacked`, `wrap`) | Arabic over English name, no flag. |
+| Phone icon row | `tabs/segments/components/mobile/PhoneRowActions.svelte` | One row of 44px icon actions; `choices` turns one icon into a small menu (Merge ↑/↓). |
+| Icon set | `tabs/segments/components/mobile/SegIcon.svelte` | Stroke icons in `currentColor`. |
+| Icon + short word label | `tabs/segments/components/mobile/CardActionLabel.svelte` | Full label on desktop, icon + one word on phone. |
+| ⋯ sheet | `tabs/segments/components/mobile/PhoneMoreSheet.svelte` | Rare actions and preferences behind one tap. |
+| Stepper | `tabs/segments/components/mobile/Stepper.svelte` | − value + input without a keyboard. |
+| Category pill strip | `tabs/segments/components/validation/PhoneCategoryPills.svelte` | Sticky, horizontally scrolling tab-like pills. |
+| Diff separator | `tabs/segments/components/history/HistorySeparator.svelte` | "N → M" dashed rule instead of arrow geometry. |
+| Touch canvas gestures | `tabs/segments/utils/edit/canvas-gestures.ts`, `utils/waveform/touch-grip.ts` | Pointer capture, widened hit radius, pinch zoom, finger grips. |
+
+When a second tab needs a piece that lives under `tabs/segments/`, **promote it to `lib/components/mobile/`** in that PR (`lib/` is the cross-tab home) instead of importing across tabs.
+
+## Recurring patterns
+
+- **Lists:** cards stacked meta → content → one icon row. Focused/selected state reveals extra actions (Flag) instead of showing them on every card.
+- **Footers:** at most two rows — identity/state + primary action, then transport. Everything else goes in the ⋯ sheet. A mode that takes over (save preview) fills the whole row with equal-width buttons.
+- **Pickers / search pages:** two chrome rows max — back-arrow title, then search + filter icon. Options with zero results are hidden, not dimmed.
+- **Categories / tabs inside a view:** a pill strip that sets the same store the desktop control sets; tapping the active pill returns to the base view.
+- **Short choices:** centred custom selectors (surah, ayah); a small enum cycles on tap (speed).
+- **Onboarding:** phone-only guides (`PHONE_GUIDE_KEYS` in `guides/registry.ts`) gate the first phone edit even when every desktop guide is read.
+
+## Verifying a change
+
+- Drive the real app with touch emulation (Playwright `isMobile` + `hasTouch`) at **390×844** and **360×780**, plus one desktop width. Real taps/drags via CDP, not synthetic clicks, for anything gesture-driven.
+- Assert `document.documentElement.scrollWidth === innerWidth` and `visualViewport.scale === 1`; list interactive elements under 40px.
+- Check en + one RTL locale; light + dark only when colours changed.
+- The dev bucket is shared: block non-GET `/api` calls in the harness when exercising edits.
+- Assert data after edits (row counts, refs, the save preview / history), not just screenshots.
