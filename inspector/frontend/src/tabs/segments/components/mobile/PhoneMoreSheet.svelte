@@ -57,7 +57,7 @@
     } = $props();
 
     const markedReady = $derived(!!task?.row.marked_ready);
-    const guidesUnread = $derived($currentUser.hf_user_id != null && !allGuidesRead($currentUser.guides_read));
+    const guidesUnread = $derived($currentUser.hf_user_id != null && !allGuidesRead($currentUser.guides_read, true));
     const showReciter = $derived(!!slug && !markedReady && !$isSampleMode);
     const t = $derived((i18n.locale, {
         title: m.segments_mobile_more_title(),

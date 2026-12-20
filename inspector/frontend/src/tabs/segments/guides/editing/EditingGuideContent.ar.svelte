@@ -7,7 +7,6 @@
      * locale-aware, so their button labels already read Arabic here.
      */
     import MockSegCard from './MockSegCard.svelte';
-    import PhoneControlsLegend from '../../components/mobile/PhoneControlsLegend.svelte';
     import { synthPeaks } from './synth-peaks';
     import ValActionMock from './ValActionMock.svelte';
 
@@ -18,7 +17,6 @@
 <div class="eg-root">
     <div class="eg-banner">📖 قراءة إلزامية — جولة سريعة في التحرير قبل أن تبدأ.</div>
 
-    <PhoneControlsLegend />
 
     <!-- What is a segment -->
     <p>

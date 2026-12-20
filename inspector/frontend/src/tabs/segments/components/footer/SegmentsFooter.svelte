@@ -1539,9 +1539,17 @@
             gap: 6px;
             min-width: 0;
         }
+        /* Save matches the identity box's height so their edges line up. */
         .zone-right {
             grid-area: save;
-            align-self: start;
+            align-self: stretch;
+            align-items: stretch;
+            display: flex;
+            max-height: 64px;
+        }
+        .zone-right .save-cluster,
+        .zone-right .save-group {
+            align-items: stretch;
         }
         /* Save preview: Cancel / Confirm take the whole first row; the
            reciter is already named in the preview's own heads. */
@@ -1588,6 +1596,7 @@
         .action.save {
             min-height: 40px;
             min-width: 0;
+            height: auto;
         }
         .transport {
             display: flex;

@@ -1,6 +1,5 @@
 <script lang="ts">
     import MockSegCard from './MockSegCard.svelte';
-    import PhoneControlsLegend from '../../components/mobile/PhoneControlsLegend.svelte';
     import { synthPeaks } from './synth-peaks';
     import ValActionMock from './ValActionMock.svelte';
 
@@ -11,7 +10,6 @@
 <div class="eg-root">
     <div class="eg-banner">📖 خوێندنەوەی پێویست — گەشتێکی کورتی دەستکاری پێش دەستپێکردن.</div>
 
-    <PhoneControlsLegend />
     <p>
         <strong>بەش</strong> یەکەی بنەڕەتییە کە ڕەوتی پرۆسەکردن دروستی دەکات.
         گوێ لە وەستانەکانی قاری دەگرێت بۆ دابەشکردنی تۆمارەکە بۆ پارچەکان، پاشان هەر پارچەیەک

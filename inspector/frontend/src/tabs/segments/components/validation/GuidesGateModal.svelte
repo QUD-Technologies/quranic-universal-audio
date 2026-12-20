@@ -26,16 +26,19 @@
         allGuidesRead,
         getAccordionGuide,
         isGuideRead,
-        REQUIRED_GUIDE_KEYS,
+        requiredGuideKeys,
     } from '../../guides/registry';
+    import { isPhone } from '../../../../lib/stores/viewport';
     import { openGuideModal } from '../../stores/guides';
 
     // Guide display titles derived from each guide's own H1. Gated on the
     // current locale so a switch re-selects the translated H1 and re-renders
     // the checklist. Falls back to the raw key.
+    // On a phone the gate also requires (and lists first) the phone guide.
+    const requiredKeys = $derived(requiredGuideKeys($isPhone));
     const GUIDE_TITLES = $derived(
         Object.fromEntries(
-            REQUIRED_GUIDE_KEYS.map((key) => {
+            requiredKeys.map((key) => {
                 const src = getAccordionGuide(key, i18n.locale);
                 return [key, src ? guideTitleFromBlocks(parseGuideSource(src), key) : key];
             }),
@@ -46,13 +49,13 @@
     const mode = $derived($guidesGate.mode);
 
     const items = $derived(
-        REQUIRED_GUIDE_KEYS.map((key) => ({
+        requiredKeys.map((key) => ({
             key,
             title: GUIDE_TITLES[key],
             read: isGuideRead($currentUser.guides_read, key),
         })),
     );
-    const done = $derived(allGuidesRead($currentUser.guides_read));
+    const done = $derived(allGuidesRead($currentUser.guides_read, $isPhone));
     const readCount = $derived(items.filter((i) => i.read).length);
 
     function read(key: string, ev: MouseEvent): void {
@@ -79,7 +82,7 @@
     }
 
     const gateKicker = $derived((i18n.locale, mode === 'gate' ? m.segments_guides_gate_kicker_gate() : m.segments_guides_gate_kicker_browse()));
-    const progressLabel = $derived((i18n.locale, m.segments_guides_gate_progress_label({ count: readCount, total: REQUIRED_GUIDE_KEYS.length })));
+    const progressLabel = $derived((i18n.locale, m.segments_guides_gate_progress_label({ count: readCount, total: requiredKeys.length })));
     const doneLabel = $derived((i18n.locale, mode === 'gate' ? m.segments_guides_gate_done_gate() : m.segments_guides_gate_done_browse()));
     const dismissLabel = $derived((i18n.locale, done && mode === 'gate' ? m.segments_guides_gate_start_editing_button() : m.common_action_close()));
 </script>
@@ -119,7 +122,7 @@
                 <div class="guides-gate-progress" aria-hidden="true">
                     <div
                         class="guides-gate-progress-fill"
-                        style:width="{(readCount / REQUIRED_GUIDE_KEYS.length) * 100}%"
+                        style:width="{(readCount / requiredKeys.length) * 100}%"
                     ></div>
                 </div>
                 <div class="guides-gate-progress-label">

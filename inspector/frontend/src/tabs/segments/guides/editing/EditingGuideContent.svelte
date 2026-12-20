@@ -9,7 +9,6 @@
      * leads with a banner saying so.
      */
     import MockSegCard from './MockSegCard.svelte';
-    import PhoneControlsLegend from '../../components/mobile/PhoneControlsLegend.svelte';
     import { synthPeaks } from './synth-peaks';
     import ValActionMock from './ValActionMock.svelte';
 
@@ -21,7 +20,6 @@
 <div class="eg-root">
     <div class="eg-banner">📖 Required reading — a quick tour of editing before you start.</div>
 
-    <PhoneControlsLegend />
 
     <!-- What is a segment -->
     <p>

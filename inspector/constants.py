@@ -35,6 +35,7 @@ VALIDATION_CATEGORIES = (
 GUIDE_VIEW_KEYS = (
     "overview",
     "general_editing",
+    "mobile_controls",
     "failed",
     "missing_verses",
     "missing_words",

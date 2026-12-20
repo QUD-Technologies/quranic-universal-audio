@@ -135,7 +135,7 @@
     $: setEditingMode(
         $isSampleMode
             ? sampleEditingMode($currentUser)
-            : syncEditingMode($currentUser, reciterTask, allGuidesRead($currentUser.guides_read)),
+            : syncEditingMode($currentUser, reciterTask, allGuidesRead($currentUser.guides_read, $isPhone)),
     );
 
     // Refresh task immediately after a state-mutating action; the polling
