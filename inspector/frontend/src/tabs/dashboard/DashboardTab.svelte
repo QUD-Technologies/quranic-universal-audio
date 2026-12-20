@@ -61,4 +61,8 @@
             padding-bottom: calc(var(--player-h, 72px) + var(--now-reciting-h, 0px));
         }
     }
+    /* Phone: the catalog list sizes itself to the screen above the player. */
+    @media (max-width: 640px) {
+        .dash { min-height: 0; padding-bottom: 0; }
+    }
 </style>

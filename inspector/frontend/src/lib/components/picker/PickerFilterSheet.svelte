@@ -13,9 +13,10 @@
     import * as m from '../../paraglide/messages';
     import type { BucketCounts } from '../../types/generated/schemas';
     import type { PublicBucket } from '../../types/public-bucket';
-    import PickerFilterRail from './PickerFilterRail.svelte';
+    import PickerFacetStack from './PickerFacetStack.svelte';
     import PickerStateTabs from './PickerStateTabs.svelte';
     import type { PickerSort } from './picker-sort';
+    import SortRadios from './SortRadios.svelte';
 
     let {
         open,
@@ -86,19 +87,12 @@
                 </section>
 
                 <section class="pfs-section">
-                    <h3 class="pfs-label">{t.sort}</h3>
-                    <div class="pfs-sorts" role="radiogroup" aria-label={t.sort}>
-                        {#each sortOptions as o (o.value)}
-                            <button type="button" class="pfs-sort" role="radio" aria-checked={sort === o.value}
-                                onclick={() => onSort(o.value as PickerSort)}>
-                                <span class="pfs-radio" aria-hidden="true"></span>{o.label}
-                            </button>
-                        {/each}
-                    </div>
+                    <SortRadios label={t.sort} value={sort} options={sortOptions}
+                        onSelect={(v) => onSort(v as PickerSort)} />
                 </section>
 
-                <section class="pfs-section pfs-facets">
-                    <PickerFilterRail {axes} {activeFilters} {perFacetCounts} on:toggle={(e) => onToggle(e.detail)} />
+                <section class="pfs-section">
+                    <PickerFacetStack {axes} {activeFilters} {perFacetCounts} {onToggle} />
                 </section>
             </div>
 
@@ -173,65 +167,17 @@
         padding: 10px 0;
         border-top: 1px solid var(--border-quiet);
     }
-    .pfs-label {
-        margin: 0 0 4px;
-        font-size: var(--fs-meta);
-        font-weight: 500;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-        color: var(--text-muted);
-    }
-    .pfs-sorts {
-        display: flex;
-        flex-direction: column;
-    }
-    .pfs-sort {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        min-height: 44px;
-        padding: 0;
-        font-size: 0.95rem;
-        color: var(--text-secondary);
-        background: transparent;
-        border: none;
-        text-align: start;
-        cursor: pointer;
-    }
-    .pfs-sort[aria-checked='true'] {
-        color: var(--text-primary);
-    }
-    .pfs-radio {
-        flex: none;
-        width: 18px;
-        height: 18px;
-        border: 2px solid var(--border-strong);
-        border-radius: 50%;
-    }
-    .pfs-sort[aria-checked='true'] .pfs-radio {
-        border-color: var(--accent);
-        box-shadow: inset 0 0 0 3px var(--panel), inset 0 0 0 9px var(--accent);
-    }
-    /* Reuse the desktop state tabs + rail, re-laid for the sheet: wrapping
-       pill rows, 36px pills, no rail border/padding. */
+    /* The desktop state tabs, re-laid like the facet pills below them:
+       wrapping rows, 36px pills, zero-count tabs hidden. */
     .pfs-state :global(.tabs) {
         padding: 0;
         border: none;
         gap: 6px;
     }
-    .pfs-facets :global(.rail) {
-        padding: 0;
-        border: none;
-        overflow: visible;
-        gap: var(--s-4);
-    }
-    /* Options with nothing behind them are noise on a phone: hide, don't dim. */
-    .pfs-state :global(.pill.empty),
-    .pfs-facets :global(.pill.empty) {
+    .pfs-state :global(.pill.empty) {
         display: none;
     }
-    .pfs-state :global(.pill),
-    .pfs-facets :global(.pill) {
+    .pfs-state :global(.pill) {
         min-height: 36px;
         padding-inline: 12px;
         font-size: 0.9rem;

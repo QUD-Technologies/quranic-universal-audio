@@ -254,6 +254,25 @@
   "dashboard_notifs_view_active": "چالاک",
   "dashboard_notifs_view_archive": "ئەرشیف",
   "dashboard_notifs_view_aria": "دیمەنی ئاگادارکردنەوەکان",
+  "dashboard_phone_count": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} قاری",
+        "countPlural=other": "{count} قاری"
+      }
+    }
+  ],
+  "dashboard_phone_count_filtered": "{count} لە {total}",
+  "dashboard_phone_notifs_open": "ئاگادارکردنەوەکان",
+  "dashboard_phone_search_open": "گەڕان و پاڵاوتنی قارییەکان",
+  "dashboard_phone_search_title": "گەڕان و پاڵاوتن",
   "dashboard_request_auto_claim_hint_one_at_a_time": "لە هەر کاتێکدا یەک کار وەردەگریت — ئەگەر لە کاتی تەواوبوونی هاوتاکردندا کارێکت هەبێت، ئەم وەرگرتنە خۆکارە تێدەپەڕێنرێت.",
   "dashboard_request_auto_claim_hint_unchecked": "ئەگەر نیشان نەکرێت، بەشداربوویەکی تر دەتوانێت پێداچوونەوەکە وەربگرێت.",
   "dashboard_request_auto_claim_label": "دوای تەواوبوونی هاوتاکردن، خۆکارانە من وەک پێداچوونەوەکار دیاری بکە بۆ چاککردنەوەی هەڵەکان",

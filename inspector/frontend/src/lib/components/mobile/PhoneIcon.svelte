@@ -1,18 +1,19 @@
 <script lang="ts" module>
     /** Stroke icons for the phone layout's icon-only controls. 24×24 grid,
      *  `currentColor`, so every icon follows its button's token colour. */
-    export type SegIconName =
+    export type PhoneIconName =
         | 'play' | 'pause' | 'adjust' | 'split' | 'merge-up' | 'merge-down'
         | 'delete' | 'flag' | 'edit' | 'more' | 'check' | 'ignore' | 'context'
         | 'fill' | 'fill-up' | 'fill-down' | 'close' | 'minus' | 'plus' | 'history'
-        | 'no-match' | 'auto' | 'goto' | 'timing' | 'merge';
+        | 'no-match' | 'auto' | 'goto' | 'timing' | 'merge'
+        | 'search' | 'bell' | 'info' | 'grid' | 'mail' | 'chevron-down' | 'link';
 </script>
 
 <script lang="ts">
-    let { name, size = 20 }: { name: SegIconName; size?: number } = $props();
+    let { name, size = 20 }: { name: PhoneIconName; size?: number } = $props();
 </script>
 
-<svg class="seg-icon" viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" focusable="false">
+<svg class="phone-icon" viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" focusable="false">
     {#if name === 'play'}
         <path class="fill" d="M8 5.5v13l10.5-6.5z" />
     {:else if name === 'pause'}
@@ -61,13 +62,27 @@
         <path d="M14 4h6v6M20 4l-8.5 8.5M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />
     {:else if name === 'timing'}
         <path d="M3 18h18M7 18v-4M12 18V8M17 18v-6M5 5h4M15 5h4" />
+    {:else if name === 'search'}
+        <circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5 20.5 20.5" />
+    {:else if name === 'bell'}
+        <path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15zM10 20.5h4" />
+    {:else if name === 'info'}
+        <circle cx="12" cy="12" r="8.5" /><path d="M12 11v5.5" /><circle class="fill" cx="12" cy="7.8" r="1.1" />
+    {:else if name === 'grid'}
+        <rect x="4" y="4" width="6.5" height="6.5" rx="1.2" /><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.2" /><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.2" /><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.2" />
+    {:else if name === 'mail'}
+        <rect x="3.5" y="5.5" width="17" height="13" rx="2" /><path d="m4 7 8 6 8-6" />
+    {:else if name === 'chevron-down'}
+        <path d="m6 9 6 6 6-6" />
+    {:else if name === 'link'}
+        <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />
     {:else if name === 'auto'}
         <rect x="3" y="7" width="18" height="10" rx="2" /><path d="M12 3v4M12 17v4M9.5 14.5l2.5-5 2.5 5M10.3 13h3.4" />
     {/if}
 </svg>
 
 <style>
-    .seg-icon {
+    .phone-icon {
         display: block;
         flex: none;
         fill: none;
@@ -76,7 +91,7 @@
         stroke-linecap: round;
         stroke-linejoin: round;
     }
-    .seg-icon .fill {
+    .phone-icon .fill {
         fill: currentColor;
         stroke: none;
     }

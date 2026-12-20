@@ -266,6 +266,29 @@
   "dashboard_notifs_view_active": "نشطة",
   "dashboard_notifs_view_archive": "الأرشيف",
   "dashboard_notifs_view_aria": "عرض الإشعارات",
+  "dashboard_phone_count": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=zero": "لا قراء",
+        "countPlural=one": "قارئ واحد",
+        "countPlural=two": "قارئان",
+        "countPlural=few": "{count} قراء",
+        "countPlural=many": "{count} قارئًا",
+        "countPlural=other": "{count} قارئ"
+      }
+    }
+  ],
+  "dashboard_phone_count_filtered": "{count} من {total}",
+  "dashboard_phone_notifs_open": "الإشعارات",
+  "dashboard_phone_search_open": "ابحث في القراء وصفِّهم",
+  "dashboard_phone_search_title": "البحث والتصفية",
   "dashboard_request_auto_claim_hint_one_at_a_time": "يمكنك حمل مطالبة واحدة في كل مرة — إن كنت تحمل مطالبة عند اكتمال المحاذاة، فيتخطى هذا التعيين التلقائي.",
   "dashboard_request_auto_claim_hint_unchecked": "إن لم يحدد، يمكن لمساهم آخر المطالبة بالمراجعة.",
   "dashboard_request_auto_claim_label": "تعييني تلقائيا مراجعا لإصلاح الأخطاء بمجرد اكتمال المحاذاة",

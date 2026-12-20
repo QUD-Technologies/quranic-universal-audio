@@ -254,6 +254,25 @@
   "dashboard_notifs_view_active": "Active",
   "dashboard_notifs_view_archive": "Archive",
   "dashboard_notifs_view_aria": "Notifications view",
+  "dashboard_phone_count": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} reciter",
+        "countPlural=other": "{count} reciters"
+      }
+    }
+  ],
+  "dashboard_phone_count_filtered": "{count} of {total}",
+  "dashboard_phone_notifs_open": "Notifications",
+  "dashboard_phone_search_open": "Search and filter reciters",
+  "dashboard_phone_search_title": "Search & filter",
   "dashboard_request_auto_claim_hint_one_at_a_time": "You can hold one claim at a time — if you already have one when alignment completes, this auto-claim is skipped.",
   "dashboard_request_auto_claim_hint_unchecked": "If unchecked, another contributor can claim the reviewing.",
   "dashboard_request_auto_claim_label": "Automatically assign me as reviewer to fix errors once alignment is complete",

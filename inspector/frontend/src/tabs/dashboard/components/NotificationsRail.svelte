@@ -30,6 +30,7 @@
     import { resolveDeliverySlug } from '../stores/catalog-data';
     import { openDetail } from '../stores/dashboard-state';
     import { notifications } from '../stores/notifications.svelte';
+    import { notificationsVisible } from '../stores/phone-panels.svelte';
 
     const signedIn = $derived(isSignedIn($currentUser));
     const canEmail = can('notify.email_subscriptions');
@@ -37,7 +38,7 @@
     // The rail is the email-subscribe entry point for everyone (incl. anonymous),
     // so it shows whenever email is available — not only for signed-in users or
     // when an announcement is active.
-    const visible = $derived(signedIn || announcements.active.length > 0 || $canEmail);
+    const visible = $derived(notificationsVisible(signedIn, announcements.active.length, $canEmail));
 
     let prefsOpen = $state(false);
     let manageToken = $state<string | null>(null);

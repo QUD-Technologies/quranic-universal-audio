@@ -5,9 +5,9 @@
      * the caller's `aria-label`).
      */
     import { isPhone } from '../../../../lib/stores/viewport';
-    import SegIcon, { type SegIconName } from './SegIcon.svelte';
+    import PhoneIcon, { type PhoneIconName } from '../../../../lib/components/mobile/PhoneIcon.svelte';
 
-    let { icon, short, full }: { icon: SegIconName; short: string; full: string } = $props();
+    let { icon, short, full }: { icon: PhoneIconName; short: string; full: string } = $props();
 </script>
 
-{#if $isPhone}<SegIcon name={icon} size={18} /><span>{short}</span>{:else}{full}{/if}
+{#if $isPhone}<PhoneIcon name={icon} size={18} /><span>{short}</span>{:else}{full}{/if}

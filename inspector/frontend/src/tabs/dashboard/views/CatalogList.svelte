@@ -16,6 +16,7 @@
     import SearchInput from '../../../lib/components/SearchInput.svelte';
     import { openInfoModal } from '../../../lib/stores/info-modal';
     import { playerContext } from '../../../lib/stores/player-context';
+    import { isPhone } from '../../../lib/stores/viewport';
     import type { PublicDelivery, PublicReciter } from '../../../lib/types/generated/schemas';
     import { bucketRank } from '../../../lib/types/public-bucket';
     import { axisLabel as axisLabelOf, tagLabel as tagLabelOf } from '../../../lib/utils/axis-labels';
@@ -25,6 +26,8 @@
     import ActivityRail from '../components/ActivityRail.svelte';
     import type { RowEntry } from '../components/CatalogTable.svelte';
     import CatalogTable from '../components/CatalogTable.svelte';
+    import CatalogPhoneBar from '../components/mobile/CatalogPhoneBar.svelte';
+    import CatalogSearchPage from '../components/mobile/CatalogSearchPage.svelte';
     import SubmitWizard from '../components/submit/SubmitWizard.svelte';
     import { catalogData, startCatalogPolling } from '../stores/catalog-data';
     import {
@@ -178,6 +181,13 @@
         return false;
     }
 
+    // Phone: search, sort and filters live on one full-screen page; the bar's
+    // search icon carries how many of them are active.
+    let searchOpen = false;
+    $: activeControlCount =
+        Object.values($dashboardState.activeFilters).reduce((n, set) => n + (set?.size ?? 0), 0)
+        + ($dashboardState.search ? 1 : 0);
+
     $: hasFilters =
         $dashboardState.search.length > 0
         || hasActiveFacets();
@@ -241,6 +251,14 @@
     </aside>
 
     <section class="body">
+        {#if $isPhone}
+            <CatalogPhoneBar
+                count={sorted.length}
+                total={totalReciters}
+                activeControls={activeControlCount}
+                onSearch={() => (searchOpen = true)}
+            />
+        {/if}
         <div class="toolbar">
             <div class="search-group">
                 <div class="search">
@@ -330,6 +348,16 @@
 </div>
 
 <SubmitWizard />
+
+{#if $isPhone && descriptor}
+    <CatalogSearchPage
+        open={searchOpen}
+        axes={descriptor.axes}
+        perFacetCounts={facetResult.perFacetCounts}
+        resultCount={sorted.length}
+        onClose={() => (searchOpen = false)}
+    />
+{/if}
 
 <style>
     .toolbar {
@@ -549,4 +577,24 @@
         cursor: pointer;
     }
     .clear:hover { color: var(--text-primary); }
+    /* Phone: one chrome row (CatalogPhoneBar) over one list that fills the
+       screen down to the shell player — the page itself never scrolls. The
+       filter rail, desktop toolbar, chip bar and right column are replaced by
+       the bar's full-screen pages. */
+    @media (max-width: 640px) {
+        .grid {
+            gap: 0;
+            padding: 0 var(--s-3);
+        }
+        .rail,
+        .toolbar,
+        .chips-bar,
+        .grid :global(.rail-wrap) {
+            display: none;
+        }
+        .body {
+            height: calc(100dvh - var(--cat-grid-top, 120px) - var(--player-h, 72px)
+                - var(--now-reciting-h, 0px));
+        }
+    }
 </style>

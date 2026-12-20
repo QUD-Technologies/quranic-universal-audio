@@ -1,10 +1,10 @@
 <script lang="ts" module>
-    import type { SegIconName } from './SegIcon.svelte';
+    import type { PhoneIconName } from '../../../../lib/components/mobile/PhoneIcon.svelte';
 
     /** One option of a chooser action (e.g. Merge ↑ / Merge ↓). */
     export interface PhoneActionChoice {
         key: string;
-        icon: SegIconName;
+        icon: PhoneIconName;
         label: string;
         onClick: (e: MouseEvent) => void;
         disabled?: boolean;
@@ -13,7 +13,7 @@
 
     export interface PhoneAction {
         key: string;
-        icon: SegIconName;
+        icon: PhoneIconName;
         label: string;
         /** Ignored when `choices` is set: the button opens the chooser. */
         onClick?: (e: MouseEvent) => void;
@@ -38,7 +38,7 @@
      * as `aria-label` + `title`.
      */
     import { editGate } from '../../../../lib/actions/editGate';
-    import SegIcon from './SegIcon.svelte';
+    import PhoneIcon from '../../../../lib/components/mobile/PhoneIcon.svelte';
 
     let { actions }: { actions: PhoneAction[] } = $props();
 
@@ -81,13 +81,13 @@
                     class:warn={a.tone === 'warn'} class:accent={a.tone === 'accent'} class:open={openChooser === a.key}
                     aria-label={a.label} title={a.title ?? a.label} aria-pressed={a.pressed}
                     aria-haspopup={a.choices ? 'menu' : undefined} aria-expanded={a.choices ? openChooser === a.key : undefined}
-                    disabled={a.disabled || allChoicesDisabled(a)} use:editGate onclick={(e) => onAction(a, e)}><SegIcon name={a.icon} /></button>
+                    disabled={a.disabled || allChoicesDisabled(a)} use:editGate onclick={(e) => onAction(a, e)}><PhoneIcon name={a.icon} /></button>
             {:else}
                 <button type="button" class="pa-btn pa-{a.key}" class:danger={a.tone === 'danger'}
                     class:warn={a.tone === 'warn'} class:accent={a.tone === 'accent'} class:open={openChooser === a.key}
                     aria-label={a.label} title={a.title ?? a.label} aria-pressed={a.pressed}
                     aria-haspopup={a.choices ? 'menu' : undefined} aria-expanded={a.choices ? openChooser === a.key : undefined}
-                    disabled={a.disabled || allChoicesDisabled(a)} onclick={(e) => onAction(a, e)}><SegIcon name={a.icon} /></button>
+                    disabled={a.disabled || allChoicesDisabled(a)} onclick={(e) => onAction(a, e)}><PhoneIcon name={a.icon} /></button>
             {/if}
             {#if a.choices && openChooser === a.key}
                 <div class="pa-menu" role="menu" aria-label={a.label}>
@@ -95,7 +95,7 @@
                         <button type="button" role="menuitem" class="pa-menu-item pa-{c.key}"
                             title={c.title ?? c.label} disabled={c.disabled}
                             use:editGate onclick={(e) => onChoice(c, e)}>
-                            <SegIcon name={c.icon} size={18} /><span>{c.label}</span>
+                            <PhoneIcon name={c.icon} size={18} /><span>{c.label}</span>
                         </button>
                     {/each}
                 </div>

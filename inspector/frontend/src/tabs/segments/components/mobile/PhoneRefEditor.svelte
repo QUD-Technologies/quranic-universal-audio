@@ -50,7 +50,7 @@
         wordsForAyahs,
     } from '../../utils/edit/word-range-select';
     import { onSegPlayClick, startWordTimingPreview, stopWordTimingPreview } from '../../utils/playback/playback';
-    import SegIcon from './SegIcon.svelte';
+    import PhoneIcon from '../../../../lib/components/mobile/PhoneIcon.svelte';
     import Stepper from './Stepper.svelte';
 
     const SURAH_COUNT = 114;
@@ -218,7 +218,7 @@
         <div class="ref-status">
             <button type="button" class="ref-play" class:is-playing={playing}
                 aria-label={playing ? t.pause : t.play}
-                onclick={togglePlay}><SegIcon name={playing ? 'pause' : 'play'} /></button>
+                onclick={togglePlay}><PhoneIcon name={playing ? 'pause' : 'play'} /></button>
             <code class="ref-code">{nextRef ? formatRef(nextRef, vwc) : '—'}</code>
             <span class="ref-legend"><span class="legend-swatch"></span>{t.original}</span>
         </div>
@@ -260,11 +260,11 @@
     <svelte:fragment slot="footer">
         <div class="ref-actions">
             <button type="button" class="btn ref-nomatch" disabled={busy} onclick={() => void commit('')}>
-                <SegIcon name="no-match" size={18} />{t.noMatch}
+                <PhoneIcon name="no-match" size={18} />{t.noMatch}
             </button>
             <button type="button" class="btn ref-cancel" disabled={busy} onclick={cancel}>{t.cancel}</button>
             <button type="button" class="btn ref-apply" disabled={busy || !nextRef} onclick={() => nextRef && void commit(nextRef)}>
-                <SegIcon name="check" size={18} />{t.apply}
+                <PhoneIcon name="check" size={18} />{t.apply}
             </button>
         </div>
     </svelte:fragment>

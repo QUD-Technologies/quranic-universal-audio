@@ -7,10 +7,10 @@
      */
     import { i18n } from '../../../../lib/i18n/locale.svelte';
     import * as m from '../../../../lib/paraglide/messages';
-    import SegIcon, { type SegIconName } from '../../components/mobile/SegIcon.svelte';
+    import PhoneIcon, { type PhoneIconName } from '../../../../lib/components/mobile/PhoneIcon.svelte';
 
     interface IconRow {
-        icon: SegIconName;
+        icon: PhoneIconName;
         label: string;
     }
 
@@ -50,7 +50,7 @@
     <ul class="mg-icons">
         {#each rows as r (r.icon)}
             <li class="mg-icon-row">
-                <span class="mg-icon"><SegIcon name={r.icon} size={18} /></span>
+                <span class="mg-icon"><PhoneIcon name={r.icon} size={18} /></span>
                 <span>{r.label}</span>
             </li>
         {/each}
