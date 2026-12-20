@@ -595,7 +595,7 @@
   "segments_mobile_ref_mark_failed": "لا تطابق",
   "segments_mobile_ref_apply": "تطبيق",
   "segments_mobile_ref_invalid": "تعذّر مطابقة هذا التحديد مع نص القرآن.",
-  "segments_mobile_marked_ready": "معلّم كجاهز",
+  "segments_mobile_ready": "جاهز",
   "segments_mobile_more_title": "المزيد",
   "segments_mobile_more_reciter": "القارئ",
   "segments_mobile_more_playback": "التشغيل",

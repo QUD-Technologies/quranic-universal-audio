@@ -89,6 +89,7 @@
     import ShortcutsGuide from './ShortcutsGuide.svelte';
     import { hasFinePointer, isPhone } from '../../../../lib/stores/viewport';
     import PhoneMoreSheet from '../mobile/PhoneMoreSheet.svelte';
+    import PhoneTaskActions from './PhoneTaskActions.svelte';
     import MobileIcon from '../../../../lib/components/mobile/MobileIcon.svelte';
 
     export let reciterTask: ReciterTask | null = null;
@@ -122,6 +123,8 @@
     let pickerOpen = false;
     /** Phone ⋯ sheet (claim lifecycle, history, auto-save, playback prefs). */
     let moreOpen = false;
+    /** Phone: the transport row had no room for Unclaim, so ⋯ offers it. */
+    let unclaimInMore = false;
     let markReadyOpen = false;
     let surahOpen = false;
     let ayahOpen = false;
@@ -528,7 +531,6 @@
     $: awaitingAdminTitle = tr($localeStore, m.segments_footer_awaiting_admin_title());
     $: markedReadyPill = tr($localeStore, m.segments_footer_marked_ready_pill());
     $: markedReadyHint = tr($localeStore, m.segments_footer_marked_ready_hint());
-    $: markedReadyShort = tr($localeStore, m.segments_mobile_marked_ready());
     $: moreLabel = tr($localeStore, m.segments_mobile_more_title());
     $: markReadyTitle = tr($localeStore, reciterTask?.predicates.can_skip_mark_ready_gates
         ? m.segments_footer_mark_ready_owner_title()
@@ -645,18 +647,13 @@
                 {/if}
             </button>
 
-            <!-- Phone: only the post-mark-ready state (pill + quality) stays in the
-                 row; claim / mark ready / unclaim live in the ⋯ sheet. -->
-            {#if hasReciter && !showSavePreview && !$isSampleMode && (!$isPhone || reciterTask?.row.marked_ready)}
+            <!-- Phone: the claim lifecycle lives in the transport row (PhoneTaskActions). -->
+            {#if hasReciter && !showSavePreview && !$isSampleMode && !$isPhone}
                 <div class="reciter-actions">
                     {#if reciterTask?.row.marked_ready}
                         <span class="status-pill marked-ready" title={awaitingAdminTitle}>
-                            {#if $isPhone}
-                                <span class="pill-main">{markedReadyShort}</span>
-                            {:else}
-                                <span class="pill-main">{markedReadyPill}</span>
-                                <span class="pill-hint">{markedReadyHint}</span>
-                            {/if}
+                            <span class="pill-main">{markedReadyPill}</span>
+                            <span class="pill-hint">{markedReadyHint}</span>
                         </span>
                     {:else}
                         <ClaimButton slug={$selectedReciter || ''} task={reciterTask} {onClaimed} />
@@ -778,7 +775,7 @@
                             aria-haspopup="dialog"
                             aria-expanded={ayahOpen}
                         >
-                            <span class="loc-label">{ayahLabel}</span>
+                            {#if !$isPhone}<span class="loc-label">{ayahLabel}</span>{/if}
                             {#if displayVerseStr}<span class="loc-value">{tr($localeStore, localizeDigits(displayVerseStr))}</span
                             >{:else}<span class="loc-empty">{ayahAllLabel}</span>{/if}
                         </button>
@@ -806,6 +803,18 @@
                                     {/each}
                                 </div>
                             </div>
+                        {/if}
+                        {#if $isPhone && !showSavePreview && !$isSampleMode}
+                            <PhoneTaskActions
+                                slug={$selectedReciter || ''}
+                                task={reciterTask}
+                                busy={chipActionBusy !== ''}
+                                {onClaimed}
+                                {onMarkReady}
+                                {onUnclaim}
+                                onQualityChanged={() => dispatch('qualityChanged')}
+                                bind:unclaimInMore
+                            />
                         {/if}
                     </div>
                 </div>
@@ -903,8 +912,7 @@
         busy={chipActionBusy !== ''}
         {writeable}
         onClose={() => (moreOpen = false)}
-        onClaimed={onClaimed}
-        onMarkReady={onMarkReady}
+        {unclaimInMore}
         onUnclaim={onUnclaim}
         onQualityChanged={() => dispatch('qualityChanged')}
         onToggleHistory={toggleHistory}
