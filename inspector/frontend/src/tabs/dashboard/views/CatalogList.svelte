@@ -13,6 +13,7 @@
     import { localeStore, tr } from '../../../lib/i18n/locale-store';
     import * as m from '../../../lib/paraglide/messages';
     import PickerFilterRail from '../../../lib/components/picker/PickerFilterRail.svelte';
+    import PhoneIcon from '../../../lib/components/mobile/PhoneIcon.svelte';
     import SearchInput from '../../../lib/components/SearchInput.svelte';
     import { openInfoModal } from '../../../lib/stores/info-modal';
     import { playerContext } from '../../../lib/stores/player-context';
@@ -320,14 +321,14 @@
                         <span class="chip">
                             <span class="chip-axis">{axisLabel(axisKey)}:</span>
                             {tagLabel(axisKey, tag)}
-                            <button class="chip-close" aria-label={clearFilterAriaLabel} on:click={() => toggleFacet(axisKey, tag)}>×</button>
+                            <button class="chip-close" aria-label={clearFilterAriaLabel} on:click={() => toggleFacet(axisKey, tag)}><PhoneIcon name="close" size={12} /></button>
                         </span>
                     {/each}
                 {/each}
                 {#if $dashboardState.search}
                     <span class="chip">
                         “{$dashboardState.search}”
-                        <button class="chip-close" aria-label={clearSearchAriaLabel} on:click={() => setSearch('')}>×</button>
+                        <button class="chip-close" aria-label={clearSearchAriaLabel} on:click={() => setSearch('')}><PhoneIcon name="close" size={12} /></button>
                     </span>
                 {/if}
                 {#if hasFilters}
@@ -521,56 +522,72 @@
     }
     .state.error { color: var(--state-error-fg); }
 
+    /* Label, chips and Clear all share one control height and centre line
+       (28px; 40px on touch) so the row reads as a single line. No rule of
+       its own: the table's top border right below separates it from the list. */
     .chips-bar {
+        --chip-h: 28px;
         display: flex;
         flex-wrap: wrap;
         align-items: center;
         gap: var(--s-2);
-        padding: var(--s-3) 0 var(--s-4);
-        border-bottom: 1px solid var(--border-quiet);
-        min-height: 32px;
+        padding-top: var(--s-3);
     }
-    .chips-bar.empty { min-height: 0; padding: 0; border-bottom: none; }
+    @media (pointer: coarse) {
+        .chips-bar { --chip-h: 40px; }
+    }
+    .chips-bar.empty { padding: 0; }
     .chips-bar.empty > * { display: none; }
+    .chips-label,
+    .chip,
+    .clear {
+        box-sizing: border-box;
+        display: inline-flex;
+        align-items: center;
+        height: var(--chip-h);
+        margin: 0;
+        line-height: 1;
+        font-size: var(--fs-meta);
+    }
     .chips-label {
         color: var(--text-muted);
-        font-size: var(--fs-meta);
         text-transform: uppercase;
         letter-spacing: 0.08em;
         margin-inline-end: var(--s-2);
     }
     .chip {
-        display: inline-flex;
-        align-items: center;
-        gap: var(--s-2);
-        padding: 3px var(--s-2);
+        gap: var(--s-1);
+        padding-block: 0;
+        padding-inline: var(--s-2) 0;
         background: var(--accent-tint-soft);
         border: 1px solid var(--accent-tint);
         border-radius: var(--r-2);
         color: var(--text-primary);
-        font-size: var(--fs-meta);
     }
     .chip-axis {
         color: var(--text-muted);
         text-transform: lowercase;
     }
     .chip-close {
+        display: grid;
+        place-items: center;
+        align-self: stretch;
+        aspect-ratio: 1;
+        padding: 0;
         background: transparent;
         border: 0;
+        border-radius: var(--r-2);
         color: var(--text-muted);
-        font-size: 14px;
-        line-height: 1;
-        padding: 0 0 0 2px;
         cursor: pointer;
         transition: color var(--t-fast);
     }
     .chip-close:hover { color: var(--accent-strong); }
     .clear {
+        padding: 0 var(--s-1);
         background: transparent;
         border: 0;
         margin-inline-start: auto;
         color: var(--text-muted);
-        font-size: var(--fs-meta);
         text-decoration: underline;
         text-decoration-color: var(--border-default);
         text-underline-offset: 3px;
