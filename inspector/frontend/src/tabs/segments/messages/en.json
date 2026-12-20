@@ -559,5 +559,16 @@
   "segments_flag_delete_button": "Delete flag",
   "segments_flag_delete_confirm_button": "Delete",
   "segments_flag_delete_prompt": "Delete this flag and all its replies?",
-  "segments_word_timing_pending": "Timing words…"
+  "segments_word_timing_pending": "Timing words…",
+  "segments_mobile_step_down": "Decrease {label}",
+  "segments_mobile_step_up": "Increase {label}",
+  "segments_mobile_ref_editor_title": "Edit reference",
+  "segments_mobile_ref_surah": "Surah",
+  "segments_mobile_ref_from_ayah": "From ayah",
+  "segments_mobile_ref_to_ayah": "To ayah",
+  "segments_mobile_ref_original": "Original",
+  "segments_mobile_ref_hint": "Tap words to add or remove them; drag a highlighted end to move it.",
+  "segments_mobile_ref_mark_failed": "No match",
+  "segments_mobile_ref_apply": "Apply",
+  "segments_mobile_ref_invalid": "That selection can't be resolved to Quran text."
 }

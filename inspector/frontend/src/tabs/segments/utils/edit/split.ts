@@ -29,7 +29,7 @@ import {
 import { targetSegmentIndex } from '../../stores/navigation';
 import { segPort } from '../../stores/playback';
 import type { SegCanvas } from '../../types/segments-waveform';
-import { EDIT_MIN_DURATION_MS,EDIT_SNAP_MS } from '../constants';
+import { EDIT_MIN_DURATION_MS, EDIT_SNAP_MS, SPLIT_CURSOR_HIT_RADIUS_PX } from '../constants';
 import {
     _suggestSplitRefs as _suggestSplitRefsLib,
     getVerseWordCounts,
@@ -39,14 +39,15 @@ import { editPreviewPlaying, setPreviewJustSeeked, setPreviewLooping } from '../
 import { getRowEntryForMount } from '../playback/row-registry';
 import { _ensureSplitBaseCache, drawSplitWaveform } from '../waveform/split-draw';
 import { _fetchPeaksForClick } from '../waveform/utils';
+import { attachEditCanvasGestures, handleHitRadius } from './canvas-gestures';
 import { _playRange, attachPreviewLoop, exitEditMode } from './common';
 import { beginRefEdit, pickProgrammaticMountId } from './reference';
 import { commitSplit, finalizeSplit } from './split-commit';
 import {
     animateSplitZoomTo,
-    applySplitWheelZoom,
     computeRegionView,
     computeSweepDurationMs,
+    zoomSplitView,
 } from './split-zoom';
 import { getAudioEndMsForSeg } from './trim';
 
@@ -197,7 +198,7 @@ function splitRegionContaining(seg: Segment, currentSplits: number[], ms: number
 }
 
 // ---------------------------------------------------------------------------
-// setupSplitDragHandle — mouse event handlers for cursor lines
+// setupSplitDragHandle — pointer (mouse + touch) handlers for cursor lines
 // ---------------------------------------------------------------------------
 
 /** Per-cursor visual x. Off-view cursors collapse to canvas middle so they
@@ -221,11 +222,11 @@ export function setupSplitDragHandle(canvas: SegCanvas, seg: Segment): void {
     let didDrag = false;
     let dragIdx: number | null = null;
 
-    function _pickCursorIdx(x: number): number | null {
+    function _pickCursorIdx(x: number, pointerType: string): number | null {
         const sd = canvas._splitData;
         if (!sd) return null;
         let best: number | null = null;
-        let bestDist = 15;
+        let bestDist = pointerType === 'touch' ? handleHitRadius(canvas, 'touch') : SPLIT_CURSOR_HIT_RADIUS_PX;
         for (let i = 0; i < sd.currentSplits.length; i++) {
             const d = Math.abs(x - _splitXFor(canvas, i));
             if (d < bestDist) { bestDist = d; best = i; }
@@ -233,13 +234,10 @@ export function setupSplitDragHandle(canvas: SegCanvas, seg: Segment): void {
         return best;
     }
 
-    function onMousedown(e: MouseEvent): void {
-        const rect = canvas.getBoundingClientRect();
-        const x = (e.clientX - rect.left) * (canvas.width / rect.width);
-        const sd = canvas._splitData;
-        if (!sd) return;
+    function onDown(x: number, e: PointerEvent): void {
+        if (!canvas._splitData) return;
         didDrag = false;
-        const idx = _pickCursorIdx(x);
+        const idx = _pickCursorIdx(x, e.pointerType);
         if (idx !== null) {
             dragging = true;
             dragIdx = idx;
@@ -247,14 +245,14 @@ export function setupSplitDragHandle(canvas: SegCanvas, seg: Segment): void {
         }
     }
 
-    function onMousemove(e: MouseEvent): void {
-        const rect = canvas.getBoundingClientRect();
-        const x = (e.clientX - rect.left) * (canvas.width / rect.width);
+    function onMove(x: number, e: PointerEvent): void {
         const sd = canvas._splitData;
         if (!sd) return;
 
         if (!dragging) {
-            canvas.style.cursor = _pickCursorIdx(x) !== null ? 'col-resize' : 'pointer';
+            if (e.pointerType === 'mouse') {
+                canvas.style.cursor = _pickCursorIdx(x, 'mouse') !== null ? 'col-resize' : 'pointer';
+            }
             return;
         }
         if (dragIdx === null) return;
@@ -277,15 +275,13 @@ export function setupSplitDragHandle(canvas: SegCanvas, seg: Segment): void {
         drawSplitWaveform(canvas);
     }
 
-    function onMouseup(e: MouseEvent): void {
+    function onUp(x: number): void {
         if (!dragging && !didDrag) {
             const sd = canvas._splitData;
             // Click-to-seek only meaningful in single-cursor mode; in multi
             // mode the per-region buttons own playback and a stray canvas
             // click is intentionally inert.
             if (sd && sd.currentSplits.length === 1) {
-                const rect = canvas.getBoundingClientRect();
-                const x = (e.clientX - rect.left) * (canvas.width / rect.width);
                 const timeAtX = sd.viewStart + (x / canvas.width) * (sd.viewEnd - sd.viewStart);
                 const split = sd.currentSplits[0]!;
                 if (timeAtX < split) _playRange(timeAtX, split);
@@ -296,27 +292,15 @@ export function setupSplitDragHandle(canvas: SegCanvas, seg: Segment): void {
         dragIdx = null;
         canvas.style.cursor = '';
     }
-    function onMouseleave(): void { dragging = false; dragIdx = null; canvas.style.cursor = ''; }
 
-    function onWheel(e: WheelEvent): void {
-        if (dragging) return;
-        e.preventDefault();
-        applySplitWheelZoom(canvas, e.clientX, e.deltaY);
-    }
-
-    canvas.addEventListener('mousedown', onMousedown);
-    canvas.addEventListener('mousemove', onMousemove);
-    canvas.addEventListener('mouseup', onMouseup);
-    canvas.addEventListener('mouseleave', onMouseleave);
-    canvas.addEventListener('wheel', onWheel, { passive: false });
-
-    canvas._editCleanup = (): void => {
-        canvas.removeEventListener('mousedown', onMousedown);
-        canvas.removeEventListener('mousemove', onMousemove);
-        canvas.removeEventListener('mouseup', onMouseup);
-        canvas.removeEventListener('mouseleave', onMouseleave);
-        canvas.removeEventListener('wheel', onWheel);
-    };
+    canvas._editCleanup = attachEditCanvasGestures(canvas, {
+        onDown,
+        onMove,
+        onUp,
+        onCancel: () => { dragging = false; didDrag = false; dragIdx = null; canvas.style.cursor = ''; },
+        onZoom: (clientX, factor) => zoomSplitView(canvas, clientX, factor),
+        isDragging: () => dragging,
+    });
 }
 
 // ---------------------------------------------------------------------------

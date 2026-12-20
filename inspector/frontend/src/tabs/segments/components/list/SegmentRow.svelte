@@ -122,6 +122,10 @@ import type { Segment } from '../../../../lib/types/view-models';
     import SplitPanel from '../edit/SplitPanel.svelte';
     import TrimPanel from '../edit/TrimPanel.svelte';
     import TimeRange from './TimeRange.svelte';
+    import { isPhone } from '../../../../lib/stores/viewport';
+    import PhoneRefEditor from '../mobile/PhoneRefEditor.svelte';
+    import PhoneRowActions from '../mobile/PhoneRowActions.svelte';
+    import SegIcon from '../mobile/SegIcon.svelte';
 
     // ---- Required ----
     export let seg: Segment;
@@ -577,7 +581,8 @@ import type { Segment } from '../../../../lib/types/view-models';
     $: rowFlashKey = chapterIndexKey(rowChapter, seg.index);
     $: isFlashing = !readOnly && $flashSegmentIndices.has(rowFlashKey);
     $: highlighted = isPlaying || isFlashing;
-    $: playGlyph = (previewPlaying || (isPlaying && $isMainAudioPlaying))
+    $: playActive = previewPlaying || (isPlaying && $isMainAudioPlaying);
+    $: playGlyph = playActive
         ? '\u25A0'
         : '\u25B6';
 
@@ -1106,11 +1111,31 @@ import type { Segment } from '../../../../lib/types/view-models';
         }
     }
 
+    // ---------------------------------------------------------------------
+    // Phone card (≤ 640px): one icon row instead of the play/flag stack +
+    // 3×2 text grid. Edit Ref moves to the ✎ beside the ref, Play to the
+    // meta line. Flag joins the row once the card is focused or flagged.
+    // ---------------------------------------------------------------------
+    $: phoneShowFlag = !isContext && (highlighted || isFlagged || flagEditing);
+    $: phoneActions = isContext ? [] : [
+        ...(showGotoBtn ? [{ key: 'goto', icon: 'goto' as const, label: gotoButtonLabel, onClick: onGotoClick }] : []),
+        { key: 'adjust', icon: 'adjust' as const, label: adjustButtonLabel, onClick: onAdjustClick, gated: true },
+        { key: 'split', icon: (isAutoSplit ? 'auto' : 'split') as 'auto' | 'split', label: splitButtonLabel, onClick: onSplitClick, gated: true, tone: isAutoSplit ? 'accent' as const : undefined },
+        { key: 'merge-prev', icon: 'merge-up' as const, label: mergeUpButtonLabel, title: mergePrevTitle, disabled: mergePrevDisabled, onClick: onMergePrevClick, gated: true },
+        { key: 'merge-next', icon: 'merge-down' as const, label: mergeDownButtonLabel, title: mergeNextTitle, disabled: mergeNextDisabled, onClick: onMergeNextClick, gated: true },
+        { key: 'delete', icon: 'delete' as const, label: deleteButtonLabel, onClick: onDeleteClick, gated: true, tone: 'danger' as const },
+        ...(phoneShowFlag ? [{ key: 'flag', icon: 'flag' as const, label: flagAriaLabel, onClick: openFlagEditor, tone: 'warn' as const, pressed: isFlagged, disabled: isFlagged && !canEditFlag }] : []),
+    ];
+
     function onRowClick(e: MouseEvent): void {
         if (wordEditing) return;
         if (get(editMode) || readOnly) return;
         const t = e.target as Element;
         if (t.closest('.seg-row-controls') || t.closest('canvas') || t.closest('.seg-text-ref')) return;
+        if (t.closest('.seg-meta-btn') || t.closest('.seg-flag-editor')) return;
+        // Phone: a tap on the focused card is not a restart — the explicit
+        // play/pause in its meta line owns playback once the card is active.
+        if (get(isPhone) && highlighted) return;
         playFromSegment(seg.index, rowChapter, staged ? seg.time_start : undefined, {
             isAccordionPlay: instanceRole !== 'main',
             accordionSiblings,
@@ -1267,6 +1292,37 @@ import type { Segment } from '../../../../lib/types/view-models';
             <TrimPanel {seg} canvas={editSegCanvas} />
         {:else if isEditingThisRow && $editMode === 'split' && editSegCanvas}
             <SplitPanel {seg} canvas={editSegCanvas} />
+        {:else if !readOnly && $isPhone}
+            {#if phoneActions.length > 0}
+                <div class="seg-row-controls seg-row-controls-phone">
+                    <PhoneRowActions actions={phoneActions} />
+                </div>
+            {/if}
+            {#if isFlagged && !flagEditing}
+                <div class="seg-flag-note">
+                    <SegIcon name="flag" size={14} />
+                    <span>{seg.flag?.comment}</span>
+                </div>
+            {/if}
+            {#if flagEditing}
+                <!-- svelte-ignore a11y-click-events-have-key-events a11y-no-static-element-interactions -->
+                <div class="seg-flag-editor" on:click={(e) => e.stopPropagation()}>
+                    <textarea
+                        class="seg-flag-input"
+                        bind:value={flagDraft}
+                        rows="3"
+                        placeholder={flagPlaceholder}
+                        on:keydown={onFlagKeydown}
+                    ></textarea>
+                    <div class="seg-flag-editor-foot">
+                        <span class="seg-flag-hint">{flagHint}</span>
+                        <span class="seg-flag-editor-actions">
+                            <button class="btn btn-sm seg-flag-cancel" on:click|stopPropagation={cancelFlagEditor}>{tr($localeStore, m.common_action_cancel())}</button>
+                            <button class="btn btn-sm seg-flag-apply" disabled={flagApplyDisabled} on:click|stopPropagation={applyFlagEditor}>{flagApplyLabel}</button>
+                        </span>
+                    </div>
+                </div>
+            {/if}
         {:else if !readOnly}
             <div class="seg-row-controls">
                 {#if showPlayBtn || showGotoBtn || !isContext}
@@ -1366,17 +1422,30 @@ import type { Segment } from '../../../../lib/types/view-models';
             <div class="seg-text-header">
                 <span class="seg-text-index">{indexLabel}</span>
                 <span class="seg-text-sep">|</span>
-                {#if isEditingThisRow && $editMode === 'reference'}
+                {#if isEditingThisRow && $editMode === 'reference' && !$isPhone}
                     <ReferenceEditor {seg} on:preview={(e) => previewState = e.detail} />
                 {:else}
                     <!-- svelte-ignore a11y-click-events-have-key-events a11y-no-static-element-interactions -->
                     <span class="seg-text-ref" class:seg-history-changed={changedRef} use:editGate on:click={onRefTextClick}>{formatRef(seg.matched_ref, $quranRefs?.verse_word_counts)}</span>
+                    {#if $isPhone && !readOnly && !isContext}
+                        <button type="button" class="seg-meta-btn seg-ref-edit-btn" aria-label={editRefButtonLabel}
+                            title={editRefButtonLabel} use:editGate on:click={onEditRefClick}><SegIcon name="edit" size={16} /></button>
+                    {/if}
+                    {#if isEditingThisRow && $editMode === 'reference' && $isPhone}
+                        <PhoneRefEditor {seg} chapter={rowChapter} />
+                    {/if}
                 {/if}
                 <span class="seg-text-sep">|</span>
                 <span class="seg-text-conf {confClass}" class:seg-history-changed={changedConf}>{confText}</span>
                 {#each rowChips as chip (chip)}
                     <span class="seg-chip" class:seg-chip-warn={chip !== 'repetition'}>{chipLabel(chip)}</span>
                 {/each}
+                {#if $isPhone && !readOnly && showPlayBtn}
+                    <button type="button" class="seg-meta-btn seg-meta-play" class:is-playing={playActive}
+                        aria-label={playButtonTitle} title={playButtonTitle} on:click={onPlayClick}>
+                        <SegIcon name={playActive ? 'pause' : 'play'} size={18} />
+                    </button>
+                {/if}
             </div>
             <div class="seg-text-times" class:seg-history-changed={changedDur} title={durTitle}>
                 <TimeRange
@@ -1425,6 +1494,65 @@ import type { Segment } from '../../../../lib/types/view-models';
 </div>
 
 <style>
+    /* ---- Phone card (≤ 640px) ---- */
+    .seg-meta-btn {
+        display: inline-grid;
+        place-items: center;
+        width: 36px;
+        height: 36px;
+        padding: 0;
+        color: var(--accent);
+        background: transparent;
+        border: 1px solid transparent;
+        border-radius: var(--r-2);
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+    }
+    .seg-ref-edit-btn {
+        margin-inline-start: -6px;
+    }
+    .seg-meta-play {
+        width: 40px;
+        height: 40px;
+        margin-inline-start: auto;
+        background: var(--panel-2);
+        border-color: var(--border-default);
+        border-radius: 50%;
+    }
+    .seg-meta-play.is-playing {
+        color: var(--accent-fg);
+        background: var(--accent);
+        border-color: var(--accent);
+    }
+    .seg-row-controls-phone {
+        display: block;
+    }
+    .seg-flag-note {
+        display: flex;
+        align-items: flex-start;
+        gap: 6px;
+        padding: 6px 8px;
+        font-size: var(--fs-meta);
+        line-height: var(--lh-normal);
+        color: var(--text-primary);
+        background: var(--state-warn-bg);
+        border: 1px solid var(--state-warn-border);
+        border-radius: var(--r-2);
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+    }
+    .seg-flag-note :global(.seg-icon) {
+        margin-top: 2px;
+        color: var(--state-warn-fg);
+    }
+    @media (max-width: 640px) {
+        .seg-flag-input {
+            font-size: 16px; /* below 16px iOS zooms the page on focus */
+        }
+        .seg-flag-editor-actions .btn {
+            min-height: 44px;
+        }
+    }
     .seg-word-timing-pending {
         display: inline-flex;
         vertical-align: middle;

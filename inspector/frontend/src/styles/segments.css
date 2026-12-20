@@ -627,3 +627,124 @@
     border-radius: 10px;
 }
 .seg-row.seg-neighbour { border-left: 3px solid var(--cta-bg); opacity: 0.85; }
+
+/* ===================================================================
+ * Narrow + phone layouts. Breakpoints mirror lib/stores/viewport.ts.
+ * =================================================================== */
+
+/* ≤ 900px: desktop chrome, but the waveform column stacks above the text
+ * instead of sitting beside it. */
+@media (max-width: 900px) {
+    .seg-row {
+        flex-direction: column;
+        gap: 8px;
+    }
+    .seg-left {
+        flex: none;
+        width: 100%;
+        min-width: 0;
+    }
+    .seg-silence-gap-wrapper {
+        padding-left: 0;
+        justify-content: center;
+    }
+}
+
+/* ≤ 640px: the phone card. `.seg-left` / `.seg-text` dissolve so their
+ * children reorder into meta → waveform → text → icon row → flag. The
+ * confidence stripe + tint move from the text box onto the card itself. */
+@media (max-width: 640px) {
+    /* The list stays its own (virtualized) scroller; on a phone it takes
+     * the viewport height left over by the tab chrome + two-row footer. */
+    .seg-list {
+        max-height: calc(100dvh - var(--seg-phone-chrome, 190px));
+        padding-inline-end: 0;
+    }
+    .seg-row {
+        --conf-color: var(--text-faint);
+        --conf-tint: var(--neutral-tint);
+        gap: 8px;
+        padding: 8px 10px 10px;
+        background: linear-gradient(var(--conf-tint), var(--conf-tint)), var(--panel);
+        box-shadow: inset 4px 0 0 var(--conf-color);
+    }
+    .seg-row:hover {
+        background: linear-gradient(var(--conf-tint), var(--conf-tint)), var(--panel);
+    }
+    .seg-row.playing,
+    .seg-row.seg-edit-target {
+        background: linear-gradient(var(--conf-tint), var(--conf-tint)), var(--panel-2);
+    }
+    .seg-row:has(> .seg-text.conf-high) { --conf-color: var(--ok-fg); --conf-tint: var(--ok-tint); }
+    .seg-row:has(> .seg-text.conf-mid) { --conf-color: var(--warn-fg); --conf-tint: var(--warn-tint); }
+    .seg-row:has(> .seg-text.conf-low) { --conf-color: var(--bad-fg); --conf-tint: var(--bad-tint); }
+    .seg-row:has(> .seg-text.conf-fail) { --conf-color: var(--text-faint); --conf-tint: var(--neutral-tint); }
+
+    .seg-left,
+    .seg-text {
+        display: contents;
+    }
+    .seg-text-meta { order: 1; }
+    .seg-waveform-viewport { order: 2; }
+    .seg-text-body { order: 3; }
+    .seg-row-controls,
+    .seg-edit-inline { order: 4; }
+    .seg-flag-note,
+    .seg-flag-editor { order: 5; }
+
+    .seg-text-header {
+        flex-wrap: wrap;
+        row-gap: 2px;
+        min-height: 32px;
+    }
+    .seg-text-index,
+    .seg-text-ref,
+    .seg-text-sep {
+        font-size: 0.8rem;
+    }
+    .seg-text-ref {
+        overflow-wrap: anywhere;
+    }
+    /* Start–end times are already drawn by the waveform; they come back only
+     * while trimming, where the typed time editor is part of the tool. */
+    .seg-row:not(.seg-edit-target) .seg-text-times {
+        display: none;
+    }
+    .seg-text-body {
+        font-size: var(--seg-font-size-phone, 1.6rem);
+        line-height: 1.7;
+    }
+    .seg-row.seg-edit-target canvas {
+        height: 112px;
+    }
+    .seg-silence-raw {
+        display: none;
+    }
+
+    /* Edit toolbar: 44px finger targets, wraps onto a second line if needed. */
+    .seg-edit-inline .seg-edit-buttons {
+        gap: 8px;
+        row-gap: 8px;
+    }
+    .seg-edit-inline .seg-edit-buttons .btn-cancel,
+    .seg-edit-inline .seg-edit-buttons .btn-confirm {
+        min-height: 44px;
+        padding: 0 14px;
+    }
+    .seg-edit-inline .seg-edit-buttons .seg-nudge,
+    .seg-edit-inline .seg-edit-buttons .seg-replay {
+        min-width: 44px;
+        height: 44px;
+        font-size: 1.2rem;
+    }
+    .seg-edit-inline .seg-edit-buttons .seg-side-pick {
+        height: 44px;
+        min-width: 44px;
+    }
+}
+
+/* While a trim / split is open the canvas owns every finger movement
+ * (handle drags, pinch zoom) — see utils/edit/canvas-gestures.ts. */
+.seg-row.seg-edit-target canvas {
+    touch-action: none;
+}

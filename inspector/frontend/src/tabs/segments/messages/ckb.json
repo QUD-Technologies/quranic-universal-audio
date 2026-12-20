@@ -559,5 +559,16 @@
   "segments_flag_delete_button": "سڕینەوەی نیشانە",
   "segments_flag_delete_confirm_button": "سڕینەوە",
   "segments_flag_delete_prompt": "ئەم نیشانەیە و هەموو وەڵامەکانی بسڕیتەوە؟",
-  "segments_word_timing_pending": "کاتی وشەکان دیاری دەکرێت…"
+  "segments_word_timing_pending": "کاتی وشەکان دیاری دەکرێت…",
+  "segments_mobile_step_down": "کەمکردنەوەی {label}",
+  "segments_mobile_step_up": "زیادکردنی {label}",
+  "segments_mobile_ref_editor_title": "دەستکاریکردنی سەرچاوە",
+  "segments_mobile_ref_surah": "سورەت",
+  "segments_mobile_ref_from_ayah": "لە ئایەتی",
+  "segments_mobile_ref_to_ayah": "بۆ ئایەتی",
+  "segments_mobile_ref_original": "ڕەسەن",
+  "segments_mobile_ref_hint": "دەست لە وشەکان بدە بۆ زیادکردن یان لابردنیان؛ کۆتایی دیاریکراو ڕابکێشە بۆ جووڵاندنی.",
+  "segments_mobile_ref_mark_failed": "هاوتا نییە",
+  "segments_mobile_ref_apply": "جێبەجێکردن",
+  "segments_mobile_ref_invalid": "ئەم هەڵبژاردنە ناگونجێت لەگەڵ دەقی قورئان."
 }

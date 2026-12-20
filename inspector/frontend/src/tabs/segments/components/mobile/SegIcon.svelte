@@ -1,0 +1,79 @@
+<script lang="ts" module>
+    /** Stroke icons for the phone layout's icon-only controls. 24×24 grid,
+     *  `currentColor`, so every icon follows its button's token colour. */
+    export type SegIconName =
+        | 'play' | 'pause' | 'adjust' | 'split' | 'merge-up' | 'merge-down'
+        | 'delete' | 'flag' | 'edit' | 'more' | 'check' | 'ignore' | 'context'
+        | 'fill' | 'fill-up' | 'fill-down' | 'close' | 'minus' | 'plus' | 'history'
+        | 'no-match' | 'auto' | 'goto';
+</script>
+
+<script lang="ts">
+    let { name, size = 20 }: { name: SegIconName; size?: number } = $props();
+</script>
+
+<svg class="seg-icon" viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" focusable="false">
+    {#if name === 'play'}
+        <path class="fill" d="M8 5.5v13l10.5-6.5z" />
+    {:else if name === 'pause'}
+        <path class="fill" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" />
+    {:else if name === 'adjust'}
+        <path d="M7 4v16M17 4v16M3.5 12H7M17 12h3.5M10 9l-3 3 3 3M14 9l3 3-3 3" />
+    {:else if name === 'split'}
+        <rect x="3" y="7" width="18" height="10" rx="2" /><path d="M12 3v18" stroke-dasharray="2.5 2" />
+    {:else if name === 'merge-up'}
+        <path d="M4 4h16M12 20V9M7.5 13.5 12 9l4.5 4.5" />
+    {:else if name === 'merge-down'}
+        <path d="M4 20h16M12 4v11M7.5 10.5 12 15l4.5-4.5" />
+    {:else if name === 'delete'}
+        <path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5" />
+    {:else if name === 'flag'}
+        <path d="M5.5 21V3.5" /><path class="flag-cloth" d="M5.5 4.5h12l-2.5 4 2.5 4h-12z" />
+    {:else if name === 'edit'}
+        <path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" />
+    {:else if name === 'more'}
+        <circle class="fill" cx="5.5" cy="12" r="1.7" /><circle class="fill" cx="12" cy="12" r="1.7" /><circle class="fill" cx="18.5" cy="12" r="1.7" />
+    {:else if name === 'check'}
+        <path d="M4.5 12.5 9.5 17.5 19.5 6.5" />
+    {:else if name === 'ignore'}
+        <path d="M3 12s3.5-6.5 9-6.5S21 12 21 12s-3.5 6.5-9 6.5S3 12 3 12z" /><circle cx="12" cy="12" r="2.6" /><path d="M4 20 20 4" />
+    {:else if name === 'context'}
+        <path d="M4 5h16M4 19h16" /><rect x="4" y="9" width="16" height="6" rx="1.5" />
+    {:else if name === 'fill'}
+        <rect x="4" y="4" width="16" height="16" rx="2" /><path d="M8 12h8M12 8v8" />
+    {:else if name === 'fill-up'}
+        <path d="M5 20h14M12 16V5M7.5 9.5 12 5l4.5 4.5" />
+    {:else if name === 'fill-down'}
+        <path d="M5 4h14M12 8v11M7.5 14.5 12 19l4.5-4.5" />
+    {:else if name === 'close'}
+        <path d="M6 6l12 12M18 6 6 18" />
+    {:else if name === 'minus'}
+        <path d="M6 12h12" />
+    {:else if name === 'plus'}
+        <path d="M6 12h12M12 6v12" />
+    {:else if name === 'history'}
+        <path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5M4 4v4.5h4.5M12 8v4.5l3 2" />
+    {:else if name === 'no-match'}
+        <circle cx="12" cy="12" r="8.5" /><path d="M6 18 18 6" />
+    {:else if name === 'goto'}
+        <path d="M5 12h12M12.5 6.5 18 12l-5.5 5.5M20.5 5v14" />
+    {:else if name === 'auto'}
+        <rect x="3" y="7" width="18" height="10" rx="2" /><path d="M12 3v4M12 17v4M9.5 14.5l2.5-5 2.5 5M10.3 13h3.4" />
+    {/if}
+</svg>
+
+<style>
+    .seg-icon {
+        display: block;
+        flex: none;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.8;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+    .seg-icon .fill {
+        fill: currentColor;
+        stroke: none;
+    }
+</style>

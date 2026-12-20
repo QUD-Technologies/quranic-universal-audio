@@ -37,15 +37,17 @@ import {
     SPLIT_ZOOM_ANIMATE_MS_PER_SEC,
     SPLIT_ZOOM_PAD_FRACTION,
     TRIM_MIN_VIEW_MS,
-    TRIM_WHEEL_ZOOM_FACTOR,
 } from '../constants';
 import { drawSplitWaveform } from '../waveform/split-draw';
+import { wheelZoomFactor } from './trim-zoom';
 
-export function applySplitWheelZoom(
-    canvas: SegCanvas,
-    mouseClientX: number,
-    deltaY: number,
-): void {
+export function applySplitWheelZoom(canvas: SegCanvas, mouseClientX: number, deltaY: number): void {
+    zoomSplitView(canvas, mouseClientX, wheelZoomFactor(deltaY));
+}
+
+/** Multiply the visible range by `factor` (< 1 zooms in), anchored on the
+ *  time under `clientX`. Shared by wheel zoom and touch pinch zoom. */
+export function zoomSplitView(canvas: SegCanvas, mouseClientX: number, factor: number): void {
     const sd = canvas._splitData;
     if (!sd) return;
     // Manual wheel zoom wins — kill any in-flight region auto-zoom so the two
@@ -60,7 +62,6 @@ export function applySplitWheelZoom(
     const absEnd   = sd.seg.time_end;
     const totalRange = absEnd - absStart;
     const curRange = sd.viewEnd - sd.viewStart;
-    const factor = deltaY < 0 ? TRIM_WHEEL_ZOOM_FACTOR : 1 / TRIM_WHEEL_ZOOM_FACTOR;
     let newRange = curRange * factor;
     newRange = Math.max(TRIM_MIN_VIEW_MS, Math.min(newRange, totalRange));
     if (newRange === curRange) return;

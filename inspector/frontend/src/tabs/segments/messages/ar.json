@@ -583,5 +583,16 @@
   "segments_flag_delete_button": "احذف الإشارة",
   "segments_flag_delete_confirm_button": "احذف",
   "segments_flag_delete_prompt": "أتحذف هذه الإشارة وكل ردودها؟",
-  "segments_word_timing_pending": "جارٍ توقيت الكلمات…"
+  "segments_word_timing_pending": "جارٍ توقيت الكلمات…",
+  "segments_mobile_step_down": "إنقاص {label}",
+  "segments_mobile_step_up": "زيادة {label}",
+  "segments_mobile_ref_editor_title": "تعديل المرجع",
+  "segments_mobile_ref_surah": "السورة",
+  "segments_mobile_ref_from_ayah": "من الآية",
+  "segments_mobile_ref_to_ayah": "إلى الآية",
+  "segments_mobile_ref_original": "الأصلي",
+  "segments_mobile_ref_hint": "انقر على الكلمات لإضافتها أو إزالتها، واسحب طرف التحديد لتحريكه.",
+  "segments_mobile_ref_mark_failed": "لا تطابق",
+  "segments_mobile_ref_apply": "تطبيق",
+  "segments_mobile_ref_invalid": "تعذّر مطابقة هذا التحديد مع نص القرآن."
 }

@@ -68,6 +68,12 @@ body {
     padding: 12px 20px;
 }
 
+@media (max-width: 640px) {
+    .container {
+        padding: 8px 12px;
+    }
+}
+
 header {
     margin-bottom: 12px;
 }

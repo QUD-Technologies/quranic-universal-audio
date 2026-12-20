@@ -246,4 +246,29 @@
     header.rail-aligned .auth-controls {
         padding-inline-end: var(--gutter);
     }
+    /* Phone: logo + controls on one row, the three tabs as a full-width row
+       under it. The brand link icons drop out (the QUD³ mark stays). */
+    @media (max-width: 640px) {
+        header {
+            grid-template-columns: minmax(0, 1fr) auto;
+            row-gap: var(--s-2);
+        }
+        header :global(.link-rail) { grid-column: 1; grid-row: 1; }
+        header :global(.link-rail .link:not([data-brand='qud'])) { display: none; }
+        header.rail-aligned :global(.link-rail) { padding-inline-start: 0; }
+        .auth-controls { grid-column: 2; grid-row: 1; gap: var(--s-1); }
+        header.rail-aligned .auth-controls { padding-inline-end: 0; }
+        .tab-bar {
+            grid-column: 1 / -1;
+            grid-row: 2;
+            justify-self: stretch;
+            margin-bottom: 0;
+        }
+        .tab-bar :global(.tab-btn) {
+            flex: 1 1 0;
+            min-width: 0;
+            padding: 10px var(--s-1);
+            font-size: var(--fs-row);
+        }
+    }
 </style>
