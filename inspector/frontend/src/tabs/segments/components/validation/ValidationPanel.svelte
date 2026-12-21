@@ -706,6 +706,14 @@
         };
     }
 
+    // Phone: one switch for every card's context in the open category (the
+    // desktop header's Show/Hide All Context). Resets when the category changes.
+    let ctxAllOn = false;
+    $: openCategory, (ctxAllOn = false);
+    $: phoneContextAll = openCategory != null && categories.some((c) => c.type === openCategory)
+        ? { label: showHideContextAllLabel, on: ctxAllOn, onToggle: () => { ctxAllOn = handleShowAllContext(openCategory!); } }
+        : null;
+
     function selectPill(key: string | null): void {
         valUiOpenCategory.set(key);
     }
@@ -953,10 +961,10 @@
     // ---- "Show/Hide All Context" per category ----
     // Operates on mounted window cards; also writes contextStateByType so cards
     // that scroll into view later restore the correct initial state.
-    function handleShowAllContext(type: string): void {
+    function handleShowAllContext(type: string): boolean {
         const ctxMap = getContextState(type);
         const cat = categories.find((c) => c.type === type);
-        if (!cat) return;
+        if (!cat) return false;
         const anyShown = Array.from(cardRefMap.values()).some((c) => c?.getIsContextShown());
         const newState = !anyShown;
         // The button is only wired on the currently-open accordion. Use the
@@ -972,6 +980,7 @@
             if (newState) c.showContextForced();
             else c.hideContextForced();
         }
+        return newState;
     }
 
     // ---- Accordion toggle handler (factored out to avoid TS cast in template) ----
@@ -1107,6 +1116,7 @@
                 pills={phonePills}
                 active={openCategory}
                 guide={phoneGuide}
+                contextAll={phoneContextAll}
                 label={pillsLabel}
                 onSelect={selectPill}
             />
@@ -1181,8 +1191,7 @@
                 </summary>
 
                 <!-- Filters / sorts. On phones (summary hidden) they flow as one
-                     wrapping row; there is no Show/Hide All Context there — each
-                     card keeps its own Context toggle. -->
+                     wrapping row; Show/Hide All Context rides the pill strip. -->
                 <div class="val-controls">
                 <!-- Sort pills (per registry `sorts`) -->
                 {#if cat.sorts && cat.sorts.length > 0}

@@ -7,6 +7,13 @@
         countClass: string;
     }
 
+    export interface PillContextAll {
+        label: string;
+        /** Context rows are on for the open category's cards. */
+        on: boolean;
+        onToggle: () => void;
+    }
+
     export interface PillGuide {
         label: string;
         unread: boolean;
@@ -21,20 +28,25 @@
      * exactly what opening its accordion does — it sets the shared open
      * category — so card pinning, waveform prep and audio pre-warm are
      * untouched. Tapping the active pill returns to the chapter view.
-     * The active category's guide "?" sits pinned at the strip's end.
+     * The active category's guide "?" and its show/hide-all-context switch
+     * sit pinned at the strip's end.
      */
     import { tick } from 'svelte';
+
+    import MobileIcon from '../../../../lib/components/mobile/MobileIcon.svelte';
 
     let {
         pills,
         active,
         guide = null,
+        contextAll = null,
         label,
         onSelect,
     }: {
         pills: CategoryPill[];
         active: string | null;
         guide?: PillGuide | null;
+        contextAll?: PillContextAll | null;
         label: string;
         onSelect: (key: string | null) => void;
     } = $props();
@@ -69,6 +81,17 @@
             </button>
         {/each}
     </div>
+    {#if contextAll}
+        <button
+            type="button"
+            class="val-pills-ctx"
+            class:on={contextAll.on}
+            aria-pressed={contextAll.on}
+            aria-label={contextAll.label}
+            title={contextAll.label}
+            onclick={contextAll.onToggle}
+        ><MobileIcon name="context" size={20} /></button>
+    {/if}
     {#if guide}
         <button
             type="button"
@@ -139,6 +162,24 @@
     }
     .val-pill-count.has-warnings {
         color: var(--warn-fg);
+    }
+    .val-pills-ctx {
+        flex: 0 0 auto;
+        width: 40px;
+        height: 40px;
+        display: grid;
+        place-items: center;
+        padding: 0;
+        color: var(--text-secondary);
+        background: var(--panel-2);
+        border: 1px solid var(--border-quiet);
+        border-radius: var(--r-2);
+        cursor: pointer;
+    }
+    .val-pills-ctx.on {
+        color: var(--accent);
+        background: var(--accent-tint);
+        border-color: var(--accent);
     }
     /* The guide button keeps its validation.css look; it never shrinks. */
     .val-pills-guide {
