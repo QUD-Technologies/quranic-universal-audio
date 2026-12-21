@@ -1162,9 +1162,9 @@ import type { Segment } from '../../../../lib/types/view-models';
         const t = e.target as Element;
         if (t.closest('.seg-row-controls') || t.closest('canvas') || t.closest('.seg-text-ref')) return;
         if (t.closest('.seg-meta-btn') || t.closest('.seg-flag-editor')) return;
-        // Phone: a tap on the focused card is not a restart — the explicit
-        // play/pause in its meta line owns playback once the card is active.
-        if (get(isPhone) && highlighted) return;
+        // A tap that ends a text selection (long-press copy) is not a play.
+        const sel = window.getSelection();
+        if (sel && !sel.isCollapsed && (e.currentTarget as Element).contains(sel.anchorNode)) return;
         playFromSegment(seg.index, rowChapter, staged ? seg.time_start : undefined, {
             isAccordionPlay: instanceRole !== 'main',
             accordionSiblings,
@@ -1499,7 +1499,9 @@ import type { Segment } from '../../../../lib/types/view-models';
                 <div class="seg-text-label">{contextLabel}</div>
             {/if}
         </div>
-        <div class="seg-text-body" class:seg-history-changed={changedRef} class:word-edit-hidden={wordEditing}>
+        <!-- dir/lang on the element (not just CSS direction): touch selection
+             handles take the paragraph direction from it inside the ltr row. -->
+        <div class="seg-text-body" dir="rtl" lang="ar" class:seg-history-changed={changedRef} class:word-edit-hidden={wordEditing}>
             {#if spanWords.length > 0}
                 {#each spanTimings as word, wordIndex (`${word.location}:${word.start_ms}`)}
                     {@const lcMark = lcMarks?.get(word.location)}

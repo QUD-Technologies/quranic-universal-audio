@@ -241,14 +241,28 @@
         color: var(--accent);
         border-color: var(--accent-border);
     }
-    /* Marked ready: the ✓ in the success colour. */
+    /* Marked ready: violet — a state colour no rating uses, so a ready but
+       unrated delivery never reads as Clean. Unrated carries a dot asking
+       for the rating; a rating then colours the ✓ (icon) or its label. */
     .task.quality {
-        color: var(--ok-fg);
-        background: var(--ok-tint);
-        border-color: var(--ok-fg);
+        position: relative;
+        color: var(--state-available-fg);
+        background: color-mix(in oklch, var(--state-available-fg) 14%, transparent);
+        border-color: var(--state-available-fg);
     }
     .task.quality:disabled { opacity: 1; }
-    /* The rating tints the label, or the whole ✓ in its icon form. */
+    .task.quality.unrated::after {
+        content: '';
+        position: absolute;
+        top: 5px;
+        inset-inline-end: 5px;
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--state-available-fg);
+    }
+    .task.quality.clean .lbl,
+    .task.quality.icon.clean { color: var(--ok-fg); border-color: var(--ok-fg); }
     .task.quality.almost_clean .lbl,
     .task.quality.icon.almost_clean { color: var(--warn-fg); border-color: var(--warn-fg); }
     .task.quality.needs_work .lbl,

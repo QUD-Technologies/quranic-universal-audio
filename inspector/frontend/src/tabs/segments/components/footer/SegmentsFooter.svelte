@@ -288,8 +288,13 @@
         return Array.from(nums).sort((a, b) => a - b);
     })();
 
-    $: filteredAyahs = ayahQuery.trim()
-        ? $verseOptions.filter((v) => String(v).startsWith(ayahQuery.trim()))
+    /** Arabic-Indic / Persian digits typed on an Arabic keyboard → Western. */
+    function westernDigits(q: string): string {
+        return q.replace(/[٠-٩۰-۹]/g, (d) => String(d.charCodeAt(0) & 0xf));
+    }
+    $: ayahNeedle = westernDigits(ayahQuery.trim());
+    $: filteredAyahs = ayahNeedle
+        ? $verseOptions.filter((v) => String(v).startsWith(ayahNeedle))
         : $verseOptions;
 
     $: historyButtonLabel = tr($localeStore, $historyVisible
@@ -1651,8 +1656,11 @@
             z-index: 299;
             background: var(--scrim);
         }
+        /* 44px, 16px text (no iOS zoom); never auto-focused on touch. */
         .ayah-search {
-            display: none;
+            min-height: 44px;
+            padding: 0 var(--s-3);
+            font-size: 16px;
         }
         .ayah-grid {
             overflow-y: auto;
