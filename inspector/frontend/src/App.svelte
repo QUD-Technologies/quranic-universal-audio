@@ -32,6 +32,7 @@
     import { LS_KEYS, TAB_NAMES } from './lib/utils/constants';
     import DashboardTab from './tabs/dashboard/DashboardTab.svelte';
     import SegmentsTab from './tabs/segments/SegmentsTab.svelte';
+    import { segFocus } from './tabs/segments/stores/focus';
     import { segPort } from './tabs/segments/stores/playback';
     import TimestampsFooterAnalysis from './tabs/timestamps/components/TimestampsFooterAnalysis.svelte';
     import TimestampsFooterLeft from './tabs/timestamps/components/TimestampsFooterLeft.svelte';
@@ -54,6 +55,9 @@
     // so the tap paints at once even when showing the tab takes a while.
     let pendingTab: string | null = null;
     $: shownTab = pendingTab ?? activeTab;
+    /** Phone Segments full screen slides the header up by its own height. */
+    $: headerAway = $isPhone && $segFocus && shownTab === TAB_NAMES.SEGMENTS;
+    let headerH = 0;
     function pickTab(id: string): void {
         if (id === shownTab) return;
         pendingTab = id;
@@ -148,6 +152,8 @@
 <div class="container">
     <!-- Phones: one row; `headerFit` picks how much each part shows (data-fit). -->
     <header class:rail-aligned={activeTab === TAB_NAMES.DASHBOARD}
+        class:away={headerAway} style:--header-h="{headerH}px" bind:offsetHeight={headerH}
+        inert={headerAway}
         use:headerFit={{ enabled: $isPhone, key: `${shownTab}|${$localeStore}` }}>
         <ExternalLinks />
         <div class="tab-bar">
@@ -339,6 +345,18 @@
        computed style and layout, so switching back skips restyling thousands of
        nodes. It is still unpainted, unfocusable and out of the a11y tree. */
     .tab-pane.parked { content-visibility: hidden; }
+    /* Phone Segments full screen: slide up by the header's own height. */
+    header {
+        transition: margin-top 200ms ease, margin-bottom 200ms ease, opacity 200ms ease;
+    }
+    header.away {
+        margin-top: calc(-1 * var(--header-h));
+        margin-bottom: 0;
+        opacity: 0;
+    }
+    @media (prefers-reduced-motion: reduce) {
+        header { transition: none; }
+    }
     .tab-icon,
     .prefs-combined { display: none; }
     .prefs-split { display: contents; }

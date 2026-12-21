@@ -694,6 +694,12 @@
     #segments-panel-inner {
         padding-bottom: calc(var(--seg-footer-actual-h, var(--seg-footer-h, 60px)) + var(--s-3));
     }
+    /* Phones: also clear the footer's 22px full-screen pull tab. */
+    @media (max-width: 640px) {
+        #segments-panel-inner {
+            padding-bottom: calc(var(--seg-footer-actual-h, var(--seg-footer-h, 60px)) + 22px + var(--s-3));
+        }
+    }
 
     /* Editor / Samples sub-tab strip (maintainers only). */
     .seg-topbar {

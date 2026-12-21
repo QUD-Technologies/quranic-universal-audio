@@ -597,6 +597,8 @@
   "segments_mobile_ref_invalid": "تعذّر مطابقة هذا التحديد مع نص القرآن.",
   "segments_mobile_ready": "جاهز",
   "segments_mobile_more_title": "المزيد",
+  "segments_mobile_focus_enter": "ملء الشاشة",
+  "segments_mobile_focus_exit": "الخروج من ملء الشاشة",
   "segments_mobile_more_reciter": "القارئ",
   "segments_mobile_more_playback": "التشغيل",
   "segments_mobile_more_autosave": "الحفظ التلقائي",

@@ -55,6 +55,7 @@
         verseOptions,
     } from '../../stores/chapter';
     import { isDirtyStore } from '../../stores/dirty';
+    import { segFocus, toggleSegFocus } from '../../stores/focus';
     import { historyLoadState, historyVisible } from '../../stores/history';
     import {
         autoPlayEnabled,
@@ -537,6 +538,9 @@
     $: markedReadyPill = tr($localeStore, m.segments_footer_marked_ready_pill());
     $: markedReadyHint = tr($localeStore, m.segments_footer_marked_ready_hint());
     $: moreLabel = tr($localeStore, m.segments_mobile_more_title());
+    $: focusLabel = tr($localeStore, $segFocus ? m.segments_mobile_focus_exit() : m.segments_mobile_focus_enter());
+    /* Full screen drops the reciter row, but never hides unsaved work or a save preview. */
+    $: focusCollapsed = $isPhone && $segFocus && hasReciter && !$isDirtyStore && !showSavePreview;
     $: markReadyTitle = tr($localeStore, reciterTask?.predicates.can_skip_mark_ready_gates
         ? m.segments_footer_mark_ready_owner_title()
         : m.segments_footer_mark_ready_review_title());
@@ -590,7 +594,13 @@
     $: totalMs = progressVisible ? chapterDurationMs : 0;
 </script>
 
-<div class="segs-footer" class:is-empty={!hasReciter} bind:this={footerEl}>
+<div class="segs-footer" class:is-empty={!hasReciter} class:focus-collapsed={focusCollapsed} bind:this={footerEl}>
+    {#if $isPhone && hasReciter}
+        <!-- Pull tab on the footer's top edge: full screen on/off (the app header slides away). -->
+        <button type="button" class="focus-tab" class:on={$segFocus} aria-pressed={$segFocus}
+            aria-label={focusLabel} title={focusLabel} on:click={toggleSegFocus}
+        ><MobileIcon name={$segFocus ? 'fullscreen-exit' : 'fullscreen'} size={16} /></button>
+    {/if}
     <!-- dir="ltr" island: the scrub bar is a time axis (fill width %, pointer math
          from the left edge) — must run left→right even under RTL. -->
     <div class="progress" dir="ltr" class:active={progressVisible}>
@@ -1493,6 +1503,34 @@
     }
 
     /* ---------- Responsive ---------- */
+    /* Pull tab centred on the footer's top edge (phones only). The ::before
+       stretches the hit area to 44px without growing the visible tab. */
+    .focus-tab {
+        display: none;
+        position: absolute;
+        bottom: calc(100% - 1px);
+        left: 50%;
+        transform: translateX(-50%);
+        width: 56px;
+        height: 22px;
+        align-items: center;
+        justify-content: center;
+        padding: 0;
+        color: var(--text-muted);
+        background: var(--panel);
+        border: 1px solid var(--border-default);
+        border-bottom: none;
+        border-radius: 10px 10px 0 0;
+        cursor: pointer;
+    }
+    .focus-tab::before {
+        content: '';
+        position: absolute;
+        inset: -14px -8px -8px;
+    }
+    .focus-tab.on {
+        color: var(--accent);
+    }
     @media (max-width: 960px) {
         .row {
             grid-template-columns: 1fr;
@@ -1670,6 +1708,17 @@
         .ayah-cell {
             min-height: 48px;
             font-size: 1rem;
+        }
+        /* Full screen: just the scrub bar and the transport row. */
+        .segs-footer.focus-collapsed .row {
+            grid-template-areas: 'transport transport';
+        }
+        .segs-footer.focus-collapsed .zone-left,
+        .segs-footer.focus-collapsed .zone-right {
+            display: none;
+        }
+        .focus-tab {
+            display: flex;
         }
     }
 </style>
