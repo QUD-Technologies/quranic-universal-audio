@@ -573,6 +573,8 @@
   "segments_mobile_ref_invalid": "That selection can't be resolved to Quran text.",
   "segments_mobile_ready": "Ready",
   "segments_mobile_more_title": "More",
+  "segments_mobile_focus_enter": "Full screen",
+  "segments_mobile_focus_exit": "Exit full screen",
   "segments_mobile_more_reciter": "Reciter",
   "segments_mobile_more_playback": "Playback",
   "segments_mobile_more_autosave": "Auto-save",
